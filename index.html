@@ -1,0 +1,949 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI JARVIS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600&family=Share+Tech+Mono&family=Noto+Sans+SC:wght@300;400;500&display=swap">
+<style>
+/* 布局：全屏实时 3D 全息工作台。中央是 AI 核心，八个功能以全息投影悬浮在四周；界面文字是贴着画面的 HUD 层 */
+:root {
+  --holo: #5BE7FF;
+  --holo-dim: rgba(91, 231, 255, .55);
+  --holo-faint: rgba(91, 231, 255, .16);
+  --alert: #FF9A3C;
+  --ink: #D8F6FF;
+  --bg: #02060C;
+  --glass: rgba(6, 20, 32, .72);
+  --font-hud: "Rajdhani", "Noto Sans SC", sans-serif;
+  --font-mono: "Share Tech Mono", ui-monospace, monospace;
+  --font-cn: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  color-scheme: dark;
+}
+body.amber { --holo: #FFB45C; --holo-dim: rgba(255, 180, 92, .55); --holo-faint: rgba(255, 180, 92, .16); --ink: #FFF0DC; }
+html, body { height: 100%; }
+body { margin: 0; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--font-cn); -webkit-font-smoothing: antialiased; }
+#gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: none; touch-action: none; }
+#hud { position: fixed; inset: 0; pointer-events: none; z-index: 3; transition: opacity 1.2s; }
+body.away #hud .fadeable { opacity: .35; }
+.mono { font-family: var(--font-mono); }
+
+/* 准星：你的鼠标 */
+#reticle { position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 8; pointer-events: none; color: var(--holo); }
+#reticle svg { position: absolute; left: -40px; top: -40px; width: 80px; height: 80px; overflow: visible; }
+#reticle .spin { transform-origin: 40px 40px; animation: rspin 6s linear infinite; }
+#reticle .spin2 { transform-origin: 40px 40px; animation: rspin 9s linear infinite reverse; }
+@keyframes rspin { to { transform: rotate(360deg); } }
+#reticle.ui { opacity: .25; }
+#lock { position: fixed; left: 0; top: 0; z-index: 7; pointer-events: none; opacity: 0; transition: opacity .25s; }
+#lock.on { opacity: 1; }
+#lock i { position: absolute; width: 18px; height: 18px; border: 2px solid var(--holo); filter: drop-shadow(0 0 6px var(--holo)); }
+#lock i:nth-child(1) { left: 0; top: 0; border-right: 0; border-bottom: 0; }
+#lock i:nth-child(2) { right: 0; top: 0; border-left: 0; border-bottom: 0; }
+#lock i:nth-child(3) { left: 0; bottom: 0; border-right: 0; border-top: 0; }
+#lock i:nth-child(4) { right: 0; bottom: 0; border-left: 0; border-top: 0; }
+#lock b { position: absolute; left: 0; top: -22px; font: 500 12px var(--font-mono); letter-spacing: .14em; color: var(--holo); white-space: nowrap; text-shadow: 0 0 8px var(--holo); }
+
+/* 模块标签 */
+.tag { position: absolute; left: 0; top: 0; transform: translate(-50%, -100%); text-align: center; white-space: nowrap; transition: opacity .8s; }
+.tag .cn { font: 500 17px var(--font-cn); letter-spacing: .3em; color: var(--ink); text-shadow: 0 0 10px var(--holo); }
+.tag .en { font: 600 11px var(--font-hud); letter-spacing: .32em; color: var(--holo); opacity: .85; margin-top: 2px; }
+.tag .stat { font: 12px var(--font-mono); color: var(--holo-dim); margin-top: 4px; letter-spacing: .06em; opacity: 0; transition: opacity .3s; }
+.tag.hot .stat, .tag.lit .stat { opacity: 1; }
+.tag.hot .cn { color: #fff; }
+body.focused .tag { opacity: 0 !important; }
+body.focused #tl, body.focused #telL, body.focused #telR { opacity: 0 !important; }
+#tl, .telemetry { transition: opacity .6s; }
+@media (max-aspect-ratio: 17/10) { #telL { display: none; } #telR { opacity: .28; } }
+@media (max-width: 1300px) { #tl .greet, #telR { display: none; } }
+
+/* 角落信息 */
+.corner { position: absolute; font-family: var(--font-hud); color: var(--holo); text-shadow: 0 0 10px var(--holo-faint); }
+#tl { left: 50%; transform: translateX(-50%); top: calc(18px + env(safe-area-inset-top, 0px)); text-align: center; }
+#tl .time { font: 500 54px/1 var(--font-hud); letter-spacing: .04em; color: var(--ink); text-shadow: 0 0 18px var(--holo); font-variant-numeric: tabular-nums; }
+#tl .date { font: 500 14px var(--font-hud); letter-spacing: .3em; margin-top: 6px; }
+#tl .greet { font: 300 14px var(--font-cn); letter-spacing: .2em; color: var(--ink); opacity: .8; margin-top: 10px; }
+#tr { right: 28px; top: calc(24px + env(safe-area-inset-top, 0px)); text-align: right; pointer-events: auto; transition: opacity .6s; }
+#tr .row { display: flex; gap: 8px; justify-content: flex-end; }
+.hbtn { appearance: none; background: rgba(6, 22, 34, .55); border: 1px solid var(--holo-dim); color: var(--ink); font: 500 13px var(--font-cn); letter-spacing: .12em; padding: 7px 14px; cursor: pointer; clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); transition: background .3s, color .3s; }
+.hbtn:hover { background: var(--holo-faint); }
+.hbtn[aria-pressed="true"] { background: var(--holo); color: #021018; }
+.hbtn:focus-visible { outline: 2px solid var(--holo); outline-offset: 3px; }
+#presence { font: 12px var(--font-mono); letter-spacing: .14em; margin-top: 10px; color: var(--holo-dim); }
+#presence b { color: var(--holo); font-weight: 400; }
+.telemetry { position: absolute; font: 11px/1.55 var(--font-mono); color: var(--holo); opacity: .38; white-space: pre; letter-spacing: .06em; }
+#telL { left: 28px; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
+#telR { right: 28px; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); text-align: right; }
+#subtitle { position: absolute; left: 50%; bottom: calc(46px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); text-align: center; min-width: 200px; max-width: min(760px, calc(100vw - 48px)); }
+#subtitle .who { font: 600 11px var(--font-hud); letter-spacing: .4em; color: var(--holo); opacity: .8; }
+#subtitle .line { font: 300 19px/1.6 var(--font-cn); letter-spacing: .12em; color: var(--ink); text-shadow: 0 0 14px var(--holo); min-height: 30px; }
+#subtitle .line::after { content: "▍"; color: var(--holo); animation: blink 1s steps(2) infinite; margin-left: 2px; }
+@keyframes blink { 50% { opacity: 0; } }
+.autohid { opacity: 0 !important; pointer-events: none !important; }
+#scan { position: fixed; inset: 0; z-index: 2; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0,0,0,.14) 0 1px, transparent 1px 3px); mix-blend-mode: multiply; opacity: .5; }
+
+/* 开机画面 */
+#boot { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: var(--bg); transition: opacity 1.4s ease; pointer-events: none; }
+#boot.gone { opacity: 0; }
+#boot .t { font: 600 13px var(--font-hud); letter-spacing: .6em; color: var(--holo); text-align: center; }
+#boot .bar { width: 240px; height: 2px; background: var(--holo-faint); margin: 16px auto 0; overflow: hidden; }
+#boot .bar i { display: block; height: 100%; width: 0; background: var(--holo); box-shadow: 0 0 12px var(--holo); transition: width .4s; }
+#boot small { display: block; margin-top: 14px; font: 12px var(--font-mono); color: var(--holo-dim); letter-spacing: .1em; }
+
+/* 侧边全息面板 */
+#panel { position: fixed; z-index: 9; top: 50%; right: 40px; width: min(420px, calc(100vw - 32px)); max-height: calc(100% - 140px); overflow: auto; transform: translate(30px, -50%); opacity: 0; pointer-events: none;
+  transition: opacity .5s ease, transform .7s cubic-bezier(.2,.8,.2,1); padding: 28px 26px 24px; background: linear-gradient(180deg, rgba(8, 30, 46, .82), rgba(4, 14, 24, .86));
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid var(--holo-dim);
+  clip-path: polygon(18px 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%, 0 18px);
+  box-shadow: inset 0 0 40px rgba(91, 231, 255, .08); color: var(--ink); cursor: default; }
+body.amber #panel { background: linear-gradient(180deg, rgba(40, 24, 8, .82), rgba(20, 12, 4, .86)); box-shadow: inset 0 0 40px rgba(255, 180, 92, .08); }
+body.focused #panel { opacity: 1; transform: translate(0, -50%); pointer-events: auto; transition-delay: .45s, .45s; }
+#panel.left { right: auto; left: 40px; }
+#panel .code { font: 12px var(--font-mono); letter-spacing: .2em; color: var(--holo); }
+#panel h2 { margin: 6px 0 0; font: 500 26px/1.3 var(--font-cn); letter-spacing: .2em; text-shadow: 0 0 14px var(--holo); }
+#panel .lead { margin: 10px 0 18px; font-size: 14px; line-height: 1.75; color: rgba(216, 246, 255, .75); }
+body.amber #panel .lead { color: rgba(255, 240, 220, .75); }
+#panel .rule { height: 1px; background: linear-gradient(90deg, var(--holo), transparent); margin: 14px 0; opacity: .6; }
+.close { position: absolute; top: 12px; right: 18px; appearance: none; border: 0; background: none; color: var(--holo); font: 12px var(--font-mono); letter-spacing: .14em; cursor: pointer; padding: 4px; }
+.close:focus-visible { outline: 2px solid var(--holo); }
+.step { font: 12px var(--font-mono); letter-spacing: .2em; color: var(--holo-dim); margin: 18px 0 8px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { appearance: none; cursor: pointer; border: 1px solid var(--holo-dim); background: transparent; color: var(--ink); padding: 7px 14px; font: 14px var(--font-cn); letter-spacing: .08em; transition: background .25s, color .25s; }
+.chip:hover { background: var(--holo-faint); }
+.chip[aria-pressed="true"] { background: var(--holo); color: #021018; border-color: var(--holo); }
+.swatches { display: flex; gap: 10px; }
+.swatch { width: 28px; height: 28px; cursor: pointer; border: 1px solid var(--holo-dim); clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px); }
+.swatch[aria-pressed="true"] { outline: 2px solid var(--holo); outline-offset: 2px; }
+.btn { appearance: none; cursor: pointer; border: 0; padding: 11px 20px; font: 500 15px var(--font-cn); letter-spacing: .16em; color: #021018; background: var(--holo); box-shadow: 0 0 18px var(--holo-faint);
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); }
+.btn.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--holo-dim); }
+.chip:focus-visible, .btn:focus-visible, .swatch:focus-visible { outline: 2px solid var(--holo); outline-offset: 3px; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 18px; }
+.list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.list li { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 10px 12px; background: rgba(91, 231, 255, .05); border-left: 2px solid var(--holo-dim); }
+body.amber .list li { background: rgba(255, 180, 92, .06); }
+.list .t { font-size: 14px; min-width: 0; }
+.list .meta { font: 12px var(--font-mono); color: var(--holo-dim); }
+.idx { font: 12px var(--font-mono); color: var(--holo); }
+.dot { width: 8px; height: 8px; background: var(--alert); box-shadow: 0 0 8px var(--alert); transform: rotate(45deg); }
+.dot.read { background: transparent; box-shadow: inset 0 0 0 1px var(--holo-dim); }
+.chat { display: grid; gap: 10px; max-height: 260px; overflow: auto; padding-right: 4px; }
+.msg { padding: 10px 14px; font-size: 14px; line-height: 1.65; max-width: 88%; }
+.msg.me { justify-self: end; background: rgba(91, 231, 255, .14); border-right: 2px solid var(--holo); }
+.msg.ai { border-left: 2px solid var(--holo); background: rgba(91, 231, 255, .05); }
+body.amber .msg.me { background: rgba(255, 180, 92, .14); } body.amber .msg.ai { background: rgba(255, 180, 92, .05); }
+.field { display: flex; gap: 8px; margin-top: 14px; }
+.field input { flex: 1; min-width: 0; background: rgba(0, 0, 0, .35); border: 1px solid var(--holo-dim); color: var(--ink); padding: 10px 12px; font: 14px var(--font-cn); }
+.field input:focus { outline: 2px solid var(--holo); }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.grid2 div { padding: 12px; background: rgba(91, 231, 255, .05); border-left: 2px solid var(--holo-dim); }
+.grid2 b { display: block; font: 500 26px var(--font-hud); color: var(--ink); font-variant-numeric: tabular-nums; }
+.grid2 small { font: 11px var(--font-mono); letter-spacing: .14em; color: var(--holo-dim); }
+.note { font-size: 12px; line-height: 1.7; color: var(--holo-dim); margin-top: 14px; }
+.toggle-line { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px dashed var(--holo-faint); font-size: 14px; }
+.toggle-line input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--holo); }
+.toggle-line select { background: rgba(0,0,0,.35); color: var(--ink); border: 1px solid var(--holo-dim); padding: 4px 8px; font: 14px var(--font-cn); }
+.vol { flex: 1; max-width: 200px; accent-color: var(--holo); }
+.upload { position: relative; display: flex; align-items: center; gap: 10px; padding: 12px; border: 1px dashed var(--holo-dim); cursor: pointer; font-size: 14px; }
+.upload:hover { background: var(--holo-faint); }
+.upload input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.upload:focus-within { outline: 2px solid var(--holo); outline-offset: 2px; }
+#photoPrev { display: none; width: 100%; max-height: 160px; object-fit: cover; margin-top: 10px; filter: saturate(.6) contrast(1.1); border: 1px solid var(--holo-dim); }
+#toast { position: fixed; z-index: 12; left: 50%; top: calc(26px + env(safe-area-inset-top, 0px)); transform: translate(-50%, -10px); opacity: 0; transition: opacity .4s, transform .4s; pointer-events: none;
+  font: 13px var(--font-mono); letter-spacing: .12em; color: var(--ink); background: rgba(6, 22, 34, .75); border: 1px solid var(--holo-dim); padding: 8px 16px; max-width: calc(100vw - 32px); }
+#toast.show { opacity: 1; transform: translate(-50%, 0); }
+@media (max-width: 760px) {
+  #tl .time { font-size: 38px; } .telemetry { display: none; }
+  #panel, #panel.left { top: auto; bottom: 0; left: 0; right: 0; width: auto; max-height: 58%; transform: translateY(30px); clip-path: none; padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
+  body.focused #panel { transform: translateY(0); }
+  #subtitle .line { font-size: 15px; }
+  .tag .stat { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001s !important; animation-iteration-count: 1 !important; transition-duration: .2s !important; } }
+</style>
+</head>
+<body>
+<canvas id="gl" aria-label="全息工作台：中央是 AI 核心，周围悬浮着环境、形象、档案、制造、通讯、系统、音频七个全息模块"></canvas>
+<div id="scan"></div>
+<div id="hud">
+  <div id="tags"></div>
+  <div id="tl" class="corner fadeable"><div class="time" id="clock">--:--</div><div class="date" id="date"></div><div class="greet" id="greet"></div></div>
+  <div id="tr" class="corner">
+    <div class="row"><button class="hbtn" id="btnMusic" aria-pressed="false">音频</button><button class="hbtn" id="btnTheme" aria-pressed="false">日间</button></div>
+    <div id="presence">STATUS · <b id="presTxt">ONLINE</b></div>
+  </div>
+  <div id="telL" class="telemetry fadeable"></div>
+  <div id="telR" class="telemetry fadeable"></div>
+  <div id="subtitle"><div class="who">AI · JARVIS</div><div class="line" id="subLine"></div></div>
+</div>
+<div id="lock"><i></i><i></i><i></i><i></i><b id="lockTxt"></b></div>
+<div id="reticle"><svg viewBox="0 0 80 80" fill="none">
+  <g class="spin" stroke="currentColor" stroke-width="1.6" opacity=".9"><path d="M40 6 A34 34 0 0 1 70 24"/><path d="M74 40 A34 34 0 0 1 56 70"/><path d="M40 74 A34 34 0 0 1 10 56"/><path d="M6 40 A34 34 0 0 1 24 10"/></g>
+  <g class="spin2" stroke="currentColor" stroke-width="1" opacity=".55"><circle cx="40" cy="40" r="24" stroke-dasharray="3 5"/></g>
+  <g stroke="currentColor" stroke-width="1.4"><line x1="40" y1="28" x2="40" y2="34"/><line x1="40" y1="46" x2="40" y2="52"/><line x1="28" y1="40" x2="34" y2="40"/><line x1="46" y1="40" x2="52" y2="40"/></g>
+  <circle cx="40" cy="40" r="2.2" fill="currentColor"/>
+</svg></div>
+<aside id="panel" aria-live="polite" aria-hidden="true"><button class="close" id="btnClose">返回 · ESC</button><div id="panelBody"></div></aside>
+<div id="toast" role="status"></div>
+<div id="boot"><div><div class="t">AI JARVIS · 全息工作台</div><div class="bar"><i id="bootBar"></i></div><small id="bootTxt">初始化投影阵列</small></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/objects/Reflector.js"></script>
+<script>
+(() => {
+  'use strict';
+  const $ = s => document.querySelector(s);
+  const bootFail = m => { $('#bootTxt').textContent = m; };
+  if (!window.THREE || !THREE.EffectComposer) { bootFail('3D 引擎没有加载成功，请检查网络后刷新'); return; }
+  const T = THREE;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), rand = (a, b) => a + Math.random() * (b - a);
+  const ease = (c, t, r, dt) => c + (t - c) * (1 - Math.exp(-r * dt));
+  const easeOutBack = x => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+  const ez = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  let rnd = (() => { let s = 11; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+
+  /* ================= 渲染器、场景、后期 ================= */
+  let renderer;
+  try { renderer = new T.WebGLRenderer({ canvas: $('#gl'), antialias: true, powerPreference: 'high-performance' }); } catch (e) { bootFail('这台设备的浏览器不支持 WebGL'); return; }
+  const PR = Math.min(devicePixelRatio || 1, 1.75);
+  renderer.setPixelRatio(PR); renderer.setSize(innerWidth, innerHeight);
+  renderer.setClearColor(0x02060c);
+  const scene = new T.Scene(); scene.fog = new T.FogExp2(0x02060c, .05);
+  const camera = new T.PerspectiveCamera(44, innerWidth / innerHeight, .05, 120);
+  const HOME = { pos: new T.Vector3(0, 1.85, 7.3), tgt: new T.Vector3(0, 1.76, 0) };
+  const portrait = () => innerWidth / innerHeight < 1;
+  const setFov = () => { const a = innerWidth / innerHeight; camera.fov = portrait() ? 70 : Math.max(44, 2 * Math.atan(5.6 / (8.1 * a)) * 180 / Math.PI); camera.aspect = a; camera.updateProjectionMatrix(); };
+  setFov();
+
+  const composer = new T.EffectComposer(renderer); composer.setPixelRatio(PR); composer.setSize(innerWidth, innerHeight);
+  let reflectNow = false; const flagPass = new T.Pass(); flagPass.needsSwap = false; flagPass.render = () => { reflectNow = true; };
+  composer.addPass(flagPass); composer.addPass(new T.RenderPass(scene, camera));
+  const bloom = new T.UnrealBloomPass(new T.Vector2(innerWidth, innerHeight), 1.15, .62, .12); composer.addPass(bloom);
+  const finish = new T.ShaderPass({
+    uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uDim: { value: 1 }, uAb: { value: .0016 } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+    fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime, uDim, uAb; varying vec2 vUv;
+      float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
+      void main(){ vec2 d = vUv - .5; float r = length(d);
+        vec3 c = vec3(texture2D(tDiffuse, vUv + d*uAb*r*4.).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv - d*uAb*r*4.).b);
+        c *= smoothstep(1.05, .32, r) * uDim;
+        c += (h(vUv*1000. + fract(uTime)*77.) - .5) * .045;
+        c *= .97 + .03 * sin(uTime * 60.);
+        gl_FragColor = vec4(c, 1.); }`
+  });
+  composer.addPass(finish);
+
+  /* ================= 材质：所有全息共用一个主题色 ================= */
+  const CYAN = new T.Color(0x5BE7FF), AMBER = new T.Color(0xFFB45C), THEME = CYAN.clone(), ALERT = new T.Color(0xFF8A3C), WHITE = new T.Color(0xEFFBFF);
+  const dotTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.3, 'rgba(255,255,255,.7)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c); })();
+  const ADD = { transparent: true, blending: T.AdditiveBlending, depthWrite: false };
+  const lineM = (op = .8, color = THEME) => { const m = new T.LineBasicMaterial({ ...ADD, opacity: op }); m.color = color; m.userData.base = op; return m; };
+  const pointM = (size, op = .9, color = THEME) => { const m = new T.PointsMaterial({ ...ADD, size, opacity: op, map: dotTex, sizeAttenuation: true }); m.color = color; m.userData.base = op; return m; };
+  const basicM = (op = .3, color = THEME, side = T.DoubleSide) => { const m = new T.MeshBasicMaterial({ ...ADD, opacity: op, side }); m.color = color; m.userData.base = op; return m; };
+  const geo = pts => new T.BufferGeometry().setFromPoints(pts);
+  const circlePts = (r, n = 128, y = 0) => Array.from({ length: n + 1 }, (_, i) => new T.Vector3(Math.cos(i / n * Math.PI * 2) * r, y, Math.sin(i / n * Math.PI * 2) * r));
+  const circle = (r, mat, n = 128) => new T.Line(geo(circlePts(r, n)), mat);
+  const arc = (r, a0, a1, mat, n = 64) => new T.Line(geo(Array.from({ length: n + 1 }, (_, i) => { const a = lerp(a0, a1, i / n); return new T.Vector3(Math.cos(a) * r, Math.sin(a) * r, 0); })), mat);
+  function dashed(r, n, fill, mat) { const pts = []; for (let i = 0; i < n; i++) { const a0 = i / n * Math.PI * 2, a1 = (i + fill) / n * Math.PI * 2, k = 6; for (let j = 0; j < k; j++) { const t0 = lerp(a0, a1, j / k), t1 = lerp(a0, a1, (j + 1) / k); pts.push(new T.Vector3(Math.cos(t0) * r, 0, Math.sin(t0) * r), new T.Vector3(Math.cos(t1) * r, 0, Math.sin(t1) * r)); } } return new T.LineSegments(geo(pts), mat); }
+  function ticks(r0, r1, n, mat, longEvery = 10, longR = 0) { const pts = []; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, rr = i % longEvery === 0 ? r1 + longR : r1; pts.push(new T.Vector3(Math.cos(a) * r0, 0, Math.sin(a) * r0), new T.Vector3(Math.cos(a) * rr, 0, Math.sin(a) * rr)); } return new T.LineSegments(geo(pts), mat); }
+  const fresnelM = (alpha = 1) => new T.ShaderMaterial({ ...ADD, side: T.FrontSide,
+    uniforms: { uColor: { value: THEME }, uTime: { value: 0 }, uAlpha: { value: alpha }, uPulse: { value: 1 } },
+    vertexShader: 'varying vec3 vN; varying vec3 vV; varying vec3 vP; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); vN = normalize(normalMatrix*normal); vV = normalize(-mv.xyz); vP = position; gl_Position = projectionMatrix*mv; }',
+    fragmentShader: 'uniform vec3 uColor; uniform float uTime, uAlpha, uPulse; varying vec3 vN; varying vec3 vV; varying vec3 vP; void main(){ float f = pow(1. - abs(dot(vN, vV)), 2.2); float b = .5 + .5*sin(vP.y*60. - uTime*3.); vec3 c = uColor*(f*1.5 + .12*b*uPulse + .04); gl_FragColor = vec4(c, (f*.9 + .05 + .05*b)*uAlpha); }' });
+
+  /* ================= 环境：暗色工作间、反光地面、远处的灯 ================= */
+  scene.add(new T.HemisphereLight(0x3a5a78, 0x02060c, .5));
+  const coreLight = new T.PointLight(0x5BE7FF, 2.2, 9, 2); coreLight.position.set(0, 1.6, 0); scene.add(coreLight);
+  const rimLight = new T.PointLight(0xFF8A3C, .6, 14, 2); rimLight.position.set(-6, 3.5, -5); scene.add(rimLight);
+  const mirror = new T.Reflector(new T.PlaneGeometry(60, 60), { clipBias: .003, textureWidth: Math.floor(innerWidth * PR * .5), textureHeight: Math.floor(innerHeight * PR * .5), color: 0x6c7a88 });
+  mirror.rotation.x = -Math.PI / 2; scene.add(mirror);
+  // 反射每帧只渲染一次；渲染前恢复颜色写入（头像遮挡体会关掉它），否则反射贴图清不干净，光斑会越积越亮
+  { const orig = mirror.onBeforeRender; mirror.onBeforeRender = function (...a) { if (!reflectNow) return; reflectNow = false; renderer.state.buffers.color.setMask(true); orig.apply(this, a); }; }
+  const floorU = { uColor: { value: THEME }, uTime: { value: 0 }, uPulse: { value: 0 } };
+  const floor = new T.Mesh(new T.PlaneGeometry(60, 60), new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: floorU,
+    vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }',
+    fragmentShader: `uniform vec3 uColor; uniform float uTime, uPulse; varying vec3 vW;
+      void main(){ vec2 p = vW.xz; float d = length(p);
+        vec2 g = abs(fract(p * 2.) - .5); float grid = 1. - smoothstep(.0, .035, min(g.x, g.y));
+        vec2 g2 = abs(fract(p * .5) - .5); float grid2 = 1. - smoothstep(.0, .012, min(g2.x, g2.y));
+        float fade = exp(-d * .16);
+        float ring = exp(-pow((d - uPulse) * 3.5, 2.)) * (1. - clamp(uPulse / 14., 0., 1.));
+        float rings = (1. - smoothstep(.0, .02, abs(fract(d * 1.6 - uTime*.08) - .5))) * exp(-d*.5) * .3;
+        vec3 c = uColor * (grid * .22 + grid2 * .35 + ring * .9 + rings) * fade;
+        gl_FragColor = vec4(vec3(.004,.016,.03) + c, .78); }` }));
+  floor.rotation.x = -Math.PI / 2; floor.position.y = .003; scene.add(floor);
+  // 远处的灯（虚焦光斑）与机柜
+  const bokeh = new T.Group(); scene.add(bokeh);
+  for (let i = 0; i < 46; i++) { const warm = rnd() < .22, m = new T.SpriteMaterial({ map: dotTex, color: warm ? 0xFF9A50 : (rnd() < .5 ? 0x4AA8FF : 0x5BE7FF), transparent: true, opacity: .08 + rnd() * .22, depthWrite: false, blending: T.AdditiveBlending, fog: false });
+    const s = new T.Sprite(m); const k = .6 + rnd() * 1.6; s.scale.set(k, k, 1); s.position.set(rand(-22, 22), rand(.4, 9), rand(-24, -13)); s.userData.ph = rnd() * 6; bokeh.add(s); }
+  const racks = new T.Group(); scene.add(racks);
+  { const rackM = new T.MeshStandardMaterial({ color: 0x0b1420, metalness: .7, roughness: .45 }), ledPts = [];
+    [[-7.5, -6], [-5.6, -7], [6, -6.5], [7.8, -5.4], [-9.5, -3], [9.6, -2.6]].forEach(([x, z]) => { const h = rand(3.2, 4.4), m = new T.Mesh(new T.BoxGeometry(1.1, h, .9), rackM); m.position.set(x, h / 2, z); racks.add(m);
+      const e = new T.LineSegments(new T.EdgesGeometry(m.geometry), lineM(.18)); e.position.copy(m.position); racks.add(e);
+      for (let r = 0; r < 14; r++) for (let c = 0; c < 3; c++) ledPts.push(x - .3 + c * .3, .4 + r * (h - .6) / 14, z + .46); });
+    const lg = new T.BufferGeometry(); lg.setAttribute('position', new T.Float32BufferAttribute(ledPts, 3));
+    const lc = new Float32Array(ledPts.length); lg.setAttribute('color', new T.BufferAttribute(lc, 3));
+    const leds = new T.Points(lg, new T.PointsMaterial({ size: .06, map: dotTex, vertexColors: true, ...ADD })); racks.add(leds); racks.userData.leds = leds; }
+  // 漂浮的微尘
+  const dust = (() => { const n = 500, p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { p[i * 3] = rand(-6, 6); p[i * 3 + 1] = rand(0, 5); p[i * 3 + 2] = rand(-4, 4); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); const pts = new T.Points(g, pointM(.025, .35)); scene.add(pts); return pts; })();
+
+  /* ================= 投影台 + 光柱 ================= */
+  const table = new T.Group(); scene.add(table);
+  { const metal = new T.MeshStandardMaterial({ color: 0x0c1622, metalness: .85, roughness: .32 });
+    const body = new T.Mesh(new T.CylinderGeometry(1.0, 1.18, .82, 72), metal); body.position.y = .41; table.add(body);
+    const lip = new T.Mesh(new T.CylinderGeometry(1.06, 1.06, .06, 72), new T.MeshStandardMaterial({ color: 0x14212f, metalness: .9, roughness: .25 })); lip.position.y = .85; table.add(lip);
+    const glow = new T.Mesh(new T.TorusGeometry(1.03, .012, 8, 120), basicM(1)); glow.rotation.x = Math.PI / 2; glow.position.y = .88; table.add(glow);
+    const glow2 = new T.Mesh(new T.TorusGeometry(1.17, .008, 8, 120), basicM(.6)); glow2.rotation.x = Math.PI / 2; glow2.position.y = .05; table.add(glow2);
+    const top = new T.Group(); top.position.y = .885; table.add(top); table.userData.top = top;
+    [.25, .45, .7, .92].forEach((r, i) => top.add(i % 2 ? dashed(r, 36, .55, lineM(.5)) : circle(r, lineM(.55))));
+    top.add(ticks(.78, .84, 120, lineM(.7)));
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, s = new T.Mesh(new T.BoxGeometry(.04, .3, .02), basicM(.7)); s.position.set(Math.cos(a) * 1.12, .45, Math.sin(a) * 1.12); s.lookAt(0, .45, 0); table.add(s); } }
+  const CONE_VS = 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }';
+  const CONE_FS = 'uniform vec3 uColor; uniform float uTime, uAlpha, uH; varying vec3 vP; void main(){ float y = vP.y/uH + .5; float a = atan(vP.z, vP.x); float streak = .55 + .45*sin(a*40. + uTime*.7)*sin(a*13. - uTime*.4); float al = pow(1.-y, 1.8) * .16 * streak * uAlpha; gl_FragColor = vec4(uColor*al*2., al); }';
+  const coneU = { uColor: { value: THEME }, uTime: { value: 0 }, uAlpha: { value: 1 }, uH: { value: 2.6 } };
+  const cone = new T.Mesh(new T.CylinderGeometry(1.55, .92, 2.6, 72, 1, true), new T.ShaderMaterial({ ...ADD, side: T.DoubleSide, uniforms: coneU, vertexShader: CONE_VS, fragmentShader: CONE_FS }));
+  cone.position.y = .88 + 1.3; scene.add(cone);
+
+  /* ================= AI 核心 ================= */
+  const CORE_Y = 1.62;
+  const core = new T.Group(); core.position.y = CORE_Y; scene.add(core);
+  const coreShell = new T.Mesh(new T.IcosahedronGeometry(.27, 5), fresnelM(1)); core.add(coreShell);
+  const coreWire = new T.LineSegments(new T.WireframeGeometry(new T.IcosahedronGeometry(.2, 1)), lineM(.35)); core.add(coreWire);
+  const coreGlow = new T.Sprite(new T.SpriteMaterial({ map: dotTex, color: 0xffffff, ...ADD, opacity: .9, fog: false })); coreGlow.scale.setScalar(.34); core.add(coreGlow);
+  const coreHalo = new T.Sprite(new T.SpriteMaterial({ map: dotTex, color: THEME, ...ADD, opacity: .35, fog: false })); coreHalo.material.color = THEME; coreHalo.scale.setScalar(1.6); core.add(coreHalo);
+  const flare = new T.Sprite(new T.SpriteMaterial({ map: dotTex, color: THEME, ...ADD, opacity: .5, fog: false })); flare.material.color = THEME; flare.scale.set(5.5, .07, 1); core.add(flare);
+  const rings = [];
+  [[.42, 0, 0, .45, 'solid'], [.5, 1.1, .3, -.32, 'dash'], [.58, -.6, .9, .22, 'dash2'], [.66, .2, 1.4, -.15, 'tick'], [.82, 1.4, -.2, .08, 'solid2']].forEach(([r, rx, rz, sp, kind]) => {
+    const g = new T.Group(); g.rotation.set(rx, 0, rz); core.add(g); let o;
+    if (kind === 'solid') o = new T.Mesh(new T.TorusGeometry(r, .006, 6, 160), basicM(.9));
+    else if (kind === 'solid2') { o = new T.Group(); o.add(circle(r, lineM(.45))); o.add(dashed(r + .03, 60, .3, lineM(.7))); o.rotation.x = Math.PI / 2; }
+    else if (kind === 'tick') { o = ticks(r, r + .035, 144, lineM(.75), 12, .04); o.rotation.x = Math.PI / 2; }
+    else { o = dashed(r, kind === 'dash' ? 18 : 7, kind === 'dash' ? .6 : .35, lineM(.85)); o.rotation.x = Math.PI / 2; }
+    g.add(o); rings.push({ g, o, sp }); });
+  const WAVE_N = 180, waveGeo = new T.BufferGeometry(); waveGeo.setAttribute('position', new T.BufferAttribute(new Float32Array((WAVE_N + 1) * 3), 3));
+  const wave = new T.Line(waveGeo, lineM(.95)); core.add(wave);
+  const orbit = (() => { const n = 360, p = new Float32Array(n * 3), seeds = []; for (let i = 0; i < n; i++) seeds.push([rnd() * Math.PI * 2, .7 + rnd() * .5, (rnd() - .5) * .25, .2 + rnd() * .6]);
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); const pts = new T.Points(g, pointM(.022, .8)); pts.userData.seeds = seeds; core.add(pts); return pts; })();
+
+  /* ================= 模块 ================= */
+  // 布局：左右两列大模块（上：地球 / 头像，下：档案 / 制造），顶部两个小模块（通讯 / 音频），系统是投影台正面的能量核心
+  const MODS = [
+    { id: 'core',    cn: '对话', en: 'CORE · DIALOGUE', pos: [0, CORE_Y, 0], r: .62 },
+    { id: 'globe',   cn: '环境', en: 'ENVIRONMENT',     pos: [-3.75, 3.15, -.8], r: .9 },
+    { id: 'head',    cn: '形象', en: 'STYLING · HAIR',  pos: [3.75, 3.15, -.8], r: .9 },
+    { id: 'archive', cn: '档案', en: 'ARCHIVE',         pos: [-3.75, 1.0, -.3], r: .82, stand: true, scale: 1.15 },
+    { id: 'fab',     cn: '制造', en: 'FABRICATION',     pos: [3.75, 1.0, -.3], r: .82, stand: true },
+    { id: 'comms',   cn: '通讯', en: 'COMMS',           pos: [-1.75, 3.95, -1.8], r: .72, scale: 1.25 },
+    { id: 'audio',   cn: '音频', en: 'AUDIO',           pos: [1.75, 3.95, -1.8], r: .72, scale: 1.25 },
+    { id: 'system',  cn: '系统', en: 'SYSTEM · POWER',  pos: [0, .46, 1.1], r: .4, fixed: true, noTag: true }
+  ];
+  const M = {}; MODS.forEach(m => { m.home = new T.Vector3(...m.pos); m.deploy = 0; m.vis = 0; m.mats = []; m.hover = 0; M[m.id] = m; });
+  function track(m, obj) { obj.traverse(o => { if (o.material) [].concat(o.material).forEach(mt => { if (mt.userData.base === undefined) mt.userData.base = mt.opacity ?? 1; if (!m.mats.includes(mt)) m.mats.push(mt); }); }); }
+  MODS.forEach(m => { if (m.id === 'core') return; m.root = new T.Group(); m.root.position.copy(m.home); scene.add(m.root); m.holo = new T.Group(); m.root.add(m.holo);
+    m.holo.rotation.y = Math.atan2(HOME.pos.x - m.home.x, HOME.pos.z - m.home.z); if (m.scale) m.holo.scale.setScalar(m.scale); });   // 模型正面朝向镜头
+  const sm = (a, b, x) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
+  const ring = (r, m, n = 96) => arc(r, 0, Math.PI * 2, m, n);   // 竖直平面里的圆
+
+  // 投影器：落地模块下面是一台小投影柱，悬空模块下面是一圈发射环，光锥把全息投上去
+  const emitMetal = new T.MeshStandardMaterial({ color: 0x0c1622, metalness: .85, roughness: .32 });
+  MODS.forEach(m => { if (m.id === 'core' || m.fixed) return;
+    const r = m.r * .6, x = m.home.x, z = m.home.z, fx = new T.Group(); let y0 = m.home.y - m.r * .84;
+    if (m.stand) { y0 = .34; const body = new T.Mesh(new T.CylinderGeometry(r * .8, r * .98, y0, 48), emitMetal); body.position.set(x, y0 / 2, z); scene.add(body);
+      const lip = new T.Mesh(new T.TorusGeometry(r * .82, .008, 6, 96), basicM(.9)); lip.rotation.x = Math.PI / 2; lip.position.set(x, y0, z); fx.add(lip); }
+    const top = new T.Group(); top.position.set(x, y0 + .004, z); fx.add(top);
+    top.add(circle(r * .74, lineM(.55))); top.add(dashed(r * .6, 28, .5, lineM(.6))); top.add(ticks(r * .8, r * .86, 72, lineM(.5), 6, .03));
+    const h = Math.max(.15, m.home.y - m.r * .5 - y0), u = { uColor: { value: THEME }, uTime: { value: 0 }, uAlpha: { value: 1 }, uH: { value: h } };
+    const beam = new T.Mesh(new T.CylinderGeometry(r * 1.1, r * .62, h, 48, 1, true), new T.ShaderMaterial({ ...ADD, side: T.DoubleSide, uniforms: u, vertexShader: CONE_VS, fragmentShader: CONE_FS }));
+    beam.position.set(x, y0 + h / 2, z); fx.add(beam);
+    scene.add(fx); m.emitter = { top, u }; track(m, fx); });
+
+  // —— 环境：带大陆轮廓的全息地球，北京到各城市有航线 ——
+  // 简化的大陆轮廓（经度, 纬度），只用来判断哪些点是陆地
+  const LAND = [
+    [-166,68.9,-163,70.3,-156,71.3,-151,70.4,-141,69.6,-134,69.6,-128,70.2,-123,69.4,-117,68.9,-110,68.4,-104,68,-98,68.6,-95,71.5,-90,68.5,-86,69.5,-82,68,-81,66,-86,64,-90,62.6,-94.2,60,-94.6,58.5,-92.4,57,-88,55.8,-84,55.2,-82.2,52.9,-79,51.5,-78.6,55.5,-76.5,57.5,-78,60.8,-73.5,62.3,-69.5,61,-69,58.7,-64.5,60.2,-61.5,56.5,-57.3,54.4,-55.7,52.2,-59.3,50.2,-64.6,50.3,-66.4,49.1,-64.4,48.8,-64.8,47.1,-61,45.3,-65.4,43.6,-66.9,44.8,-70.2,43.6,-70.7,42.1,-73.9,40.6,-74,39.7,-75.5,38.9,-76.3,37,-75.6,35.3,-77.9,33.9,-80.9,32,-81.3,30.4,-80.2,27.2,-80,25.4,-81.2,25.2,-82.7,27.6,-83,29.2,-85.1,29.7,-88.6,30.4,-89.6,29.3,-91.5,29.5,-94.8,29.3,-97.2,27.7,-97.5,25.4,-97.7,22.3,-97.2,20,-96,18.6,-94.6,18.2,-92.3,18.6,-90.6,19.8,-90.3,21,-87.1,21.5,-87.4,19.3,-88.3,18.4,-88.2,15.8,-86.2,15.9,-83.5,15.2,-83.6,12.3,-83.8,11,-82.5,9.4,-79.6,9.6,-77.3,8.5,-77.9,7.2,-79.4,8.2,-80.4,7.3,-81.6,8,-83.6,8.4,-85.7,10.5,-85.9,11.3,-87.6,12.9,-89.6,13.5,-91.4,13.9,-92.2,14.6,-93.9,15.9,-96.6,15.7,-99.5,16.8,-101.6,17.7,-103.5,18.3,-105.3,20.1,-105.3,21.6,-106.9,23.5,-109.4,25.6,-111.3,27.9,-112.8,30.8,-114.6,31.7,-113.5,29,-112,26.5,-110,23.1,-112.2,24.8,-114.2,28,-115.8,30.3,-117.1,32.5,-118.5,34,-120.6,34.6,-121.9,36.6,-122.5,37.7,-123.8,39.8,-124.2,41.9,-124,46.2,-124.7,48.4,-125,50,-127.5,51,-128,52.5,-130.3,54.6,-132.5,56.5,-135.5,58.3,-139.8,59.8,-144,60.1,-147.5,60.9,-151.5,59.4,-154,57.5,-157,57.5,-162,55.1,-157.5,58.8,-162,58.6,-164.8,60.4,-165.4,62.5,-164.6,64.4,-166.4,65.2,-168,65.6,-164.3,66.7,-163.7,67.2],
+    [-73,78.2,-66,80.5,-60,82,-45,82.8,-30,83.6,-20,82,-18,80,-19,77,-19.5,74,-22,72,-24,70.5,-27,68.5,-32,68.2,-36,65.8,-40,65,-43,60,-45,60.2,-48.5,61.5,-50.5,63.5,-51.5,66,-53.5,68,-54.5,70.5,-56,72.5,-58,75.5,-62,76.2,-66,76.8,-71,77.5],
+    [-77.3,8.5,-76,9.5,-75.5,10.6,-74.2,11.3,-71.6,12.4,-70,12.2,-68.2,10.6,-66,10.6,-63,10.7,-61.8,10.7,-60.7,8.6,-59.1,8,-57.2,6,-55,6,-52.8,5.4,-51.3,4.2,-50,1.8,-48.5,-1.2,-44.7,-1.6,-41.4,-2.9,-38.6,-3.7,-35.3,-5.2,-34.8,-7.6,-35.1,-9.2,-37.1,-11.1,-38.9,-13.6,-39,-17.2,-39.8,-19.6,-40.9,-21.9,-42,-22.9,-44.6,-23.3,-47.6,-24.9,-48.6,-26.4,-48.5,-28.4,-50,-30.4,-51.6,-31.8,-53.2,-33.6,-54.6,-34.9,-57.2,-36.2,-56.8,-36.9,-57.7,-38.2,-59.2,-38.7,-62.3,-38.8,-62.3,-40.3,-64.9,-41,-65.1,-42.8,-65.3,-44.5,-67.3,-46,-65.8,-47.6,-67.8,-49.9,-69.1,-51.6,-68.4,-52.3,-69.5,-55,-71.9,-53.5,-74.3,-52.3,-75.2,-49,-75.5,-46.6,-74.4,-44.4,-73.2,-41.9,-73.7,-37.3,-71.7,-33,-71.5,-28.9,-70.4,-23.6,-70.1,-18.3,-71.4,-17.6,-76.1,-14.1,-77.1,-12.2,-79.1,-8.4,-81.2,-6.1,-80.9,-5,-81.2,-4.1,-80.3,-3.4,-80.9,-2.2,-80.3,-.4,-80,.9,-78.9,1.4,-77.7,3.8,-77.4,6.7,-77.9,7.2],
+    [-9,37,-9,43,-1.5,43.5,-1,46,-4.5,48,-1.5,49,2,51,4,52,5,53.5,8,54,8.5,57,10.5,57.7,10.5,55,12.5,55.5,12.5,54.3,14,54,18,54.8,21,55,21,57,24,57.5,24,59.5,29,60,23,60.5,21.5,61,21.5,63,25,65,22,65.8,17.5,62.5,18.5,60,16,56.2,12.5,56,11,58.5,10,59,6,58,5,59,5,62,8,63.5,12.5,65.5,15,68.5,19,70,25,71,30,70,33,69.5,41,67.5,44,68.5,54,68.5,60,69.5,68,68.5,69,72.5,73,72.5,80,73,87,74.5,100,76.5,106,77.5,113,74,125,73.5,140,72.5,150,71.5,160,70.5,170,70,180,69,180,65,178,64.5,174,61.5,170,60,164,60,163,57.5,162,56,156,51,156,57.5,160,61,154,59,143,59.5,137,54.5,140,52.5,141,48,135,43.5,131,42.5,129,40.5,128,38,129.5,35,126.5,34.5,126,37,125,39.5,122,40,121.5,38.8,118,38,119,37,122.5,37,120.5,36,119,35,120.5,33.5,121.5,32,122,30,121,28,119.5,25.5,117,23.5,114,22.3,110.5,21,108,21.6,106.5,20.2,105.6,18.8,108,16,109,13.5,109,11.5,107,10.5,105,8.7,104.8,10.3,103,11,100.5,13.5,99.2,10.5,100.3,7.5,101.5,6.5,103.5,4.2,104.2,1.4,103.5,1.3,101.3,2.9,100.3,5.5,98.3,8.2,98.5,10.5,98,13,97.7,16.5,94.3,16,94.2,18.8,92.4,20.6,91.8,22.5,90,21.9,88,21.6,86.9,20.5,85,19.4,82.2,16.6,80.2,15,80.2,13.4,79.8,10.3,78.2,8.9,77.5,8.1,76.5,8.9,75.6,11.4,74.6,13.5,73.5,15.9,72.8,19.2,72.6,21.4,70.5,20.9,69,22.4,68.2,23.8,66.6,25.4,61.6,25.2,57.3,25.8,56.8,27.1,54.5,26.6,51.5,27.9,50.2,30,48.6,30,48,29.3,48.8,27.6,50.1,26.2,50.8,24.8,51.6,24.2,54,24.1,56,24.5,56.4,26.2,57.4,23.8,59.8,22.4,58.7,20.6,57.6,18.9,55.3,17.2,52.2,15.6,48.7,14,45,12.8,43.5,12.7,42.7,15.7,41.2,17.6,39.2,21.3,37.5,24.3,35.1,28.1,34.9,29.5,34.3,31.2,34.9,32.8,35.5,34.6,36.1,35.8,36.2,36.6,34,36.2,32.5,36.1,30.6,36.7,29,36.5,28.2,36.7,27.3,37.5,26.3,38.3,26.8,39.5,26.2,40.3,24,40.8,23.5,40,22.8,39,23,37.5,22.5,36.5,21.5,37.5,21,38.5,20.2,39.6,19.4,41.8,18.5,42.4,16,43.5,15,44.2,13.6,45.7,12.3,45.3,12.4,44.2,13.6,43.5,16,41.4,18.5,40.1,17,39,16.6,38.4,15.7,38,15.6,40,14,40.8,12,41.9,10.5,43,9,44.4,7.5,43.8,4,43.4,3,42.5,3.2,41.9,.9,41,-.3,39.5,.2,38.7,-.7,37.6,-2.1,36.7,-4.4,36.7,-5.6,36,-6.3,36.8,-7.4,37.2,-8.9,37],
+    [32.6,29.8,33.5,28,35.5,24,37.2,21,38.5,18,39.7,15.5,41.5,13.5,43.3,12,44,10.5,51,11.8,51.2,10.4,49,6,47.5,4.5,42,-1,40.2,-2.8,39.3,-4.7,39.5,-7,40.4,-10.5,40.5,-15,37,-17.5,35.3,-22,35.5,-24,32.8,-26,32.4,-29,30,-31.3,27.5,-33.5,25,-34,22,-34.2,20,-34.8,18.4,-34,18.2,-32,17,-29,15.3,-27,14.5,-23,13.3,-20.5,11.8,-17.5,12.3,-13.5,13.6,-11,13,-8.5,12.2,-6,11.8,-4,9.3,-1.2,9.5,1,9.6,3.8,8.7,4.5,6,4.3,4.5,6.3,2,6.3,-1,5.2,-4,5.2,-7.5,4.4,-9.5,5.8,-11.5,6.9,-13.2,8.5,-15,10.8,-16.7,12.4,-17.2,14.7,-16.5,16.5,-16.2,19.5,-17,21,-15.8,23.7,-13,27.5,-11.5,28.3,-9.8,29.8,-9.6,32.5,-6.8,34.2,-5.9,35.8,-2,35.1,1,36.5,5,36.8,8.6,36.9,10.3,37.3,11,36.6,10.2,34.3,11.1,33.3,13,32.9,15.3,32.3,19,30.3,20.1,31.4,20,32.2,22.5,32.8,25,32,29,30.9,32.3,31.3,34.2,31.3,34.9,29.5,34.3,27.9],
+    [49.3,-12,50.4,-15.4,49.4,-17.3,48,-22,47.1,-24.9,45.2,-25.6,43.7,-23.6,43.3,-21.3,44.4,-16.2,46.3,-15.8,47.9,-14],
+    [113.4,-22,113.9,-26.5,115,-29.5,115.1,-33.6,116.7,-35,118.9,-34.9,121.5,-33.8,124,-33,126,-32.3,129,-31.6,131.2,-31.5,134.2,-32.7,135.9,-34.8,137.7,-35.2,138.5,-34.5,138.1,-33.1,139.5,-35.6,140.6,-38,143.5,-38.8,145.4,-38.3,146.4,-39.1,147.9,-37.9,149.9,-37.5,150.2,-35.7,151.3,-33.9,153.1,-30.5,153.6,-28.2,153,-25.3,151.1,-23.4,149.3,-21.4,146.6,-19,145.4,-15.6,143.5,-12.9,142.5,-10.7,141.6,-12.9,141.5,-15.5,140.6,-17.5,139.1,-17.3,136.9,-15.9,135.8,-14.2,136.9,-12.2,134.4,-12,132.6,-11.5,131,-12.2,129.4,-14.9,127.8,-14.3,125.1,-14.6,123.7,-16.3,122.2,-18.2,121.1,-19.5,119,-20,116.7,-20.6,114.6,-21.8],
+    [144.6,-40.7,148.3,-40.9,148.2,-42.2,147,-43.5,145.2,-42.2],
+    [172.7,-34.4,174.6,-36.2,175.9,-37.4,178.5,-37.7,177.2,-39.2,176,-41.3,174.6,-41.3,175.2,-40,173.8,-39.2,174.6,-38],
+    [172.6,-40.5,174.2,-41.4,173.5,-42.9,171.2,-44.4,169.5,-46.6,166.5,-46,166.8,-45.2,168.4,-44,170.8,-42.4],
+    [129.6,33.2,130.9,31.2,131.9,33.2,133.5,33.5,135.2,33.6,136.9,34.3,139,34.9,140.9,35.7,141,37.5,141.6,38.5,142,39.7,141.4,41.4,140,40.6,139.8,39,139.4,38.1,138.2,37.2,136.8,37.3,136,35.6,133,35.5,131,34.4],
+    [140,41.5,141.3,41.4,143.2,42,145.6,43.3,144.5,44.1,141.9,45.4,141.5,43.3,140.3,43.2],
+    [120.1,23,121,25.2,121.9,25,121.3,22.7,120.7,22],
+    [120.6,18.5,122.3,18.4,122,16,124,13,121.5,13.8,120.6,14.5,119.8,16.3],
+    [122,7,125.4,9.8,126.5,7.3,125.5,5.6,123.5,7.6],
+    [109.6,1.5,111.5,2.6,113.9,4.5,115.5,5.3,116.9,7,119.2,5.4,118.3,4.2,117.7,1,118.9,1,117.5,-.5,116.5,-2.5,116,-3.9,114.5,-3.5,111.7,-3,110.2,-1.7,109,.1],
+    [95.3,5.6,97.5,5.2,100.3,2.4,103.7,-1,106,-3.2,105.9,-5.8,104.6,-5.9,102.3,-4,100.9,-2.1,99.2,.2,97.2,2.3],
+    [105.2,-6.8,106,-5.9,108.5,-6.4,110.5,-6.8,112.7,-6.9,114.6,-7.7,114.4,-8.7,111,-8.2,108.3,-7.8,106.4,-7.4],
+    [131,-1.4,134,-.8,137.9,-1.5,141,-2.6,145,-4.3,147.6,-6.1,150.8,-10.3,147.5,-10.1,146,-8.1,143.4,-9,141,-9.1,138.6,-8.4,137.7,-5.3,135.2,-4.5,133,-4.1,132,-2.9],
+    [-5.7,50.1,-1.2,50.7,1.4,51.2,1.7,52.7,.3,53.4,-.4,54.5,-1.6,55.6,-2.1,57.3,-1.8,57.6,-3.1,58.6,-5,58.6,-5.6,57.3,-6.2,56.5,-5.6,55.3,-4.8,54.8,-3.3,54.9,-3,53.8,-4.4,53.4,-4.6,52.8,-4.2,52.2,-5.3,51.7,-3.4,51.4,-4.4,51.2],
+    [-10.3,51.6,-6.2,52.2,-6,53.9,-5.9,55.2,-7.3,55.4,-8.6,54.5,-10,54.2,-9.7,53.2,-10.2,52.2],
+    [-24,65.5,-22,66.4,-18,66.2,-14.5,66.1,-13.6,65.1,-15,64.3,-18.7,63.4,-21.8,63.8,-22.6,64.6],
+    [79.8,9.8,81.9,7.5,81.2,6.2,80,6,79.7,8],
+    [-84.9,21.9,-82,22.7,-80,23.1,-77.2,21.7,-75.6,21.1,-74.2,20.2,-77.7,19.9,-78.5,21.2,-81.8,22.2],
+    [-74.4,19.8,-72.8,19.9,-70,19.7,-68.4,18.6,-71.3,17.7,-74.4,18.4]
+  ].map(P => { let x0 = 999, x1 = -999, y0 = 999, y1 = -999; for (let i = 0; i < P.length; i += 2) { x0 = Math.min(x0, P[i]); x1 = Math.max(x1, P[i]); y0 = Math.min(y0, P[i + 1]); y1 = Math.max(y1, P[i + 1]); } return { P, x0, x1, y0, y1 }; });
+  const inPoly = (x, y, P) => { let c = false; for (let i = 0, j = P.length - 2; i < P.length; j = i, i += 2) { const xi = P[i], yi = P[i + 1], xj = P[j], yj = P[j + 1]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+  const isLand = (lon, lat) => lat < -66 || LAND.some(L => lon >= L.x0 && lon <= L.x1 && lat >= L.y0 && lat <= L.y1 && inPoly(lon, lat, L.P));
+  const ll = (lon, lat, r = 1) => { const p = lat * Math.PI / 180, l = lon * Math.PI / 180; return new T.Vector3(Math.cos(p) * Math.sin(l) * r, Math.sin(p) * r, Math.cos(p) * Math.cos(l) * r); };
+  const globe = M.globe; {
+    const R = .6, tilt = new T.Group(); tilt.rotation.z = .41; globe.holo.add(tilt); const g = new T.Group(); g.rotation.y = -2.1; tilt.add(g); globe.spin = g; globe.R = R;
+    const land = [], sea = [], N = 9000, gold = Math.PI * (3 - Math.sqrt(5));
+    for (let i = 0; i < N; i++) { const y = 1 - i / (N - 1) * 2, rr = Math.sqrt(1 - y * y), th = gold * i, x = Math.cos(th) * rr, z = Math.sin(th) * rr;
+      if (isLand(Math.atan2(x, z) * 180 / Math.PI, Math.asin(y) * 180 / Math.PI)) land.push(x * R, y * R, z * R); else if (i % 5 === 0) sea.push(x * R, y * R, z * R); }
+    const pl = new T.BufferGeometry(); pl.setAttribute('position', new T.Float32BufferAttribute(land, 3)); g.add(new T.Points(pl, pointM(.024, .95)));
+    const ps = new T.BufferGeometry(); ps.setAttribute('position', new T.Float32BufferAttribute(sea, 3)); g.add(new T.Points(ps, pointM(.012, .28)));
+    for (let la = -60; la <= 60; la += 30) { const c = circle(Math.cos(la * Math.PI / 180) * R, lineM(.1)); c.position.y = Math.sin(la * Math.PI / 180) * R; g.add(c); }
+    for (let i = 0; i < 12; i++) { const c = circle(R, lineM(.08)); c.rotation.set(Math.PI / 2, 0, i / 12 * Math.PI); g.add(c); }
+    // 云层：比地面转得快一点
+    const cl = []; for (let i = 0; i < 1600; i++) { const v = new T.Vector3(rand(-1, 1), rand(-1, 1), rand(-1, 1)).normalize(); if (Math.sin(v.x * 6 + v.y * 9) * Math.sin(v.z * 7 - v.y * 4) > .35) cl.push(v.x * R * 1.045, v.y * R * 1.045, v.z * R * 1.045); }
+    const cg = new T.BufferGeometry(); cg.setAttribute('position', new T.Float32BufferAttribute(cl, 3)); globe.clouds = new T.Points(cg, pointM(.02, .22, WHITE)); tilt.add(globe.clouds);
+    const atm = new T.Mesh(new T.SphereGeometry(R * 1.05, 48, 32), fresnelM(.55)); globe.holo.add(atm); globe.atm = atm;
+    // 城市与航线（北京是“你在这里”）
+    const cities = [[116.4, 39.9], [-.1, 51.5], [-74, 40.7], [139.7, 35.7], [151.2, -33.9], [55.3, 25.2], [-46.6, -23.5]];
+    const home = ll(...cities[0]);
+    cities.forEach(([lo, la], i) => { const v = ll(lo, la), c = i ? THEME : ALERT;
+      g.add(new T.Line(geo([v.clone().multiplyScalar(R), v.clone().multiplyScalar(R * (i ? 1.1 : 1.2))]), lineM(.9, c)));
+      const d = new T.Sprite(new T.SpriteMaterial({ map: dotTex, ...ADD, opacity: .95, fog: false })); d.material.color = c; d.scale.setScalar(i ? .05 : .08); d.position.copy(v).multiplyScalar(R * (i ? 1.1 : 1.2)); g.add(d); if (!i) globe.homeDot = d; });
+    const hr = circle(.05, lineM(.9, ALERT), 48); hr.position.copy(home).multiplyScalar(R * 1.004); hr.lookAt(home.clone().multiplyScalar(2)); hr.rotateX(Math.PI / 2); g.add(hr); globe.homeRing = hr;
+    globe.arcs = cities.slice(1).map(([lo, la], i) => { const b = ll(lo, la), ang = home.angleTo(b), pts = [];
+      for (let k = 0; k <= 48; k++) { const s = k / 48, p = home.clone().multiplyScalar(Math.sin((1 - s) * ang)).add(b.clone().multiplyScalar(Math.sin(s * ang))).divideScalar(Math.sin(ang)); pts.push(p.multiplyScalar(R * (1.01 + .3 * ang / Math.PI * Math.sin(Math.PI * s)))); }
+      g.add(new T.Line(geo(pts), lineM(.45)));
+      const dot = new T.Sprite(new T.SpriteMaterial({ map: dotTex, ...ADD, opacity: .95, fog: false })); dot.material.color = WHITE; dot.scale.setScalar(.045); g.add(dot); return { pts, dot, s: i / 6 }; });
+    // 卫星：机身 + 两块太阳能板
+    const orbitG = new T.Group(); orbitG.rotation.set(1.15, 0, .35); globe.holo.add(orbitG); orbitG.add(circle(R * 1.42, lineM(.3)));
+    const sat = new T.Group(); orbitG.add(sat); globe.sat = sat; const sb = new T.BoxGeometry(.05, .05, .07), sp = new T.PlaneGeometry(.12, .045);
+    sat.add(new T.LineSegments(new T.EdgesGeometry(sb), lineM(.95, WHITE))); sat.add(new T.Mesh(sb, basicM(.3)));
+    [-1, 1].forEach(sd => { const p = new T.Group(); p.position.x = sd * .095; p.add(new T.LineSegments(new T.EdgesGeometry(sp), lineM(.9))); p.add(new T.Mesh(sp, basicM(.22))); p.add(new T.LineSegments(geo([new T.Vector3(-.02, -.0225, 0), new T.Vector3(-.02, .0225, 0), new T.Vector3(.02, -.0225, 0), new T.Vector3(.02, .0225, 0)]), lineM(.6))); sat.add(p); });
+    track(globe, globe.root); }
+
+  // —— 形象：等高线扫描出的半身像 + 一根根发丝组成的发型 ——
+  const head = M.head; {
+    const S = 1.22, g = new T.Group(); g.scale.setScalar(S); g.position.y = .215 * S; head.holo.add(g); head.spin = g;
+    // 表面上的点：y 是高度，a 是水平角（π/2 为正前方）
+    function skin(y, a) { const cx = Math.cos(a), cz = Math.sin(a); let rx, rz, oz = -.01;
+      if (y > -.2) { const yy = y > .02 ? (y - .02) / .25 : (y - .02) / .27; let b = Math.sqrt(Math.max(0, 1 - yy * yy)); if (y < .02) b = Math.pow(b, .75);
+        rx = .172 * b * (1 - .3 * sm(-.04, -.22, y)) + .024 * Math.exp(-(((y + .01) / .045) ** 2)) * Math.pow(Math.abs(cx), 16); rz = .205 * b; }   // 头 + 耳朵
+      else if (y > -.42) { rx = .078; rz = .088; oz = -.035; }   // 脖子
+      else { rx = .085 + .42 * sm(-.42, -.56, y); rz = .09 + .12 * sm(-.42, -.62, y); oz = -.04; }   // 肩与胸
+      const x = cx * rx; let z = cz * rz + oz;
+      if (y > -.2 && cz > 0) { const ax = Math.abs(x);
+        z += cz * cz * (.052 * Math.exp(-((x / .026) ** 2)) * sm(.04, -.06, y) * sm(-.115, -.075, y)   // 鼻子
+          + .012 * Math.exp(-(((y - .05) / .02) ** 2)) * (ax < .13 ? 1 : 0)                            // 眉骨
+          - .024 * Math.exp(-(((ax - .062) / .03) ** 2) - (((y - .018) / .022) ** 2))                  // 眼窝
+          + .014 * Math.exp(-((x / .045) ** 2) - (((y + .13) / .022) ** 2))                           // 嘴唇
+          + .016 * Math.exp(-((x / .05) ** 2) - (((y + .2) / .03) ** 2))                             // 下巴
+          + .01 * Math.exp(-(((ax - .1) / .04) ** 2) - (((y + .03) / .04) ** 2))); }                  // 颧骨
+      return [x, y, z]; }
+    const lp = [];
+    for (let y = .262; y > -.705; y -= .027) { let pv = null; for (let i = 0; i <= 72; i++) { const p = skin(y, i / 72 * Math.PI * 2); if (pv) lp.push(...pv, ...p); pv = p; } }
+    for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2; let pv = null; for (let y = .268; y > -.705; y -= .012) { const p = skin(y, a); if (pv) lp.push(...pv, ...p); pv = p; } }
+    const lg = new T.BufferGeometry(); lg.setAttribute('position', new T.Float32BufferAttribute(lp, 3)); g.add(new T.LineSegments(lg, lineM(.12)));
+    const base = new T.Line(geo(circlePts(1, 96)), lineM(.6)); base.scale.set(.52, 1, .24); base.position.set(0, -.705, -.04); g.add(base);
+    // 遮挡体：不显示颜色、只写深度，让脑后的头发和背面的线被挡住，看起来像实心的
+    { const rows = 50, cols = 48, vp = [], ix = []; for (let r = 0; r <= rows; r++) { const y = lerp(.268, -.7, r / rows); for (let c = 0; c <= cols; c++) vp.push(...skin(y, c / cols * Math.PI * 2)); }
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const i0 = r * (cols + 1) + c, i1 = i0 + cols + 1; ix.push(i0, i1, i0 + 1, i1, i1 + 1, i0 + 1); }
+      const og = new T.BufferGeometry(); og.setAttribute('position', new T.Float32BufferAttribute(vp, 3)); og.setIndex(ix);
+      const occ = new T.Mesh(og, new T.MeshBasicMaterial({ colorWrite: false, side: T.DoubleSide })); occ.scale.setScalar(.965); occ.renderOrder = -1; g.add(occ); }
+    // 面部特征点（扫描时亮起）
+    const LM = { lb: [-.075, .055], rb: [.075, .055], le: [-.062, .02], re: [.062, .02], nt: [0, -.07], nb: [0, -.098], lm: [-.042, -.132], rm: [.042, -.132], ch: [0, -.215], lc: [-.135, -.06], rc: [.135, -.06], fh: [0, .14] };
+    const LP = {}; for (const k in LM) { const [x, y] = LM[k], rx = Math.abs(skin(y, 0)[0]) || .01, p = skin(y, Math.acos(clamp(x / rx, -1, 1))); LP[k] = [p[0], p[1], p[2] + .006]; }
+    const mp = []; [['lb', 'le'], ['rb', 're'], ['lb', 'rb'], ['fh', 'lb'], ['fh', 'rb'], ['le', 'nt'], ['re', 'nt'], ['nt', 'nb'], ['nb', 'lm'], ['nb', 'rm'], ['lm', 'rm'], ['lm', 'ch'], ['rm', 'ch'], ['lc', 'le'], ['rc', 're'], ['lc', 'lm'], ['rc', 'rm'], ['lc', 'ch'], ['rc', 'ch']].forEach(([a, b]) => mp.push(...LP[a], ...LP[b]));
+    const mg = new T.BufferGeometry(); mg.setAttribute('position', new T.Float32BufferAttribute(mp, 3)); head.markM = lineM(.25); g.add(new T.LineSegments(mg, head.markM));
+    const dg = new T.BufferGeometry(); dg.setAttribute('position', new T.Float32BufferAttribute(Object.values(LP).flat(), 3)); head.dotM = pointM(.035, .4); g.add(new T.Points(dg, head.dotM));
+    // 发丝：每根 10 个点，四种发型共用同一批发根，切换时每根头发从旧位置飘到新位置
+    const HS = 230, HK = 10, PE = .56 * Math.PI, roots = [];
+    while (roots.length < HS) { const a = rnd() * Math.PI * 2, phi = Math.pow(rnd(), .8) * .52 * Math.PI; if (Math.cos(a - Math.PI / 2) > .5 && phi > .3 * Math.PI) continue; roots.push([a, phi]); }
+    const scalp = (phi, a, k) => [Math.cos(a) * .18 * Math.sin(phi) * k, .02 + .25 * Math.cos(phi) * k, Math.sin(a) * .212 * Math.sin(phi) * k - .01];
+    function strand(st, a0, phi0, j) { const out = [], fr = Math.cos(a0 - Math.PI / 2) > .5, fringe = st === 'bangs' && fr && phi0 < .3 * Math.PI;
+      const yEnd = { bob: -.17, wave: -.56, bangs: -.6 }[st] ?? 0, side = a0 > Math.PI / 2 ? Math.PI / 2 + 1.2 : Math.PI / 2 - 1.2;
+      // 前额的头发先沿发际线梳向两侧（latL），再沿头皮往下（arcL），最后垂下来，这样不会挡住脸
+      const latL = fr && !fringe ? Math.abs(side - a0) * .2 * Math.sin(phi0) + .02 : 0, aS = latL ? side : a0;
+      const arcL = Math.max(0, PE - phi0) * .23, qY = .02 + .25 * Math.cos(PE) * 1.08, L = latL + arcL + (qY - yEnd) + .02 * Math.sin(j * 5.1);
+      for (let i = 0; i < HK; i++) { const s = i / (HK - 1); let p;
+        if (fringe) p = scalp(lerp(phi0, .45 * Math.PI, s), a0, 1.08 + s * .04);
+        else if (st === 'short') { const d = s * (latL + .14); p = d < latL ? scalp(phi0, lerp(a0, aS, d / latL), 1.06) : scalp(Math.min(phi0 + (d - latL) / .23, PE), aS, 1.05 + s * .05 + .015 * Math.sin(j * 7.3 + s * 4)); }
+        else { const d = s * L;
+          if (d < latL) p = scalp(phi0, lerp(a0, aS, d / latL), 1.08);
+          else if (d - latL <= arcL) p = scalp(phi0 + (d - latL) / .23, aS, 1.08);
+          else { const q = scalp(PE, aS, 1.08), dr = d - latL - arcL; let o = 1 + dr * (st === 'wave' ? .4 : .2);
+            if (st === 'wave') o += .07 * Math.sin(dr * 20 + j * 1.7);
+            if (st === 'bob') o -= sm(.75, 1, s) * .14;
+            p = [q[0] * o, Math.max(q[1] - dr, yEnd), (q[2] + .01) * o - .01]; } }
+        out.push(p); }
+      return out; }
+    head.styles = {}; ['wave', 'bob', 'short', 'bangs'].forEach(k => { const arr = new Float32Array(HS * (HK - 1) * 6); roots.forEach(([a, phi], j) => { const p = strand(k, a, phi, j); for (let i = 0; i < HK - 1; i++) arr.set([...p[i], ...p[i + 1]], (j * (HK - 1) + i) * 6); }); head.styles[k] = arr; });
+    const hairGeo = new T.BufferGeometry(); hairGeo.setAttribute('position', new T.BufferAttribute(new Float32Array(head.styles.wave), 3));
+    head.hairColor = new T.Color(0xFFB27A); head.hair = new T.LineSegments(hairGeo, lineM(.2, head.hairColor)); head.hair.frustumCulled = false; g.add(head.hair); head.style = 'wave';
+    // 扫描环：上下扫过，宽度贴合身体轮廓
+    const scan = new T.Group(); g.add(scan); head.scan = scan;
+    scan.add(new T.Line(geo(circlePts(1, 72)), lineM(.95))); const sp = new T.Mesh(new T.CircleGeometry(1, 48), basicM(.07)); sp.rotation.x = -Math.PI / 2; scan.add(sp);
+    head.widthAt = y => [Math.abs(skin(y, 0)[0]) + .03, Math.abs(skin(y, Math.PI / 2)[2] + .01) + .03];
+    head.scanSpeed = 1; track(head, head.root); }
+
+  // —— 档案：一本翻开的全息书，页面会自己翻，文档从书里浮起来 ——
+  const archive = M.archive; {
+    const texOf = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.strokeStyle = '#fff'; draw(g); return new T.CanvasTexture(c); };
+    const pageTex = texOf(256, 340, g => { g.globalAlpha = .95; g.fillRect(22, 24, 130, 12); g.globalAlpha = .55; let y = 52;
+      for (let i = 0; i < 12; i++) { if (i === 4) { g.globalAlpha = .45; g.lineWidth = 2; g.strokeRect(22, y, 212, 60); g.fillRect(34, y + 36, 36, 18); g.fillRect(84, y + 24, 36, 30); g.fillRect(134, y + 12, 36, 42); g.fillRect(184, y + 30, 36, 24); y += 76; g.globalAlpha = .55; continue; }
+        g.fillRect(22, y, i % 5 === 3 ? 120 : 170 + rnd() * 42, 5); y += 17; } });
+    const docTex = texOf(256, 330, g => { g.globalAlpha = .95; g.fillRect(20, 20, 90, 14); g.globalAlpha = .5; g.fillRect(20, 44, 216, 3); for (let i = 0; i < 6; i++) g.fillRect(20, 60 + i * 16, 120 + rnd() * 96, 5);
+      g.globalAlpha = .45; g.lineWidth = 2; for (let r = 0; r < 5; r++) for (let c = 0; c < 3; c++) g.strokeRect(20 + c * 72, 170 + r * 22, 72, 22); g.globalAlpha = .7; g.lineWidth = 3; g.strokeRect(3, 3, 250, 324); });
+    const W = .4, H = .52, book = new T.Group(); book.rotation.x = .9; book.position.y = -.18; archive.holo.add(book);
+    const curve = x => .045 * Math.sin(Math.min(1, Math.abs(x) / W) * Math.PI * .85);
+    const pageMat = op => { const m = new T.MeshBasicMaterial({ ...ADD, side: T.DoubleSide, opacity: op, alphaMap: pageTex }); m.color = THEME; m.userData.base = op; return m; };
+    [-1, 1].forEach(sd => { const pg = new T.PlaneGeometry(W, H, 16, 1); pg.rotateX(-Math.PI / 2); const p = pg.attributes.position; for (let i = 0; i < p.count; i++) { const x = (p.getX(i) + W / 2) * sd; p.setX(i, x); p.setY(i, curve(x)); } book.add(new T.Mesh(pg, pageMat(.5)));
+      const edge = []; for (let i = 0; i <= 16; i++) { const x = i / 16 * W * sd; edge.push(new T.Vector3(x, curve(x), -H / 2)); } for (let i = 16; i >= 0; i--) { const x = i / 16 * W * sd; edge.push(new T.Vector3(x, curve(x), H / 2)); } edge.push(edge[0].clone());
+      book.add(new T.Line(geo(edge), lineM(.75)));
+      const st = []; for (let k = 1; k <= 5; k++) { const y = curve(W) - k * .011, x = sd * (W - k * .002); st.push(new T.Vector3(x, y, -H / 2), new T.Vector3(x, y, H / 2), new T.Vector3(x, y, H / 2), new T.Vector3(sd * .02, -k * .006, H / 2)); }
+      book.add(new T.LineSegments(geo(st), lineM(.35))); });
+    { const X = W + .025, Z = H / 2 + .025, Y = -.07; book.add(new T.Line(geo([[-X, -Z], [X, -Z], [X, Z], [-X, Z], [-X, -Z]].map(([x, z]) => new T.Vector3(x, Y, z))), lineM(.45)));
+      book.add(new T.LineSegments(geo([new T.Vector3(0, 0, -H / 2), new T.Vector3(0, Y, -Z), new T.Vector3(0, 0, H / 2), new T.Vector3(0, Y, Z)]), lineM(.4))); }
+    const fg = new T.PlaneGeometry(W, H, 20, 1); fg.rotateX(-Math.PI / 2); const fx0 = new Float32Array(fg.attributes.position.count); for (let i = 0; i < fx0.length; i++) fx0[i] = fg.attributes.position.getX(i) + W / 2;
+    book.add(new T.Mesh(fg, pageMat(.6))); archive.flip = { t: 0, geo: fg, x0: fx0, W, curve };
+    archive.docs = []; for (let i = 0; i < 3; i++) { const dg = new T.Group(); archive.holo.add(dg); const m = new T.MeshBasicMaterial({ ...ADD, side: T.DoubleSide, opacity: 0, alphaMap: docTex }); m.color = THEME; m.userData.base = 0;
+      dg.add(new T.Mesh(new T.PlaneGeometry(.24, .31), m)); const l = lineM(0); dg.add(new T.Line(geo([[-.12, -.155], [.12, -.155], [.12, .155], [-.12, .155], [-.12, -.155]].map(([x, y]) => new T.Vector3(x, y, 0))), l)); archive.docs.push({ g: dg, m, l }); }
+    archive.holo.add(new T.Line(geo([new T.Vector3(0, -.15, .05), new T.Vector3(0, .75, -.05)]), lineM(.16)));
+    track(archive, archive.root); }
+
+  // —— 制造：推进器组件的爆炸视图，零件逐个打印，再组装起来 ——
+  const fab = M.fab; {
+    const g = new T.Group(); fab.holo.add(g); fab.spin = g; fab.parts = []; fab.print = null; fab.t = 0; fab.asm = 0;
+    function part(geom, ya, ye, extra, thr = 18) { const p = new T.Group(), lm = lineM(.6), fm = basicM(.03); if (thr < 90) p.add(new T.LineSegments(new T.EdgesGeometry(geom, thr), lm)); p.add(new T.Mesh(geom, fm)); if (extra) extra(p, lm, fm); g.add(p);
+      const cm = lineM(.5), call = new T.Line(geo([new T.Vector3(-.38, 0, 0), new T.Vector3(-.48, .06, 0), new T.Vector3(-.66, .06, 0), new T.Vector3(-.66, .03, 0)]), cm); fab.holo.add(call);   // 引线标注
+      const o = { p, lm, fm, ya, ye, e: 1, call, cm }; fab.parts.push(o); return o; }
+    part(new T.CylinderGeometry(.34, .36, .05, 48), -.25, -.56, (p, lm) => { for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, c = circle(.018, lm, 16); c.position.set(Math.cos(a) * .29, .026, Math.sin(a) * .29); p.add(c); } p.add(circle(.2, lm).translateY(.026)); });
+    const gs = new T.Shape(), n = 22, st = Math.PI * 2 / n;
+    for (let i = 0; i < n; i++) { const a = i * st; [[.27, a], [.31, a + st * .18], [.31, a + st * .45], [.27, a + st * .63]].forEach(([r, b], k) => { const x = Math.cos(b) * r, y = Math.sin(b) * r; if (i === 0 && k === 0) gs.moveTo(x, y); else gs.lineTo(x, y); }); }
+    gs.closePath(); const hole = new T.Path(); hole.absarc(0, 0, .12, 0, Math.PI * 2, true); gs.holes.push(hole);
+    const gg = new T.ExtrudeGeometry(gs, { depth: .045, bevelEnabled: false, curveSegments: 24 }); gg.rotateX(-Math.PI / 2); gg.translate(0, -.022, 0);
+    part(gg, -.17, -.32);
+    part(new T.CylinderGeometry(.07, .07, .1, 24), -.07, -.04, (p, lm, fm) => { const bl = new T.Group(); p.add(bl); fab.blades = bl; const bg = new T.BoxGeometry(.19, .012, .06);
+      for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, b = new T.Group(); b.add(new T.LineSegments(new T.EdgesGeometry(bg), lm)); b.add(new T.Mesh(bg, fm)); b.position.set(Math.cos(a) * .165, 0, Math.sin(a) * .165); b.rotation.order = 'YXZ'; b.rotation.set(.5, -a, 0); bl.add(b); } });
+    part(new T.CylinderGeometry(.33, .33, .17, 48, 1, true), .05, .26, (p, lm) => { const v = []; for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2, x = Math.cos(a) * .336, z = Math.sin(a) * .336; v.push(new T.Vector3(x, -.05, z), new T.Vector3(x, .05, z)); } p.add(new T.LineSegments(geo(v), lm)); p.add(circle(.31, lm).translateY(.085)); });
+    part(new T.TorusGeometry(.2, .03, 10, 48).rotateX(Math.PI / 2), .17, .56, (p, lm) => { [[.23, 0], [.17, 0], [.2, .03], [.2, -.03]].forEach(([r, y]) => p.add(circle(r, lm).translateY(y)));
+      p.add(new T.Mesh(new T.CircleGeometry(.15, 40).rotateX(-Math.PI / 2), basicM(.16))); p.add(ticks(.09, .14, 36, lm));
+      const gl = new T.Sprite(new T.SpriteMaterial({ map: dotTex, ...ADD, opacity: .2, fog: false })); gl.material.color = THEME; gl.material.userData.base = .2; gl.scale.setScalar(.4); p.add(gl); fab.glowM = gl.material; }, 90);
+    fab.laser = circle(.4, lineM(1, WHITE)); fab.holo.add(fab.laser);
+    track(fab, fab.root); }
+
+  // —— 通讯：卫星天线，收到的消息变成信封，叠在底座旁 ——
+  const comms = M.comms; {
+    const g = new T.Group(); comms.holo.add(g); const bg = new T.CylinderGeometry(.11, .15, .05, 32);
+    g.add(new T.LineSegments(new T.EdgesGeometry(bg, 18), lineM(.6)).translateY(-.5)); g.add(new T.Mesh(bg, basicM(.05)).translateY(-.5));
+    g.add(new T.Line(geo([new T.Vector3(0, -.475, 0), new T.Vector3(0, -.18, 0)]), lineM(.7)));
+    const yaw = new T.Group(); yaw.position.y = -.18; g.add(yaw); comms.yaw = yaw; yaw.add(new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(.08, .05, .08)), lineM(.6)));
+    const tilt = new T.Group(); tilt.rotation.x = -.5; yaw.add(tilt);
+    const F = .2, R = .38, dz = r => r * r / (4 * F), dish = new T.Group(); dish.position.z = .02; tilt.add(dish); comms.F = F;
+    [.1, .2, .3, .38].forEach(r => dish.add(new T.Line(geo(Array.from({ length: 65 }, (_, i) => { const a = i / 64 * Math.PI * 2; return new T.Vector3(Math.cos(a) * r, Math.sin(a) * r, dz(r)); })), lineM(r === R ? .9 : .4))));
+    const rb = []; for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; for (let i = 0; i < 10; i++) { const r0 = i / 10 * R, r1 = (i + 1) / 10 * R; rb.push(new T.Vector3(Math.cos(a) * r0, Math.sin(a) * r0, dz(r0)), new T.Vector3(Math.cos(a) * r1, Math.sin(a) * r1, dz(r1))); } }
+    dish.add(new T.LineSegments(geo(rb), lineM(.28)));
+    dish.add(new T.Mesh(new T.LatheGeometry(Array.from({ length: 12 }, (_, i) => new T.Vector2(i / 11 * R, dz(i / 11 * R))), 48).rotateX(Math.PI / 2), basicM(.05)));
+    const fp = new T.Vector3(0, 0, F), sv = []; [Math.PI / 2, Math.PI * 7 / 6, Math.PI * 11 / 6].forEach(a => sv.push(new T.Vector3(Math.cos(a) * R * .95, Math.sin(a) * R * .95, dz(R * .95)), fp)); dish.add(new T.LineSegments(geo(sv), lineM(.55)));
+    dish.add(new T.LineSegments(new T.EdgesGeometry(new T.CylinderGeometry(.022, .04, .07, 16).rotateX(Math.PI / 2), 18), lineM(.8)).translateZ(F));
+    dish.add(new T.LineSegments(geo([new T.Vector3(0, 0, 0), new T.Vector3(0, 0, -.05)]), lineM(.6)));
+    const feed = new T.Sprite(new T.SpriteMaterial({ map: dotTex, ...ADD, opacity: .6, fog: false })); feed.material.color = THEME; feed.material.userData.base = .6; feed.scale.setScalar(.14); feed.position.z = F; dish.add(feed); comms.feed = feed;
+    comms.waves = []; for (let i = 0; i < 3; i++) { const m = lineM(0), l = ring(1, m, 64); dish.add(l); comms.waves.push({ l, m }); }
+    const envGeo = geo([[-.07, -.045], [.07, -.045], [.07, -.045], [.07, .045], [.07, .045], [-.07, .045], [-.07, .045], [-.07, -.045], [-.07, .045], [0, -.007], [0, -.007], [.07, .045]].map(([x, y]) => new T.Vector3(x, y, 0)));
+    comms.env = new T.LineSegments(envGeo, lineM(.95, ALERT)); comms.env.visible = false; dish.add(comms.env); comms.inc = 99;
+    comms.stack = []; for (let i = 0; i < 5; i++) { const e = new T.LineSegments(envGeo, lineM(.8, ALERT)); e.position.set(.3 + i * .012, -.42 + i * .03, .06 - i * .012); g.add(e); comms.stack.push(e); }
+    comms.unread = 3; comms.next = rand(35, 70); track(comms, comms.root); }
+
+  // —— 音频：随音乐振动的全息音箱，外圈是频谱柱 ——
+  const aud = M.audio; {
+    const g = new T.Group(); aud.holo.add(g); aud.spk = g; const W = .34, H = .52, D = .26, FZ = D / 2 + .003;
+    const box = new T.BoxGeometry(W, H, D); g.add(new T.LineSegments(new T.EdgesGeometry(box), lineM(.75))); g.add(new T.Mesh(box, basicM(.035)));
+    aud.woofer = []; [[.135, 0, 0, .75], [.118, -.012, .5, .5], [.095, -.026, 1, .45], [.07, -.036, 1, .45], [.045, -.042, 1, .5], [.032, -.03, 1.1, .8]].forEach(([r, z, k, op]) => { const c = ring(r, lineM(op), 56); c.position.set(0, -.09, FZ + z); g.add(c); aud.woofer.push({ c, z0: FZ + z, k: k * .05 }); });
+    aud.tweeter = []; [[.055, 0, 0, .7], [.035, -.006, .5, .5], [.018, .004, 1, .9]].forEach(([r, z, k, op]) => { const c = ring(r, lineM(op), 40); c.position.set(0, .16, FZ + z); g.add(c); aud.tweeter.push({ c, z0: FZ + z, k: k * .02 }); });
+    g.add(new T.Line(geo([[-.07, -.225], [.07, -.225], [.07, -.205], [-.07, -.205], [-.07, -.225]].map(([x, y]) => new T.Vector3(x, y, FZ))), lineM(.5)));
+    const led = new T.Sprite(new T.SpriteMaterial({ map: dotTex, ...ADD, opacity: .9, fog: false })); led.material.color = THEME; led.material.userData.base = .9; led.scale.setScalar(.05); led.position.set(.12, .225, FZ); g.add(led);
+    aud.waves = []; for (let i = 0; i < 3; i++) { const m = lineM(0), l = ring(1, m, 64); l.position.y = -.09; g.add(l); aud.waves.push({ l, m }); } aud.front = FZ;
+    const n = 48, bg = new T.BufferGeometry(); bg.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 2 * 3), 3));
+    aud.bars = new T.LineSegments(bg, lineM(.9)); aud.bars.frustumCulled = false; aud.holo.add(aud.bars); aud.n = n; aud.lv = new Float32Array(n);
+    aud.holo.add(circle(.36, lineM(.4)).translateY(-.32));
+    track(aud, aud.root); }
+
+  // —— 系统：投影台正面的能量核心，外圈三道仪表弧（CPU / 内存 / 在场） ——
+  const sys = M.system; {
+    const g = sys.holo;
+    g.add(new T.Mesh(new T.TorusGeometry(.2, .012, 8, 96), basicM(.85))); g.add(ring(.235, lineM(.5))); g.add(ticks(.25, .268, 60, lineM(.4), 5, .012).rotateX(Math.PI / 2));
+    const coils = new T.Group(); g.add(coils); sys.coils = coils; const cb = new T.BoxGeometry(.055, .036, .03);
+    for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2, c = new T.Group(); c.add(new T.LineSegments(new T.EdgesGeometry(cb), lineM(.75))); c.add(new T.Mesh(cb, basicM(.28))); c.position.set(Math.cos(a) * .15, Math.sin(a) * .15, 0); c.rotation.z = a; coils.add(c); }
+    g.add(new T.Mesh(new T.TorusGeometry(.085, .01, 8, 64), basicM(.95)));
+    g.add(new T.Line(geo([0, 1, 2, 3].map(i => new T.Vector3(Math.cos(i / 3 * Math.PI * 2 + Math.PI / 2) * .1, Math.sin(i / 3 * Math.PI * 2 + Math.PI / 2) * .1, .005))), lineM(.55)));
+    g.add(new T.Mesh(new T.CircleGeometry(.055, 32), basicM(.6, WHITE)));
+    const gl = new T.Sprite(new T.SpriteMaterial({ map: dotTex, ...ADD, opacity: .85, fog: false })); gl.material.color = THEME; gl.material.userData.base = .85; gl.scale.setScalar(.34); g.add(gl); sys.glow = gl;
+    const gauges = new T.Group(); gauges.rotation.z = Math.PI / 2; g.add(gauges); sys.gauges = [];
+    [.3, .335, .37].forEach((r, i) => { gauges.add(arc(r, -Math.PI * .75, Math.PI * .75, lineM(.16)));
+      const posArr = new Float32Array(97 * 3); for (let k = 0; k <= 96; k++) { const a = Math.PI * .75 - k / 96 * Math.PI * 1.5; posArr.set([Math.cos(a) * r, Math.sin(a) * r, 0], k * 3); }
+      const gg = new T.BufferGeometry(); gg.setAttribute('position', new T.BufferAttribute(posArr, 3)); const ln = new T.Line(gg, lineM(.95, i === 2 ? ALERT : THEME)); gauges.add(ln); sys.gauges.push({ ln, v: .3 }); });
+    sys.stats = { cpu: 23, mem: 41, pres: 100 }; track(sys, sys.root); }
+
+  // 核心也作为一个模块（对话）
+  track(M.core, core); M.core.root = core; M.core.holo = core;
+
+  // 数据流：核心 → 模块
+  const streams = (() => { const n = 240, p = new Float32Array(n * 3), seeds = []; for (let i = 0; i < n; i++) seeds.push({ t: rnd(), sp: .35 + rnd() * .5, j: new T.Vector3(rand(-.05, .05), rand(-.05, .05), rand(-.05, .05)), mod: null });
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); const pts = new T.Points(g, pointM(.035, .9)); pts.frustumCulled = false; scene.add(pts); pts.userData.seeds = seeds; return pts; })();
+
+  /* ================= HUD 标签 ================= */
+  const tagsEl = $('#tags');
+  MODS.forEach(m => { const d = document.createElement('div'); d.className = 'tag'; d.innerHTML = `<div class="cn">${m.cn}</div><div class="en">${m.en}</div><div class="stat mono"></div>`; tagsEl.appendChild(d); m.tag = d; m.statEl = d.querySelector('.stat'); });
+  const tmpV = new T.Vector3(), tmpV2 = new T.Vector3(), camRight = new T.Vector3();
+  function project(v) { tmpV.copy(v).project(camera); return { x: (tmpV.x * .5 + .5) * innerWidth, y: (-tmpV.y * .5 + .5) * innerHeight, z: tmpV.z }; }
+  function screenCircle(m) { const c = m.root.getWorldPosition(tmpV2.set(0, 0, 0)), p = project(c); camRight.setFromMatrixColumn(camera.matrixWorld, 0); const q = project(c.clone().addScaledVector(camRight, m.r * Math.max(.05, m.root.scale.x))); return { x: p.x, y: p.y, r: Math.hypot(q.x - p.x, q.y - p.y), z: p.z }; }
+
+  /* ================= 状态：日间/夜间、在不在 ================= */
+  const S = { amber: false, autoTime: true, awayAfter: 45, focus: null, presence: 'boot', awayFor: 0, E: 0, t: 0, booted: false };
+  const P = { sx: innerWidth / 2, sy: innerHeight / 2, has: false, inside: true, leftAt: 0, lastMove: performance.now(), focused: true, overUI: false, touch: false };
+  const hourIsNight = () => { const h = new Date().getHours(); return h >= 19 || h < 6; };
+  function applyTheme() { document.body.classList.toggle('amber', S.amber); $('#btnTheme').setAttribute('aria-pressed', S.amber); $('#btnTheme').textContent = S.amber ? '夜间' : '日间'; }
+  const setTheme = (v, manual) => { S.amber = v; if (manual) S.autoTime = false; applyTheme(); SFX.click(); if (S.focus === 'globe') render('globe'); };
+  S.amber = hourIsNight(); applyTheme();
+  $('#btnTheme').onclick = () => setTheme(!S.amber, true);
+  const uiSel = '#panel, #tr, #toast';
+  let mx = 0, my = 0, px = 0, py = 0;
+  addEventListener('pointermove', e => { P.sx = e.clientX; P.sy = e.clientY; P.has = true; P.inside = true; P.focused = true; P.touch = e.pointerType !== 'mouse'; P.overUI = !!(e.target.closest && e.target.closest(uiSel)); P.lastMove = performance.now();
+    if (!reduce) { mx = P.sx / innerWidth - .5; my = P.sy / innerHeight - .5; } }, { passive: true });
+  addEventListener('pointerdown', e => { P.sx = e.clientX; P.sy = e.clientY; P.has = true; P.inside = true; P.focused = true; P.lastMove = performance.now(); P.overUI = !!(e.target.closest && e.target.closest(uiSel)); firstGesture(); }, { passive: true });
+  addEventListener('keydown', () => { P.lastMove = performance.now(); P.focused = true; firstGesture(); });
+  document.documentElement.addEventListener('mouseleave', () => { P.inside = false; P.leftAt = performance.now(); });
+  document.documentElement.addEventListener('mouseenter', () => { P.inside = true; });
+  addEventListener('blur', () => { P.focused = false; }); addEventListener('focus', () => { P.focused = true; });
+  function updatePresence(dt) {
+    if (!S.booted) return; const now = performance.now(); let p;
+    if (document.hidden || !P.focused || (!P.inside && now - P.leftAt > 900)) p = 'away';
+    else if (now - P.lastMove < 3000) p = 'active'; else if (now - P.lastMove < S.awayAfter * 1000) p = 'still'; else p = 'away';
+    if (p !== S.presence) { const was = S.presence; S.presence = p; document.body.classList.toggle('away', p === 'away'); $('#presTxt').textContent = { active: 'ONLINE · 活跃', still: 'ONLINE · 安静', away: 'STANDBY · 待机' }[p];
+      if (p === 'away') { say('检测不到操作，进入待机。'); SFX.down(); log('PRESENCE LOST · STANDBY'); }
+      else if (was === 'away') { say(greetLine() + '欢迎回来。'); SFX.up(); log('PRESENCE DETECTED · RESUME'); MODS.forEach((m, i) => m.delay = i * .12); } }
+    if (p === 'away') S.awayFor += dt; else S.awayFor = 0;
+    S.E = ease(S.E, { active: 1, still: .8, away: .25 }[p], 1.2, dt);
+  }
+
+  /* ================= 字幕、日志、遥测 ================= */
+  const sub = { text: '', shown: 0, hold: 0 };
+  function say(t) { sub.text = t; sub.shown = 0; sub.hold = 0; }
+  function updateSub(dt) { if (sub.shown < sub.text.length) { sub.shown = Math.min(sub.text.length, sub.shown + dt * 18); $('#subLine').textContent = sub.text.slice(0, Math.floor(sub.shown)); speaking = 1; }
+    else { sub.hold += dt; speaking = Math.max(0, speaking - dt * 2); if (sub.hold > 6 && sub.text) { sub.text = ''; $('#subLine').textContent = ''; } } }
+  let speaking = 0;
+  const greetLine = () => { const h = new Date().getHours(); return h < 6 ? '夜深了。' : h < 11 ? '早上好。' : h < 14 ? '中午好。' : h < 18 ? '下午好。' : '晚上好。'; };
+  const logLines = []; function log(t) { const d = new Date(); logLines.push(`${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}  ${t}`); while (logLines.length > 7) logLines.shift(); $('#telR').textContent = logLines.join('\n'); }
+  let telT = 0; const hex = n => Array.from({ length: n }, () => '0123456789ABCDEF'[Math.floor(Math.random() * 16)]).join('');
+  const telRows = Array.from({ length: 7 }, () => ''); function updateTel(dt) { telT -= dt; if (telT > 0) return; telT = .18; telRows.shift(); telRows.push(`${hex(4)}:${hex(4)}  ${(Math.random() * 99).toFixed(2).padStart(5, '0')}  ${hex(6)}  ${['SYNC', 'OK', 'LINK', 'CALC', 'SCAN'][Math.floor(Math.random() * 5)]}`); $('#telL').textContent = telRows.join('\n'); }
+
+  /* ================= 声音：科幻氛围音乐 + 界面音效 ================= */
+  const SND = { ctx: null, music: true, sfx: true, vol: .5, started: false, step: 0, nextT: 0, lastLevel: -1, an: null, data: null };
+  const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+  const CH = [[45, 52, 57, 60, 64], [41, 48, 53, 57, 60], [43, 50, 55, 59, 62], [40, 47, 52, 55, 59]];
+  const ARP = [69, 72, 74, 76, 79, 81, 84, 86];
+  function sndInit() { if (SND.ctx) return true; const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
+    try { const c = SND.ctx = new AC();
+      SND.master = c.createGain(); SND.master.gain.value = SND.vol; SND.master.connect(c.destination);
+      SND.mLevel = c.createGain(); SND.mLevel.gain.value = 0; SND.mIn = c.createGain(); SND.mLP = c.createBiquadFilter(); SND.mLP.type = 'lowpass'; SND.mLP.frequency.value = 18000;
+      SND.mIn.connect(SND.mLP); SND.mLP.connect(SND.mLevel); SND.an = c.createAnalyser(); SND.an.fftSize = 256; SND.data = new Uint8Array(SND.an.frequencyBinCount); SND.mLevel.connect(SND.an); SND.mLevel.connect(SND.master);
+      SND.fx = c.createGain(); SND.fx.gain.value = .8; SND.fx.connect(SND.master);
+      SND.dl = c.createDelay(1); SND.dl.delayTime.value = .375; SND.fb = c.createGain(); SND.fb.gain.value = .38; const dlf = c.createBiquadFilter(); dlf.type = 'lowpass'; dlf.frequency.value = 3000; SND.dl.connect(dlf); dlf.connect(SND.fb); SND.fb.connect(SND.dl); dlf.connect(SND.mIn);
+      const lfo = c.createOscillator(), lg = c.createGain(), dlp = c.createBiquadFilter(), dg = c.createGain(); lfo.frequency.value = .06; lg.gain.value = 260; dlp.type = 'lowpass'; dlp.frequency.value = 420; dlp.Q.value = 4; lfo.connect(lg); lg.connect(dlp.frequency); dg.gain.value = .05;
+      [55, 55.35, 82.4].forEach((f, i) => { const o = c.createOscillator(); o.type = i === 2 ? 'triangle' : 'sawtooth'; o.frequency.value = f; o.connect(dlp); o.start(); }); dlp.connect(dg); dg.connect(SND.mIn); lfo.start();
+      setInterval(sndSchedule, 100); return true; } catch (e) { SND.ctx = null; return false; } }
+  function env(g, t, a, peak, hold, rel) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.setValueAtTime(peak, t + a + hold); g.gain.exponentialRampToValueAtTime(.0001, t + a + hold + rel); }
+  function sndSchedule() { const c = SND.ctx; if (!c || !SND.music || c.state !== 'running') return; if (SND.nextT < c.currentTime) SND.nextT = c.currentTime + .05;
+    while (SND.nextT < c.currentTime + .6) { playStep(SND.step, SND.nextT); SND.nextT += .25; SND.step++; } }
+  function playStep(i, t) { const c = SND.ctx, pos = i % 32, ch = CH[Math.floor(i / 32) % CH.length];
+    if (pos === 0) { const f = c.createBiquadFilter(), g = c.createGain(); f.type = 'lowpass'; f.frequency.setValueAtTime(500, t); f.frequency.linearRampToValueAtTime(1600, t + 4); f.frequency.linearRampToValueAtTime(700, t + 8); env(g, t, 2.2, 1, 4.5, 2.5); f.connect(g); g.connect(SND.mIn);
+      ch.forEach((m, k) => [-7, 7].forEach(d => { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = mtof(m + 12); o.detune.value = d + k; const og = c.createGain(); og.gain.value = .0075; o.connect(og); og.connect(f); o.start(t); o.stop(t + 9.5); })); }
+    if (pos % 8 === 0) { const o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(ch[0] > 44 ? mtof(ch[0] - 12) : mtof(ch[0]), t); env(g, t, .01, .12 * (.4 + .6 * S.E), .05, 1.4); o.connect(g); g.connect(SND.mIn); o.start(t); o.stop(t + 1.6); }
+    const pr = .32 * (.25 + .75 * S.E) * (pos % 2 ? .5 : 1);
+    if (Math.random() < pr) { const m = ARP[Math.floor(Math.random() * ARP.length)] - (Math.random() < .3 ? 12 : 0), o = c.createOscillator(), g = c.createGain(); o.type = 'triangle'; o.frequency.value = mtof(m); env(g, t, .004, .04, .02, .5); o.connect(g); g.connect(SND.mIn); g.connect(SND.dl); o.start(t); o.stop(t + .7); }
+    if (S.E > .7 && pos % 4 === 2) { const n = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); n.buffer = noiseBuf(); f.type = 'highpass'; f.frequency.value = 8000; env(g, t, .002, .012, .005, .05); n.connect(f); f.connect(g); g.connect(SND.mIn); n.start(t, Math.random(), .1); }
+  }
+  let _nb = null; function noiseBuf() { if (_nb) return _nb; const c = SND.ctx, b = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return _nb = b; }
+  const ok = () => SND.ctx && SND.sfx && SND.ctx.state === 'running';
+  function tone(type, f0, f1, t, dur, peak, a = .005) { const c = SND.ctx, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dur); env(g, t, a, peak, dur * .3, dur * .7); o.connect(g); g.connect(SND.fx); o.start(t); o.stop(t + dur + .1); }
+  function sweep(t, dur, f0, f1, peak) { const c = SND.ctx, n = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); n.buffer = noiseBuf(); f.type = 'bandpass'; f.Q.value = 2; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur); env(g, t, dur * .3, peak, dur * .2, dur * .5); n.connect(f); f.connect(g); g.connect(SND.fx); n.start(t, Math.random(), dur + .1); }
+  const SFX = {
+    hover() { if (!ok()) return; const t = SND.ctx.currentTime; tone('sine', 1800, 2600, t, .05, .02); },
+    click() { if (!ok()) return; const t = SND.ctx.currentTime; tone('square', 1200, 1200, t, .03, .012); tone('sine', 2400, 2400, t + .04, .06, .02); },
+    open() { if (!ok()) return; const t = SND.ctx.currentTime; sweep(t, .5, 400, 4000, .05); tone('sine', 880, 1760, t + .05, .3, .025); },
+    close() { if (!ok()) return; const t = SND.ctx.currentTime; sweep(t, .4, 3500, 500, .04); },
+    ping() { if (!ok()) return; const t = SND.ctx.currentTime; [0, .12, .24].forEach((d, i) => tone('sine', 1320 * Math.pow(1.26, i), 1320 * Math.pow(1.26, i), t + d, .25, .03)); },
+    up() { if (!ok()) return; const t = SND.ctx.currentTime; sweep(t, 1.2, 200, 6000, .05); tone('triangle', 220, 880, t, 1.2, .04, .4); },
+    down() { if (!ok()) return; const t = SND.ctx.currentTime; tone('triangle', 660, 160, t, 1.2, .035, .2); },
+    boot() { if (!ok()) return; const t = SND.ctx.currentTime; sweep(t, 2.4, 120, 7000, .06); tone('sawtooth', 55, 110, t, 2.4, .03, 1.2); [0, .5, 1, 1.5].forEach((d, i) => tone('sine', 660 * Math.pow(1.5, i % 3), 660 * Math.pow(1.5, i % 3), t + 1 + d * .4, .5, .03)); }
+  };
+  function syncSoundUI() { const on = !!(SND.music && SND.ctx); $('#btnMusic').setAttribute('aria-pressed', on); $('#btnMusic').textContent = on ? '音频 · 开' : '音频 · 关'; }
+  function setMusic(on) { SND.music = on; if (on && !SND.ctx) sndInit(); if (SND.ctx) { SND.ctx.resume(); SND.lastLevel = -1; } syncSoundUI(); if (S.focus === 'audio') render('audio'); }
+  function firstGesture() { if (SND.started) return; SND.started = true; if (SND.music && sndInit()) { SND.ctx.resume(); syncSoundUI(); if (S.booted) toast('音频已接通，可在右上角关闭'); } }
+  $('#btnMusic').onclick = () => setMusic(!(SND.music && SND.ctx));
+  function updateSound() { if (!SND.ctx) return; const lvl = !SND.music ? 0 : { active: 1, still: .85, away: .35, boot: 1 }[S.presence];
+    if (lvl !== SND.lastLevel) { SND.lastLevel = lvl; SND.mLevel.gain.setTargetAtTime(lvl, SND.ctx.currentTime, .8); SND.mLP.frequency.setTargetAtTime(S.presence === 'away' ? 900 : 18000, SND.ctx.currentTime, 1); }
+    SND.fx.gain.value = SND.sfx ? .8 : 0; }
+  let audioLv = 0; function analyser() { if (!SND.an || !SND.music || SND.ctx.state !== 'running') return null; SND.an.getByteFrequencyData(SND.data); return SND.data; }
+
+  /* ================= 准星与锁定 ================= */
+  const ret = $('#reticle'), lockEl = $('#lock'); let rx = innerWidth / 2, ry = innerHeight / 2, hovered = null, lockBox = { x: 0, y: 0, w: 0, h: 0 };
+  function updateReticle(dt) {
+    rx = ease(rx, P.sx, 30, dt); ry = ease(ry, P.sy, 30, dt);
+    ret.style.transform = `translate(${rx.toFixed(1)}px, ${ry.toFixed(1)}px)`; ret.classList.toggle('ui', P.overUI);
+    ret.style.opacity = S.presence === 'away' || !P.has || P.touch ? 0 : '';
+    let best = null; if (!S.focus && !P.overUI && P.has && S.booted) MODS.forEach(m => { if (m.vis < .5) return; const c = screenCircle(m); m.sc = c; const d = Math.hypot(P.sx - c.x, P.sy - c.y); if (d < c.r * 1.05 && (!best || d < best.d)) best = { m, d, c }; });
+    const id = best ? best.m.id : null;
+    if (id !== (hovered && hovered.id)) { hovered = best ? best.m : null; if (hovered) { SFX.hover(); say(DESC[hovered.id]); log(`TARGET · ${hovered.en}`); } }
+    MODS.forEach(m => { m.hover = ease(m.hover, m === hovered ? 1 : 0, 10, dt); m.tag.classList.toggle('hot', m === hovered); });
+    if (hovered) { const c = best.c, s = c.r * 1.15; lockBox.x = ease(lockBox.x, c.x - s, 18, dt); lockBox.y = ease(lockBox.y, c.y - s, 18, dt); lockBox.w = ease(lockBox.w, s * 2, 18, dt); lockBox.h = ease(lockBox.h, s * 2, 18, dt); }
+    else { lockBox.x = ease(lockBox.x, rx - 26, 18, dt); lockBox.y = ease(lockBox.y, ry - 26, 18, dt); lockBox.w = ease(lockBox.w, 52, 18, dt); lockBox.h = ease(lockBox.h, 52, 18, dt); }
+    lockEl.style.transform = `translate(${lockBox.x.toFixed(1)}px, ${lockBox.y.toFixed(1)}px)`; lockEl.style.width = lockBox.w.toFixed(1) + 'px'; lockEl.style.height = lockBox.h.toFixed(1) + 'px';
+    lockEl.classList.toggle('on', !!hovered); $('#lockTxt').textContent = hovered ? `LOCK · ${hovered.en}` : '';
+    $('#gl').style.cursor = hovered ? 'pointer' : 'none';
+  }
+  const DESC = { core: '我在。点我开始对话。', globe: '环境模块：天气、时间和全球时区。', head: '形象模块：扫描面部，生成新发型。', archive: '档案库：翻开的这本书里是你的文档和笔记。', fab: '制造模块：零件先分解展示，再逐个打印、组装。', comms: '通讯模块：天线收到的消息会变成信封，叠在底座旁。', system: '系统模块：投影台的能量核心，显示运行状态。', audio: '音频模块：背景音乐与音效，音箱会跟着节奏振动。' };
+
+  /* ================= 镜头 ================= */
+  const cam = { pos: HOME.pos.clone(), tgt: HOME.tgt.clone(), off: 0 }; let tween = null;
+  function flyTo(pos, tgt, off, dur = 1300) { tween = { p0: cam.pos.clone(), t0: cam.tgt.clone(), o0: cam.off, p1: pos, t1: tgt, o1: off, s: performance.now(), d: reduce ? 1 : dur }; }
+  function updateCamera(now, dt) {
+    if (tween) { const k = Math.min(1, (now - tween.s) / tween.d), e = ez(k); cam.pos.lerpVectors(tween.p0, tween.p1, e); cam.tgt.lerpVectors(tween.t0, tween.t1, e); cam.off = lerp(tween.o0, tween.o1, e); if (k >= 1) tween = null; }
+    px = ease(px, mx, 2, dt); py = ease(py, my, 2, dt);
+    const par = S.focus ? .3 : 1, t = now / 1000;
+    camera.position.set(cam.pos.x + (px * .55 + Math.sin(t * .13) * .05) * par, cam.pos.y + (-py * .3 + Math.sin(t * .17) * .03) * par, cam.pos.z + (portrait() ? 2.2 : 0));
+    camera.lookAt(cam.tgt.x + px * .12 * par, cam.tgt.y - py * .06 * par, cam.tgt.z);
+    const side = S.panelLeft ? -1 : 1, ow = innerWidth < 760 ? 0 : (Math.min(420, innerWidth - 32) + 80) / 2, oh = innerWidth < 760 ? innerHeight * .28 : 0;
+    camera.setViewOffset(innerWidth, innerHeight, side * ow * cam.off, oh * cam.off, innerWidth, innerHeight);
+  }
+  function openMod(id) {
+    const m = M[id]; S.focus = id; S.panelLeft = m.home.x > .5; $('#panel').classList.toggle('left', S.panelLeft);
+    const dir = HOME.pos.clone().sub(m.home).normalize(), dist = m.r * 4.2 + .6;
+    flyTo(m.home.clone().addScaledVector(dir, dist).add(new T.Vector3(0, .1, 0)), m.home.clone(), 1);
+    document.body.classList.add('focused'); render(id); $('#panel').setAttribute('aria-hidden', 'false'); SFX.open(); log(`OPEN · ${m.en}`);
+    setTimeout(() => { const f = $('#panel .chip, #panel input, #panel .btn'); f && f.focus({ preventScroll: true }); }, 800);
+  }
+  function closeMod() { if (!S.focus) return; S.focus = null; document.body.classList.remove('focused'); $('#panel').setAttribute('aria-hidden', 'true'); flyTo(HOME.pos.clone(), HOME.tgt.clone(), 0, 1100); SFX.close(); }
+  $('#btnClose').onclick = closeMod; addEventListener('keydown', e => { if (e.key === 'Escape') closeMod(); });
+  $('#gl').addEventListener('click', () => { if (hovered && !S.focus) openMod(hovered.id); else if (S.focus) closeMod(); else { SFX.click(); floorU.uPulse.value = .01; } });
+  // 键盘可达：Tab 进画布后用方向键切换目标
+  $('#gl').tabIndex = 0; let kIdx = -1;
+  $('#gl').addEventListener('keydown', e => { if (S.focus) return; if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { kIdx = (kIdx + (e.key === 'ArrowRight' ? 1 : MODS.length - 1)) % MODS.length; const c = screenCircle(MODS[kIdx]); P.sx = c.x; P.sy = c.y; P.has = true; e.preventDefault(); }
+    if ((e.key === 'Enter' || e.key === ' ') && hovered) { openMod(hovered.id); e.preventDefault(); } });
+
+  /* ================= 面板内容（示例数据） ================= */
+  const hair = { style: 'wave', color: 0 };
+  const styles = [['wave', '大波浪'], ['bob', '波波头'], ['short', '清爽短发'], ['bangs', '齐刘海长直']];
+  const colors = [['#C8784A', '栗棕', 0xFFB27A], ['#E8B86A', '蜜糖金', 0xFFE0A0], ['#3A3A44', '墨黑', 0xB8C8FF], ['#C86A8A', '玫瑰粉', 0xFF9AC8]];
+  const chat = [['ai', greetLine() + '今天想先处理什么？'], ['me', '帮我把明天的会议整理成三条要点'], ['ai', '好的，正在从档案库读取会议记录。']];
+  const ingredients = ['赛博朋克', '冷色调', '城市夜景', '全息界面', '机械臂', '霓虹', '电影感', '极简'];
+  const picked = new Set(['冷色调', '全息界面', '电影感']);
+  let toastT; function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3000); }
+  function render(id) {
+    const b = $('#panelBody'), m = M[id];
+    const head_ = (lead) => `<div class="code">MODULE · ${m.en}</div><h2>${m.cn}</h2><p class="lead">${lead}</p><div class="rule"></div>`;
+    if (id === 'head') {
+      b.innerHTML = head_('上传一张正脸照，系统会扫描面部轮廓，再把新发型投影到头像上。') +
+        `<label class="upload" for="photo"><span>⌖</span><span id="photoLbl">上传照片（只在本机处理）</span><input id="photo" type="file" accept="image/*"></label><img id="photoPrev" alt="上传的照片预览">
+         <p class="step">STYLE · 发型</p><div class="chips" id="styleChips">${styles.map(([k, n]) => `<button class="chip" data-k="${k}" aria-pressed="${k === hair.style}">${n}</button>`).join('')}</div>
+         <p class="step">TONE · 发色</p><div class="swatches" id="colorChips">${colors.map(([c, n], i) => `<button class="swatch" style="background:${c}" data-i="${i}" aria-label="${n}" title="${n}" aria-pressed="${i === hair.color}"></button>`).join('')}</div>
+         <div class="row"><button class="btn" id="cast">生成发型</button></div>
+         <p class="note">原型说明：全息头像里的发型是示意点云。接入发型生成模型后，结果会投影到这里。</p>`;
+      b.querySelectorAll('#styleChips .chip').forEach(c => c.onclick = () => { hair.style = c.dataset.k; head.style = hair.style; SFX.click(); b.querySelectorAll('#styleChips .chip').forEach(x => x.setAttribute('aria-pressed', x === c)); });
+      b.querySelectorAll('#colorChips .swatch').forEach(c => c.onclick = () => { hair.color = +c.dataset.i; head.hairColor.setHex(colors[hair.color][2]); SFX.click(); b.querySelectorAll('.swatch').forEach(x => x.setAttribute('aria-pressed', x === c)); });
+      $('#photo').onchange = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { const im = $('#photoPrev'); im.src = r.result; im.style.display = 'block'; $('#photoLbl').textContent = f.name; head.scanSpeed = 5; say('正在扫描面部特征……'); setTimeout(() => { head.scanSpeed = 1; say('扫描完成，已建立面部模型。'); }, 2600); }; r.readAsDataURL(f); };
+      $('#cast').onclick = () => { head.scanSpeed = 6; SFX.up(); say(`正在生成：${styles.find(s => s[0] === hair.style)[1]}，${colors[hair.color][1]}。`); setTimeout(() => head.scanSpeed = 1, 1800); };
+    } else if (id === 'core') {
+      b.innerHTML = head_('直接说出你的需求。我说话时，核心外圈的声纹会跟着起伏。') +
+        `<div class="chat" id="chat">${chat.map(([w, t]) => `<div class="msg ${w}">${t}</div>`).join('')}</div>
+         <form class="field" id="chatForm"><input id="chatInput" placeholder="输入指令……" autocomplete="off"><button class="btn">发送</button></form>
+         <p class="note">示例对话。接入模型后，回复会同时显示在底部字幕里。</p>`;
+      $('#chatForm').onsubmit = e => { e.preventDefault(); const v = $('#chatInput').value.trim(); if (!v) return; chat.push(['me', v]); render('core'); SFX.click();
+        setTimeout(() => { const r = '（原型）收到。这里会显示 AI 的回答。'; chat.push(['ai', r]); say(r); if (S.focus === 'core') render('core'); }, 900); };
+      const c = $('#chat'); c.scrollTop = c.scrollHeight;
+    } else if (id === 'archive') {
+      const items = [['产品需求 · 第三版', '昨天 21:40'], ['读书笔记《人月神话》', '10/09'], ['会议记录 · 周例会', '10/08'], ['灵感碎片', '10/02'], ['合同草案 · v2', '09/28']];
+      b.innerHTML = head_('书里的每一页是一份资料。对话时我会先在这里检索。') + `<ul class="list">${items.map(([t, d], i) => `<li><span class="idx">${String(i + 1).padStart(2, '0')}</span><span class="t">${t}</span><span class="meta">${d}</span></li>`).join('')}</ul>
+        <div class="row"><button class="btn" id="addDoc">导入文档</button></div>`;
+      $('#addDoc').onclick = e => { e.target.textContent = '已导入（示例）'; SFX.click(); archive.flip.t = 1.7; };
+    } else if (id === 'fab') {
+      b.innerHTML = head_('把关键词作为参数输入，制造台会逐个打印零件，再组装成型。') +
+        `<p class="step">PARAMS · 参数</p><div class="chips" id="ingr">${ingredients.map(n => `<button class="chip" aria-pressed="${picked.has(n)}">${n}</button>`).join('')}</div>
+         <div class="row"><button class="btn" id="build">开始制造</button></div>`;
+      b.querySelectorAll('#ingr .chip').forEach(c => c.onclick = () => { const n = c.textContent; picked.has(n) ? picked.delete(n) : picked.add(n); c.setAttribute('aria-pressed', picked.has(n)); SFX.click(); });
+      $('#build').onclick = () => { fab.print = 0; fab.t = 0; SFX.up(); say(`开始制造：${[...picked].join('、') || '无参数'}。`); };
+    } else if (id === 'comms') {
+      const msgs = [['日程提醒', '明天 10:00 设计评审'], ['档案库', '你上周问的报价单已整理好'], ['形象模块', '新的发型方案生成完毕'], ['系统', '全息工作台已更新到 2.0'], ['制造模块', '昨晚的插画已出图'], ['外部', '快递已送达前台']];
+      const n = comms.unread;
+      b.innerHTML = head_('新消息到达时，天线会接收一封橙色信封，叠在底座旁。') + `<ul class="list">${msgs.slice(0, Math.max(n, 2) + 1).map(([f, t], i) => `<li><span class="dot ${i >= n ? 'read' : ''}"></span><span class="t">${t}</span><span class="meta">${f}</span></li>`).join('')}</ul>
+        <div class="row"><button class="btn" id="readAll">全部标为已读</button></div>`;
+      $('#readAll').onclick = () => { comms.unread = 0; SFX.click(); render('comms'); };
+    } else if (id === 'globe') {
+      const d = new Date();
+      b.innerHTML = head_('天气和时间跟着真实时钟走。夜里界面会切换成琥珀色。') +
+        `<div class="grid2"><div><small>LOCAL · 本地</small><b>${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}</b></div><div><small>WEATHER · 示例</small><b>晴 18°</b></div>
+         <div><small>LONDON</small><b>${String((d.getUTCHours() + 24) % 24).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}</b></div><div><small>NEW YORK</small><b>${String((d.getUTCHours() + 20) % 24).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}</b></div></div>
+         <div class="row"><button class="btn" id="tTheme">${S.amber ? '切到日间配色' : '切到夜间配色'}</button><button class="btn ghost" id="tAuto">${S.autoTime ? '正跟随真实时间' : '恢复跟随真实时间'}</button></div>`;
+      $('#tTheme').onclick = () => setTheme(!S.amber, true); $('#tAuto').onclick = () => { S.autoTime = true; setTheme(hourIsNight()); };
+    } else if (id === 'audio') {
+      const on = !!(SND.music && SND.ctx);
+      b.innerHTML = head_('氛围音乐是实时合成的：低频底噪、缓慢变化的和弦和带回声的电子音。你离开时会变闷变轻。') +
+        `<div class="toggle-line">背景音乐<button class="btn ${on ? 'ghost' : ''}" id="aPlay">${on ? '关闭' : '开启'}</button></div>
+         <label class="toggle-line" for="aVol">音量<input class="vol" type="range" id="aVol" min="0" max="100" value="${Math.round(SND.vol * 100)}"></label>
+         <label class="toggle-line" for="aSfx">界面音效<input type="checkbox" id="aSfx" ${SND.sfx ? 'checked' : ''}></label>`;
+      $('#aPlay').onclick = () => setMusic(!on);
+      $('#aVol').oninput = e => { SND.vol = e.target.value / 100; if (SND.ctx) SND.master.gain.setTargetAtTime(SND.vol, SND.ctx.currentTime, .1); };
+      $('#aSfx').onchange = e => { SND.sfx = e.target.checked; };
+    } else if (id === 'system') {
+      b.innerHTML = head_('工作台会感知你是否在场：移动鼠标为活跃，停下为安静，移出窗口、切走或长时间不动就进入待机，全息模块会收回核心。') +
+        `<div class="grid2"><div><small>CPU</small><b id="sCpu">${sys.stats.cpu}%</b></div><div><small>MEMORY</small><b id="sMem">${sys.stats.mem}%</b></div></div>
+         <label class="toggle-line" for="oTime">配色跟随真实时间<input type="checkbox" id="oTime" ${S.autoTime ? 'checked' : ''}></label>
+         <label class="toggle-line" for="oAfter">多久不动进入待机<select id="oAfter">${[15, 45, 120, 300].map(s => `<option value="${s}" ${s === S.awayAfter ? 'selected' : ''}>${s < 60 ? s + ' 秒' : s / 60 + ' 分钟'}</option>`).join('')}</select></label>`;
+      $('#oTime').onchange = e => { S.autoTime = e.target.checked; if (S.autoTime) setTheme(hourIsNight()); };
+      $('#oAfter').onchange = e => { S.awayAfter = +e.target.value; };
+    }
+  }
+
+  /* ================= 每帧更新 ================= */
+  const themeTarget = new T.Color();
+  function updateWorld(dt, t) {
+    themeTarget.copy(S.amber ? AMBER : CYAN); THEME.lerp(themeTarget, 1 - Math.exp(-dt * 1.5)); coreLight.color.copy(THEME);
+    const E = S.E, wake = S.presence === 'away' ? 0 : 1;
+    // 地面与环境
+    floorU.uTime.value = t; if (floorU.uPulse.value > 0) { floorU.uPulse.value += dt * 4.5; if (floorU.uPulse.value > 16) floorU.uPulse.value = 0; } else if (Math.random() < dt * .12 * E) floorU.uPulse.value = .01;
+    coneU.uTime.value = t; coneU.uAlpha.value = .35 + .65 * E;
+    table.userData.top.rotation.y += dt * .08;
+    bokeh.children.forEach(s => { s.material.opacity = (.1 + .14 * (.5 + .5 * Math.sin(t * .3 + s.userData.ph))) * (.5 + .5 * E); });
+    { const lc = racks.userData.leds.geometry.attributes.color; for (let i = 0; i < lc.count; i++) { const on = Math.sin(t * (1 + (i % 7) * .7) + i * 2.3) > .2, c = i % 11 === 0 ? ALERT : THEME, k = on ? .9 : .12; lc.setXYZ(i, c.r * k, c.g * k, c.b * k); } lc.needsUpdate = true; }
+    { const p = dust.geometry.attributes.position, cp = camera.position; for (let i = 0; i < p.count; i++) { let y = p.getY(i) + dt * (.04 + (i % 5) * .01); if (y > 5) y = 0; p.setY(i, y); p.setX(i, p.getX(i) + Math.sin(t * .2 + i) * dt * .02);
+        const dx = p.getX(i) - cp.x, dy = y - cp.y, dz = p.getZ(i) - cp.z; if (dx * dx + dy * dy + dz * dz < 2.6) p.setXYZ(i, rand(-6, 6), rand(0, 5), rand(-4, -1)); }   // 离镜头太近的微尘会被放大成光斑，挪到远处去
+      p.needsUpdate = true; }
+    // 核心
+    const pulse = .5 + .5 * Math.sin(t * 1.6);
+    coreShell.material.uniforms.uTime.value = t; coreShell.material.uniforms.uAlpha.value = .55 + .45 * E;
+    coreShell.scale.setScalar(1 + pulse * .04 * E + speaking * .05); coreWire.rotation.y += dt * .5; coreWire.rotation.x += dt * .2;
+    coreGlow.material.opacity = .55 + .35 * E + speaking * .2; coreHalo.material.opacity = (.22 + .12 * pulse) * (.4 + .6 * E);
+    flare.material.opacity = (.32 + .18 * pulse + speaking * .2) * (.4 + .6 * E); flare.scale.x = 5 + Math.sin(t * .7) * .4;
+    rings.forEach((r, i) => { r.o.rotation.z += dt * r.sp * (.3 + .7 * E) * (1 + speaking * 1.5); r.g.rotation.y += dt * .05 * (i % 2 ? 1 : -1); });
+    { const data = analyser(), p = waveGeo.attributes.position; let lv = 0; if (data) { for (let i = 2; i < 40; i++) lv += data[i]; lv /= 38 * 255; } audioLv = ease(audioLv, lv, 8, dt);
+      const amp = .015 + speaking * .07 + audioLv * .09;
+      for (let i = 0; i <= WAVE_N; i++) { const a = i / WAVE_N * Math.PI * 2, n = Math.sin(a * 6 + t * 3) * .5 + Math.sin(a * 13 - t * 5.3) * .3 + Math.sin(a * 29 + t * 9) * .2 * (speaking + audioLv), r = .74 + n * amp; p.setXYZ(i, Math.cos(a) * r, Math.sin(a) * r, 0); }
+      p.needsUpdate = true; wave.lookAt(camera.position); }
+    { const p = orbit.geometry.attributes.position, sd = orbit.userData.seeds; for (let i = 0; i < sd.length; i++) { const s = sd[i]; s[0] += dt * s[3] * (.3 + .7 * E); const r = s[1]; p.setXYZ(i, Math.cos(s[0]) * r, s[2] + Math.sin(s[0] * 2) * .03, Math.sin(s[0]) * r); } p.needsUpdate = true; }
+    // 模块展开 / 收回
+    MODS.forEach((m, i) => { if (m.id === 'core') { m.vis = S.booted ? 1 : m.vis; return; }
+      if (m.delay > 0) { m.delay -= dt; return; }
+      const target = S.booted && wake ? 1 : 0; m.deploy = clamp(m.deploy + (target ? dt / .9 : -dt / .7), 0, 1);
+      const k = target ? easeOutBack(m.deploy) : ez(m.deploy); m.vis = m.deploy;
+      if (m.fixed) { m.root.scale.setScalar(1 + m.hover * .05); return; }   // 固定在投影台上的模块只淡入淡出
+      m.root.position.lerpVectors(core.position, m.home, clamp(k, 0, 1.2)); m.root.scale.setScalar(Math.max(.001, k) * (1 + m.hover * .06)); });
+    MODS.forEach(m => { const f = (m.id === 'core' ? 1 : m.vis) * (.55 + .45 * E) * (1 + m.hover * .35); m.mats.forEach(mt => { if (mt.uniforms && mt.uniforms.uAlpha) mt.uniforms.uAlpha.value = f; else mt.opacity = mt.userData.base * f; }); });
+    // 各模块动画
+    MODS.forEach(m => { if (m.emitter) { m.emitter.top.rotation.y += dt * .3; m.emitter.u.uTime.value = t; } });
+    // 地球：自转、云层、卫星、航线上的光点
+    globe.spin.rotation.y += dt * .14; globe.clouds.rotation.y += dt * .19; globe.atm.material.uniforms.uTime.value = t;
+    globe.sat.position.set(Math.cos(t * .6) * globe.R * 1.42, 0, Math.sin(t * .6) * globe.R * 1.42); globe.sat.rotation.y = -t * .6;
+    globe.homeDot.scale.setScalar(.06 + .03 * (.5 + .5 * Math.sin(t * 4))); { const k = t * .7 % 1; globe.homeRing.scale.setScalar(1 + k * 2.5); globe.homeRing.material.opacity = (1 - k) * .9 * globe.vis; }
+    globe.arcs.forEach(a => { a.s = (a.s + dt * .22) % 1; a.dot.position.copy(a.pts[Math.floor(a.s * (a.pts.length - 1))]); });
+    // 头像：慢慢转头，扫描环上下扫，发丝飘向当前发型
+    head.spin.rotation.y = Math.sin(t * .3) * .55 + (S.focus === 'head' ? Math.sin(t * .2) * .25 : 0);
+    { const pos = head.hair.geometry.attributes.position, tgt = head.styles[head.style], k = 1 - Math.exp(-dt * 3.2); for (let i = 0; i < pos.array.length; i++) pos.array[i] += (tgt[i] - pos.array[i]) * k; pos.needsUpdate = true; }
+    { const y = lerp(.25, -.66, .5 + .5 * Math.sin(t * .8 * head.scanSpeed)), w = head.widthAt(y); head.scan.position.y = y; head.scan.scale.set(w[0], 1, w[1]);
+      const lit = head.scanSpeed > 1 || head.hover > .3 || S.focus === 'head' ? 1 : 0; head.markM.userData.base = ease(head.markM.userData.base, lit ? .8 : .22, 3, dt); head.dotM.userData.base = head.markM.userData.base * 1.1; }
+    // 档案：每隔几秒翻一页，三份文档轮流从书里浮起
+    { const fl = archive.flip; fl.t += dt; if (fl.t > 4.2) fl.t = 0; const th = Math.PI * ez(clamp((fl.t - 1.8) / 1.3, 0, 1)), p = fl.geo.attributes.position;
+      for (let i = 0; i < p.count; i++) { const x0 = fl.x0[i], phi = th - .45 * Math.sin(th) * (x0 / fl.W); p.setX(i, Math.cos(phi) * x0); p.setY(i, Math.sin(phi) * x0 + .012 + fl.curve(x0) * Math.cos(th)); } p.needsUpdate = true;
+      archive.docs.forEach((d, i) => { const s = (t * .15 + i / 3) % 1, e = ez(s), dir = [-1, 1, 0][i]; d.g.position.set(dir * .3 * e, -.05 + .72 * e, .1 - .12 * e); d.g.rotation.y = dir * (1 - e) * .9; d.g.scale.setScalar(.5 + .5 * e);
+        const a = Math.pow(Math.sin(Math.PI * s), 1.2); d.m.userData.base = .55 * a; d.l.userData.base = .8 * a; }); }
+    // 制造：分解 → 组装 → 运转 → 再分解；点“开始制造”时零件先逐个打印
+    { const n = fab.parts.length; if (fab.print === null) { fab.t += dt; if (fab.t > 14) fab.t = 0; } const tt = fab.t; let asm = 0;
+      fab.parts.forEach((o, i) => { let e;
+        if (fab.print !== null || tt < 3) e = 1; else if (tt < 8) e = 1 - ez(clamp((tt - 3 - i * .35) / 1.6, 0, 1)); else if (tt < 10) e = 0; else e = ez(clamp((tt - 10 - (n - 1 - i) * .3) / 1.5, 0, 1));
+        o.e = e; asm += 1 - e; o.p.position.y = lerp(o.ya, o.ye, e); o.p.rotation.y = e * (i - 2) * .35;
+        const show = fab.print === null ? 1 : clamp((fab.print - i * .7) / .7, 0, 1);
+        o.lm.userData.base = .6 * show; o.fm.userData.base = (.025 + (1 - e) * .02) * show; o.call.position.y = o.p.position.y; o.cm.userData.base = .5 * e * show; });
+      fab.asm = asm / n; fab.blades.rotation.y += dt * (.6 + 9 * (1 - fab.parts[2].e)); fab.glowM.userData.base = .08 + .4 * fab.asm * (.85 + .15 * Math.sin(t * 7)); fab.spin.rotation.y += dt * .22;
+      if (fab.print !== null) { fab.print += dt; const i = Math.min(n - 1, Math.floor(fab.print / .7)), k = fab.print / .7 % 1; fab.laser.visible = true; fab.laser.position.y = fab.parts[i].p.position.y - .05 + k * .1; if (fab.print > n * .7 + .4) { fab.print = null; fab.t = 2.4; } }
+      else if (tt > 3 && tt < 8) { fab.laser.visible = true; fab.laser.position.y = lerp(-.3, .22, (tt - 3) / 5); } else fab.laser.visible = false; }
+    // 通讯：天线来回扫，信号波外扩，新消息沿波束飞进天线
+    comms.yaw.rotation.y = Math.sin(t * .22) * .6;
+    comms.waves.forEach((w, i) => { const s = (t * .45 + i / 3) % 1; w.l.position.z = comms.F + .04 + s * .7; w.l.scale.setScalar(.05 + s * .38); w.m.userData.base = (1 - s) * .7; });
+    comms.next -= dt; if (comms.next <= 0 && S.booted) { comms.next = rand(40, 80); comms.unread = Math.min(9, comms.unread + 1); comms.inc = 0; SFX.ping(); if (S.presence !== 'away') say('收到一条新消息。'); log('COMMS · INCOMING'); }
+    if (comms.inc < 1.4) { comms.inc += dt; const k = ez(clamp(comms.inc / 1.2, 0, 1)); comms.env.visible = true; comms.env.position.z = lerp(1.4, comms.F, k); comms.env.scale.setScalar(1.8 - .9 * k); } else comms.env.visible = false;
+    { const shown = comms.unread - (comms.inc < 1.2 ? 1 : 0); comms.stack.forEach((s, i) => s.visible = i < Math.min(5, shown));
+      comms.feed.material.color = comms.unread ? ALERT : THEME; comms.feed.material.userData.base = comms.unread ? .55 + .4 * Math.sin(t * 5) : .5; }
+    // 音频：低音推动喇叭，高音推动高音头，外圈频谱柱
+    { const data = analyser(); let bass = 0, hi = 0;
+      for (let i = 0; i < aud.n; i++) { const v = data ? data[2 + i] / 255 : (.15 + .1 * Math.sin(t * 3 + i * .7)) * E; aud.lv[i] = ease(aud.lv[i], v, 14, dt); }
+      for (let i = 0; i < 6; i++) bass += aud.lv[i] / 6; for (let i = 20; i < 40; i++) hi += aud.lv[i] / 20;
+      const pump = data ? bass : (.5 + .5 * Math.sin(t * 7.5)) * .2 * E;
+      aud.woofer.forEach(c => c.c.position.z = c.z0 + pump * c.k); aud.tweeter.forEach(c => c.c.position.z = c.z0 + hi * c.k);
+      const p = aud.bars.geometry.attributes.position; for (let i = 0; i < aud.n; i++) { const a = i / aud.n * Math.PI * 2, h = .03 + aud.lv[i] * .38; p.setXYZ(i * 2, Math.cos(a) * .36, -.32, Math.sin(a) * .36); p.setXYZ(i * 2 + 1, Math.cos(a) * .36, -.32 + h, Math.sin(a) * .36); } p.needsUpdate = true;
+      aud.waves.forEach((w, i) => { const s = (t * .8 + i / 3) % 1; w.l.position.z = aud.front + s * .5; w.l.scale.setScalar(.12 + s * .3); w.m.userData.base = (1 - s) * (.12 + pump * 1.2); });
+      aud.spk.rotation.y = Math.sin(t * .35) * .4; }
+    // 系统：线圈随 CPU 转速变化，三道仪表弧
+    sys.coils.rotation.z -= dt * (.15 + sys.stats.cpu / 120); sys.glow.scale.setScalar(.3 + .04 * Math.sin(t * 2.4) + speaking * .05);
+    sys.stats.cpu = Math.round(clamp(sys.stats.cpu + (Math.random() - .5) * 2, 8, 64)); sys.stats.mem = Math.round(clamp(sys.stats.mem + (Math.random() - .5), 30, 70)); sys.stats.pres = Math.round(S.E * 100);
+    [sys.stats.cpu / 100, sys.stats.mem / 100, S.E].forEach((v, i) => { const g = sys.gauges[i]; g.v = ease(g.v, v, 2, dt); g.ln.geometry.setDrawRange(0, Math.max(2, Math.round(g.v * 97))); });
+    // 数据流
+    { const p = streams.geometry.attributes.position, sd = streams.userData.seeds, focusM = S.focus ? M[S.focus] : hovered, others = MODS.filter(m => m.id !== 'core' && m.vis > .8);
+      for (let i = 0; i < sd.length; i++) { const s = sd[i]; s.t += dt * s.sp * (focusM ? 1.4 : .6);
+        if (s.t > 1 || !s.mod || s.mod.vis < .5) { s.t = 0; s.mod = focusM && focusM.id !== 'core' && Math.random() < .7 ? focusM : (Math.random() < .25 * E ? others[Math.floor(Math.random() * others.length)] : null); }
+        if (!s.mod) { p.setXYZ(i, 0, -50, 0); continue; }
+        const a = core.position, b = s.mod.root.position, k = s.t, mid = tmpV.set((a.x + b.x) / 2, Math.max(a.y, b.y) + .6, (a.z + b.z) / 2);
+        const x = (1 - k) * (1 - k) * a.x + 2 * (1 - k) * k * mid.x + k * k * b.x, y = (1 - k) * (1 - k) * a.y + 2 * (1 - k) * k * mid.y + k * k * b.y, z = (1 - k) * (1 - k) * a.z + 2 * (1 - k) * k * mid.z + k * k * b.z;
+        p.setXYZ(i, x + s.j.x, y + s.j.y, z + s.j.z); }
+      p.needsUpdate = true; }
+    finish.uniforms.uTime.value = t; finish.uniforms.uDim.value = lerp(finish.uniforms.uDim.value, S.presence === 'away' ? .62 : 1, 1 - Math.exp(-dt * 1.2));
+    bloom.strength = 1.0 + .25 * E;
+  }
+  let statT = 0;
+  function updateTags(dt) {
+    statT -= dt; if (statT <= 0) { statT = .5; const d = new Date();
+      const st = { core: speaking > .1 ? 'SPEAKING' : 'LISTENING', globe: `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')} · 晴 18°`, head: `方案 ${styles.findIndex(s => s[0] === hair.style) + 1}/4`, archive: '128 份文档', fab: `组装 ${Math.round(fab.asm * 100)}%`, comms: `${comms.unread} 条未读`, system: `CPU ${sys.stats.cpu}%`, audio: SND.ctx && SND.music ? '播放中' : '已静音' };
+      MODS.forEach(m => m.statEl.textContent = st[m.id]); }
+    MODS.forEach(m => { const c = screenCircle(m); const vis = m.vis > .4 && c.z < 1 && !S.focus && !m.noTag;   // 系统核心不挂标签，悬停时锁定框和字幕会说明
+      m.tag.style.opacity = vis ? (m.id === 'core' ? .9 : .95) * (S.presence === 'away' ? .3 : 1) : 0;
+      const y = m.id === 'core' ? c.y + c.r * 1.25 + 46 : c.y - c.r * (m.stand ? .92 : 1.04);
+      m.tag.classList.toggle('lit', m.id === 'core' || (m.id === 'comms' && comms.unread > 0)); m.tag.style.transform = `translate(${c.x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`; });
+  }
+  function updateClock() { const d = new Date(); $('#clock').textContent = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    $('#date').textContent = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')} · 周${'日一二三四五六'[d.getDay()]}`; $('#greet').textContent = greetLine() + '一切系统正常。';
+    if (S.autoTime && hourIsNight() !== S.amber) { S.amber = hourIsNight(); applyTheme(); } }
+  updateClock(); setInterval(updateClock, 5000);
+  function updateChrome() { const early = S.t < 8 || P.touch || !P.has; $('#tr').classList.toggle('autohid', !(early || S.focus || (P.inside && S.presence !== 'away' && P.sy < 140))); }
+
+  /* ================= 开机 ================= */
+  const bootSteps = ['初始化投影阵列', '校准全息光栅', '加载语言核心', '同步档案库', '连接通讯卫星', '系统就绪'];
+  let bootT = 0, bootI = 0;
+  function updateBoot(dt) { if (S.booted) return; bootT += dt; const k = Math.min(1, bootT / 2.4); $('#bootBar').style.width = (k * 100).toFixed(0) + '%';
+    const i = Math.min(bootSteps.length - 1, Math.floor(k * bootSteps.length)); if (i !== bootI) { bootI = i; $('#bootTxt').textContent = bootSteps[i]; }
+    if (k >= 1) { S.booted = true; S.presence = 'active'; $('#presTxt').textContent = 'ONLINE · 活跃'; $('#boot').classList.add('gone'); floorU.uPulse.value = .01; MODS.forEach((m, i) => m.delay = .5 + i * .16); SFX.boot();
+      setTimeout(() => say(greetLine() + '全息工作台已就绪，所有系统运行正常。'), 900); log('BOOT · ALL SYSTEMS NOMINAL'); } }
+  MODS.forEach(m => { if (m.id !== 'core' && !m.fixed) { m.root.scale.setScalar(.001); m.root.position.copy(core.position); } });
+
+  /* ================= 主循环 ================= */
+  function resize() { renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); setFov(); }
+  addEventListener('resize', resize);
+  let last = performance.now();
+  function loop(now) {
+    const raw = Math.max(0, (now - last) / 1000), dt = Math.min(.05, raw); last = now; S.t += dt; const t = now / 1000;
+    updateBoot(Math.min(.25, raw)); updatePresence(dt); updateCamera(now, dt); updateWorld(dt, t); updateReticle(dt); updateTags(dt); updateSub(dt); updateTel(dt); updateChrome(); updateSound();
+    if (S.focus === 'system' && Math.random() < dt * 2) { const a = $('#sCpu'), b = $('#sMem'); if (a) a.textContent = sys.stats.cpu + '%'; if (b) b.textContent = sys.stats.mem + '%'; }
+    composer.render(dt);
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+  window.__jarvis = { S, M, SND, openMod, setTheme };
+})();
+</script>
+</body>
+</html>
