@@ -1,6 +1,6 @@
 // 放映厅场景：环球影城那样的露天影院。镜头在 VIP 高台上几位观众身后，越过一层层看台向远处的大银幕眺望。
 // 进场动画：落地窗的红丝绒窗帘拉开，看台上的观众欢呼；等场景加载好，镜头抬头看一架飞机从头顶掠过，再落回银幕，银幕上方放烟花，最后银幕亮起。
-// 和 index.html 一样用 CDN 加载的全局 THREE（0.147）；场景有自己的画布和渲染循环，进场时全息工作台暂停渲染。
+// 和 index.html 一样用 vendor/three 里的全局 THREE（0.147）；场景有自己的画布和渲染循环，进场时全息工作台暂停渲染。
 (() => {
 'use strict';
 if (!window.THREE || !THREE.EffectComposer) return;
@@ -351,10 +351,11 @@ function renderPanel(body) {
 function play(file) { const B = built;
   if (B.video.src) URL.revokeObjectURL(B.video.src);
   B.video.src = URL.createObjectURL(file); B.video.play().catch(() => {});
+  B.video.onloadedmetadata = () => { const a = B.video.videoWidth / B.video.videoHeight / (SCREEN.w / SCREEN.h); B.screen.scale.set(Math.min(1, a), Math.min(1, 1 / a), 1); };   // 按片子比例缩小银幕上的画面，不拉伸
   B.screenMat.map = B.vidTex; B.screenMat.needsUpdate = true; st.playing = true; document.body.classList.add('scene-playing'); $('#cineNow').textContent = '正在放映：' + file.name; }
 
 function stopVideo() { const B = built; if (!st.playing) return; B.video.pause(); URL.revokeObjectURL(B.video.src); B.video.removeAttribute('src'); B.video.load();
-  B.screenMat.map = B.scrTex; B.screenMat.needsUpdate = true; st.playing = false; document.body.classList.remove('scene-playing'); }
+  B.screenMat.map = B.scrTex; B.screenMat.needsUpdate = true; B.screen.scale.set(1, 1, 1); st.playing = false; document.body.classList.remove('scene-playing'); }
 
 function start(replay) { const B = built;
   st.t = 0; st.c = 0; st.curK = -1; st.planeSnd = st.swished = false; st.last = performance.now(); B.shells.length = 0; B.fw.n = 0;

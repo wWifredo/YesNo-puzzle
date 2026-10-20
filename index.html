@@ -198,21 +198,21 @@ body.scene-playing #panel:not(:hover):not(:focus-within) { opacity: .2; }   /* �
 <div id="fade"></div>
 <div id="boot"><div><div class="t">AI JARVIS · 全息工作台</div><div class="bar"><i id="bootBar"></i></div><small id="bootTxt">初始化投影阵列</small></div></div>
 
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/CopyShader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/EffectComposer.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/RenderPass.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/ShaderPass.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/objects/Reflector.js"></script>
+<script src="vendor/three/build/three.min.js"></script>
+<script src="vendor/three/examples/js/shaders/CopyShader.js"></script>
+<script src="vendor/three/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="vendor/three/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="vendor/three/examples/js/postprocessing/RenderPass.js"></script>
+<script src="vendor/three/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="vendor/three/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script src="vendor/three/examples/js/objects/Reflector.js"></script>
 <script src="scenes/cinema.js"></script>
 <script>
 (() => {
   'use strict';
   const $ = s => document.querySelector(s);
   const bootFail = m => { $('#bootTxt').textContent = m; };
-  if (!window.THREE || !THREE.EffectComposer) { bootFail('3D 引擎没有加载成功，请检查网络后刷新'); return; }
+  if (!window.THREE || !THREE.EffectComposer) { bootFail('3D 引擎没有加载成功，请刷新重试'); return; }
   const T = THREE;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), rand = (a, b) => a + Math.random() * (b - a);
@@ -753,7 +753,7 @@ body.scene-playing #panel:not(:hover):not(:focus-within) { opacity: .2; }   /* �
   // 有自己场景的模块：黑场转进场景，全息工作台暂停渲染、音乐压低；退出时再黑场转回来
   const SCENES = { cinema: () => window.__cinema };
   function enterScene(id) {
-    const sc = SCENES[id](); if (!sc) { toast('放映厅没有加载成功，请检查网络后刷新'); return; }
+    const sc = SCENES[id](); if (!sc) { toast('放映厅没有加载成功，请刷新重试'); return; }
     S.scene = id; hovered = null; SFX.open(); log(`SCENE · ${M[id].en}`);
     if (SND.ctx) { SND.mLevel.gain.setTargetAtTime(0, SND.ctx.currentTime, .4); SND.lastLevel = -1; }
     $('#fade').classList.add('on');
