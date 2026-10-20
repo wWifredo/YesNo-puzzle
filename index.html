@@ -161,11 +161,19 @@ body.amber .msg.me { background: rgba(255, 180, 92, .14); } body.amber .msg.ai {
   #subtitle .line { font-size: 15px; }
   .tag .stat { display: none; }
 }
+/* 场景：点开模块进入它自己的场景（scenes/），全息工作台藏起来 */
+#cinemaGl { position: fixed; inset: 0; width: 100%; height: 100%; display: none; z-index: 5; cursor: default; }
+body.scene #gl, body.scene #hud, body.scene #reticle, body.scene #lock, body.scene #scan { visibility: hidden; }
+body.scene-ui #panel { opacity: 1; top: auto; bottom: 28px; left: 28px; right: auto; width: min(380px, calc(100vw - 32px)); transform: none; pointer-events: auto; }
+body.scene-playing #panel:not(:hover):not(:focus-within) { opacity: .2; }   /* 放片时面板淡下去，不挡银幕 */
+#fade { position: fixed; inset: 0; z-index: 15; background: #000; opacity: 0; pointer-events: none; transition: opacity .6s ease; }
+#fade.on { opacity: 1; }
+@media (max-width: 760px) { body.scene-ui #panel { transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001s !important; animation-iteration-count: 1 !important; transition-duration: .2s !important; } }
 </style>
 </head>
 <body>
-<canvas id="gl" aria-label="全息工作台：中央是 AI 核心，周围悬浮着环境、形象、档案、制造、通讯、系统、音频七个全息模块"></canvas>
+<canvas id="gl" aria-label="全息工作台：中央是 AI 核心，周围悬浮着环境、形象、档案、制造、通讯、音频、放映厅、系统八个全息模块"></canvas>
 <div id="scan"></div>
 <div id="hud">
   <div id="tags"></div>
@@ -187,6 +195,7 @@ body.amber .msg.me { background: rgba(255, 180, 92, .14); } body.amber .msg.ai {
 </svg></div>
 <aside id="panel" aria-live="polite" aria-hidden="true"><button class="close" id="btnClose">返回 · ESC</button><div id="panelBody"></div></aside>
 <div id="toast" role="status"></div>
+<div id="fade"></div>
 <div id="boot"><div><div class="t">AI JARVIS · 全息工作台</div><div class="bar"><i id="bootBar"></i></div><small id="bootTxt">初始化投影阵列</small></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
@@ -197,6 +206,7 @@ body.amber .msg.me { background: rgba(255, 180, 92, .14); } body.amber .msg.ai {
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/ShaderPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/objects/Reflector.js"></script>
+<script src="scenes/cinema.js"></script>
 <script>
 (() => {
   'use strict';
@@ -345,6 +355,7 @@ body.amber .msg.me { background: rgba(255, 180, 92, .14); } body.amber .msg.ai {
     { id: 'fab',     cn: '制造', en: 'FABRICATION',     pos: [3.75, 1.0, -.3], r: .82, stand: true },
     { id: 'comms',   cn: '通讯', en: 'COMMS',           pos: [-1.75, 3.95, -1.8], r: .72, scale: 1.25 },
     { id: 'audio',   cn: '音频', en: 'AUDIO',           pos: [1.75, 3.95, -1.8], r: .72, scale: 1.25 },
+    { id: 'cinema',  cn: '放映厅', en: 'CINEMA',        pos: [0, 3.75, -3.6], r: .7, scale: 1.5, noTag: true },   // 正上方是时钟，不挂标签；悬停时锁定框和字幕会说明
     { id: 'system',  cn: '系统', en: 'SYSTEM · POWER',  pos: [0, .46, 1.1], r: .4, fixed: true, noTag: true }
   ];
   const M = {}; MODS.forEach(m => { m.home = new T.Vector3(...m.pos); m.deploy = 0; m.vis = 0; m.mats = []; m.hover = 0; M[m.id] = m; });
@@ -592,6 +603,21 @@ body.amber .msg.me { background: rgba(255, 180, 92, .14); } body.amber .msg.ai {
       const gg = new T.BufferGeometry(); gg.setAttribute('position', new T.BufferAttribute(posArr, 3)); const ln = new T.Line(gg, lineM(.95, i === 2 ? ALERT : THEME)); gauges.add(ln); sys.gauges.push({ ln, v: .3 }); });
     sys.stats = { cpu: 23, mem: 41, pres: 100 }; track(sys, sys.root); }
 
+  // —— 放映厅：一块弧形银幕，下面几排座位，放映机的光投上去，银幕上方偶尔炸开一朵烟花 ——
+  const cine = M.cinema; {
+    const g = new T.Group(); cine.holo.add(g); cine.g = g; const R = 1.1, A = .7, W = 32;
+    const scr = new T.Mesh(new T.CylinderGeometry(R, R, .42, W, 1, true, Math.PI - A / 2, A), basicM(.1)); scr.position.set(0, .12, R - .1); g.add(scr);
+    for (let i = 0; i <= 4; i++) { const y = -.09 + i * .105, pts = []; for (let k = 0; k <= W; k++) { const a = Math.PI - A / 2 + k / W * A; pts.push(new T.Vector3(Math.sin(a) * R, y + .12, Math.cos(a) * R + R - .1)); }
+      g.add(new T.Line(geo(pts), lineM(i % 4 ? .18 : .8))); }
+    cine.bars = []; for (let i = 0; i < 6; i++) { const b = new T.Mesh(new T.PlaneGeometry(.05, .2), basicM(.4)); b.position.set(-.18 + i * .072, .1, -.06); g.add(b); cine.bars.push(b); }   // 银幕上跳动的画面
+    const seat = new T.BoxGeometry(.07, .05, .06);
+    for (let r = 0; r < 3; r++) for (let c = -3; c <= 3; c++) { const e = new T.LineSegments(new T.EdgesGeometry(seat), lineM(.5)); e.position.set(c * .1 * (1 + r * .12), -.28 + r * .05, .3 + r * .11); g.add(e); }
+    const pj = new T.Vector3(0, -.08, .72); cine.beam = new T.LineSegments(geo([[-.24, .03], [.24, .03], [.24, .21], [-.24, .21]].flatMap(([x, y]) => [pj, new T.Vector3(x, y, -.04)])), lineM(.3)); g.add(cine.beam);
+    cine.reels = [-.06, .06].map(x => { const r = new T.Group(); r.position.set(x, .02, .74); r.add(ring(.05, lineM(.8), 32)); for (let k = 0; k < 3; k++) r.add(new T.Line(geo([new T.Vector3(0, 0, 0), new T.Vector3(Math.cos(k * 2.1) * .05, Math.sin(k * 2.1) * .05, 0)]), lineM(.6))); g.add(r); return r; });
+    const n = 40, fp = new Float32Array(n * 3), fg = new T.BufferGeometry(); fg.setAttribute('position', new T.BufferAttribute(fp, 3));
+    cine.fw = new T.Points(fg, pointM(.03, .9, ALERT)); cine.fw.position.set(0, .5, 0); g.add(cine.fw); cine.fwT = 0; cine.fwDir = Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2; return [Math.cos(a), Math.sin(a)]; });
+    track(cine, cine.root); }
+
   // 核心也作为一个模块（对话）
   track(M.core, core); M.core.root = core; M.core.holo = core;
 
@@ -710,7 +736,7 @@ body.amber .msg.me { background: rgba(255, 180, 92, .14); } body.amber .msg.ai {
     lockEl.classList.toggle('on', !!hovered); $('#lockTxt').textContent = hovered ? `LOCK · ${hovered.en}` : '';
     $('#gl').style.cursor = hovered ? 'pointer' : 'none';
   }
-  const DESC = { core: '我在。点我开始对话。', globe: '环境模块：天气、时间和全球时区。', head: '形象模块：扫描面部，生成新发型。', archive: '档案库：翻开的这本书里是你的文档和笔记。', fab: '制造模块：零件先分解展示，再逐个打印、组装。', comms: '通讯模块：天线收到的消息会变成信封，叠在底座旁。', system: '系统模块：投影台的能量核心，显示运行状态。', audio: '音频模块：背景音乐与音效，音箱会跟着节奏振动。' };
+  const DESC = { core: '我在。点我开始对话。', globe: '环境模块：天气、时间和全球时区。', head: '形象模块：扫描面部，生成新发型。', archive: '档案库：翻开的这本书里是你的文档和笔记。', fab: '制造模块：零件先分解展示，再逐个打印、组装。', comms: '通讯模块：天线收到的消息会变成信封，叠在底座旁。', system: '系统模块：投影台的能量核心，显示运行状态。', cinema: '放映厅：点开进入露天影院。', audio: '音频模块：背景音乐与音效，音箱会跟着节奏振动。' };
 
   /* ================= 镜头 ================= */
   const cam = { pos: HOME.pos.clone(), tgt: HOME.tgt.clone(), off: 0 }; let tween = null;
@@ -724,7 +750,18 @@ body.amber .msg.me { background: rgba(255, 180, 92, .14); } body.amber .msg.ai {
     const side = S.panelLeft ? -1 : 1, ow = innerWidth < 760 ? 0 : (Math.min(420, innerWidth - 32) + 80) / 2, oh = innerWidth < 760 ? innerHeight * .28 : 0;
     camera.setViewOffset(innerWidth, innerHeight, side * ow * cam.off, oh * cam.off, innerWidth, innerHeight);
   }
+  // 有自己场景的模块：黑场转进场景，全息工作台暂停渲染、音乐压低；退出时再黑场转回来
+  const SCENES = { cinema: () => window.__cinema };
+  function enterScene(id) {
+    const sc = SCENES[id](); if (!sc) { toast('放映厅没有加载成功，请检查网络后刷新'); return; }
+    S.scene = id; hovered = null; SFX.open(); log(`SCENE · ${M[id].en}`);
+    if (SND.ctx) { SND.mLevel.gain.setTargetAtTime(0, SND.ctx.currentTime, .4); SND.lastLevel = -1; }
+    $('#fade').classList.add('on');
+    setTimeout(() => { sc.enter({ body: $('#panelBody'), audio: SND.sfx && SND.ctx, onExit: leaveScene }); $('#fade').classList.remove('on'); }, reduce ? 0 : 650);
+  }
+  function leaveScene() { $('#fade').classList.add('on'); setTimeout(() => { S.scene = null; last = performance.now(); $('#fade').classList.remove('on'); }, reduce ? 0 : 400); SFX.close(); }
   function openMod(id) {
+    if (SCENES[id]) return enterScene(id);
     const m = M[id]; S.focus = id; S.panelLeft = m.home.x > .5; $('#panel').classList.toggle('left', S.panelLeft);
     const dir = HOME.pos.clone().sub(m.home).normalize(), dist = m.r * 4.2 + .6;
     flyTo(m.home.clone().addScaledVector(dir, dist).add(new T.Vector3(0, .1, 0)), m.home.clone(), 1);
@@ -732,7 +769,7 @@ body.amber .msg.me { background: rgba(255, 180, 92, .14); } body.amber .msg.ai {
     setTimeout(() => { const f = $('#panel .chip, #panel input, #panel .btn'); f && f.focus({ preventScroll: true }); }, 800);
   }
   function closeMod() { if (!S.focus) return; S.focus = null; document.body.classList.remove('focused'); $('#panel').setAttribute('aria-hidden', 'true'); flyTo(HOME.pos.clone(), HOME.tgt.clone(), 0, 1100); SFX.close(); }
-  $('#btnClose').onclick = closeMod; addEventListener('keydown', e => { if (e.key === 'Escape') closeMod(); });
+  $('#btnClose').onclick = () => S.scene ? window.__cinema.exit() : closeMod(); addEventListener('keydown', e => { if (e.key === 'Escape') closeMod(); });
   $('#gl').addEventListener('click', () => { if (hovered && !S.focus) openMod(hovered.id); else if (S.focus) closeMod(); else { SFX.click(); floorU.uPulse.value = .01; } });
   // 键盘可达：Tab 进画布后用方向键切换目标
   $('#gl').tabIndex = 0; let kIdx = -1;
@@ -889,6 +926,10 @@ body.amber .msg.me { background: rgba(255, 180, 92, .14); } body.amber .msg.ai {
       const p = aud.bars.geometry.attributes.position; for (let i = 0; i < aud.n; i++) { const a = i / aud.n * Math.PI * 2, h = .03 + aud.lv[i] * .38; p.setXYZ(i * 2, Math.cos(a) * .36, -.32, Math.sin(a) * .36); p.setXYZ(i * 2 + 1, Math.cos(a) * .36, -.32 + h, Math.sin(a) * .36); } p.needsUpdate = true;
       aud.waves.forEach((w, i) => { const s = (t * .8 + i / 3) % 1; w.l.position.z = aud.front + s * .5; w.l.scale.setScalar(.12 + s * .3); w.m.userData.base = (1 - s) * (.12 + pump * 1.2); });
       aud.spk.rotation.y = Math.sin(t * .35) * .4; }
+    // 放映厅：胶片盘转动，银幕上的画面跳动，每隔几秒炸开一朵烟花
+    cine.reels.forEach(r => r.rotation.z -= dt * 2.4); cine.bars.forEach((b, i) => b.scale.y = .3 + .7 * Math.abs(Math.sin(t * 1.7 + i * 1.3)));
+    { cine.fwT = (cine.fwT + dt) % 3.2; const k = cine.fwT / 1.4, p = cine.fw.geometry.attributes.position;
+      cine.fwDir.forEach(([x, y], i) => p.setXYZ(i, x * .22 * ez(clamp(k, 0, 1)), y * .22 * ez(clamp(k, 0, 1)) - .06 * k * k, 0)); p.needsUpdate = true; cine.fw.material.userData.base = k < 1.2 ? .9 * (1 - clamp(k - .4, 0, 1)) : 0; }
     // 系统：线圈随 CPU 转速变化，三道仪表弧
     sys.coils.rotation.z -= dt * (.15 + sys.stats.cpu / 120); sys.glow.scale.setScalar(.3 + .04 * Math.sin(t * 2.4) + speaking * .05);
     sys.stats.cpu = Math.round(clamp(sys.stats.cpu + (Math.random() - .5) * 2, 8, 64)); sys.stats.mem = Math.round(clamp(sys.stats.mem + (Math.random() - .5), 30, 70)); sys.stats.pres = Math.round(S.E * 100);
@@ -908,7 +949,7 @@ body.amber .msg.me { background: rgba(255, 180, 92, .14); } body.amber .msg.ai {
   let statT = 0;
   function updateTags(dt) {
     statT -= dt; if (statT <= 0) { statT = .5; const d = new Date();
-      const st = { core: speaking > .1 ? 'SPEAKING' : 'LISTENING', globe: `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')} · 晴 18°`, head: `方案 ${styles.findIndex(s => s[0] === hair.style) + 1}/4`, archive: '128 份文档', fab: `组装 ${Math.round(fab.asm * 100)}%`, comms: `${comms.unread} 条未读`, system: `CPU ${sys.stats.cpu}%`, audio: SND.ctx && SND.music ? '播放中' : '已静音' };
+      const st = { core: speaking > .1 ? 'SPEAKING' : 'LISTENING', globe: `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')} · 晴 18°`, head: `方案 ${styles.findIndex(s => s[0] === hair.style) + 1}/4`, archive: '128 份文档', fab: `组装 ${Math.round(fab.asm * 100)}%`, cinema: '今晚 · 露天场', comms: `${comms.unread} 条未读`, system: `CPU ${sys.stats.cpu}%`, audio: SND.ctx && SND.music ? '播放中' : '已静音' };
       MODS.forEach(m => m.statEl.textContent = st[m.id]); }
     MODS.forEach(m => { const c = screenCircle(m); const vis = m.vis > .4 && c.z < 1 && !S.focus && !m.noTag;   // 系统核心不挂标签，悬停时锁定框和字幕会说明
       m.tag.style.opacity = vis ? (m.id === 'core' ? .9 : .95) * (S.presence === 'away' ? .3 : 1) : 0;
@@ -935,6 +976,7 @@ body.amber .msg.me { background: rgba(255, 180, 92, .14); } body.amber .msg.ai {
   addEventListener('resize', resize);
   let last = performance.now();
   function loop(now) {
+    if (S.scene) { requestAnimationFrame(loop); return; }   // 在场景里时不画工作台
     const raw = Math.max(0, (now - last) / 1000), dt = Math.min(.05, raw); last = now; S.t += dt; const t = now / 1000;
     updateBoot(Math.min(.25, raw)); updatePresence(dt); updateCamera(now, dt); updateWorld(dt, t); updateReticle(dt); updateTags(dt); updateSub(dt); updateTel(dt); updateChrome(); updateSound();
     if (S.focus === 'system' && Math.random() < dt * 2) { const a = $('#sCpu'), b = $('#sMem'); if (a) a.textContent = sys.stats.cpu + '%'; if (b) b.textContent = sys.stats.mem + '%'; }
