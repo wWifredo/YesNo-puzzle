@@ -82,7 +82,6 @@ body.focused #tl, body.focused #telL, body.focused #telR { opacity: 0 !important
 #subtitle .line::after { content: "▍"; color: var(--holo); animation: blink 1s steps(2) infinite; margin-left: 2px; }
 @keyframes blink { 50% { opacity: 0; } }
 .autohid { opacity: 0 !important; pointer-events: none !important; }
-#scan { position: fixed; inset: 0; z-index: 2; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0,0,0,.14) 0 1px, transparent 1px 3px); mix-blend-mode: multiply; opacity: .5; }
 
 /* 开机画面 */
 #boot { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: var(--bg); transition: opacity 1.4s ease; pointer-events: none; }
@@ -163,7 +162,7 @@ body.amber .msg.me { background: rgba(255, 180, 92, .14); } body.amber .msg.ai {
 }
 /* 场景：点开模块进入它自己的场景（scenes/），全息工作台藏起来 */
 #cinemaGl { position: fixed; inset: 0; width: 100%; height: 100%; display: none; z-index: 5; cursor: default; }
-body.scene #gl, body.scene #hud, body.scene #reticle, body.scene #lock, body.scene #scan { visibility: hidden; }
+body.scene #gl, body.scene #hud, body.scene #reticle, body.scene #lock { visibility: hidden; }
 body.scene-ui #panel { opacity: 1; top: auto; bottom: 28px; left: 28px; right: auto; width: min(380px, calc(100vw - 32px)); transform: none; pointer-events: auto; }
 body.scene-playing #panel:not(:hover):not(:focus-within) { opacity: .2; }   /* 放片时面板淡下去，不挡银幕 */
 #fade { position: fixed; inset: 0; z-index: 15; background: #000; opacity: 0; pointer-events: none; transition: opacity .6s ease; }
@@ -174,7 +173,6 @@ body.scene-playing #panel:not(:hover):not(:focus-within) { opacity: .2; }   /* �
 </head>
 <body>
 <canvas id="gl" aria-label="全息工作台：中央是 AI 核心，周围悬浮着环境、形象、档案、制造、通讯、音频、放映厅、系统八个全息模块"></canvas>
-<div id="scan"></div>
 <div id="hud">
   <div id="tags"></div>
   <div id="tl" class="corner fadeable"><div class="time" id="clock">--:--</div><div class="date" id="date"></div><div class="greet" id="greet"></div></div>
@@ -207,6 +205,262 @@ body.scene-playing #panel:not(:hover):not(:focus-within) { opacity: .2; }   /* �
 <script src="vendor/three/examples/js/postprocessing/UnrealBloomPass.js"></script>
 <script src="vendor/three/examples/js/objects/Reflector.js"></script>
 <script src="scenes/cinema.js"></script>
+<script id="fs" type="x-shader/x-fragment">
+// 每个模块的背景场景，都是逐像素算出来的函数，任意分辨率都锐利。1–8 对应模块，0 是什么都不画（原来的暗色工作间）。
+// 背景同时只算两个场景：A 是现在的，B 是要变成的，uMix 从悬停的那扇门向外按噪声溶解过去。
+uniform vec2 uRes, uOrigin, uFocus; uniform float uTime, uMix, uReveal, uAmt;
+uniform int uA, uB, uP;
+uniform vec3 uPortal;   // 门的中心和半径（画布像素）
+#define TAU 6.2831853
+
+float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float h31(vec3 p) { p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
+float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(mix(h31(i), h31(i + vec3(1, 0, 0)), f.x), mix(h31(i + vec3(0, 1, 0)), h31(i + vec3(1, 1, 0)), f.x), f.y),
+             mix(mix(h31(i + vec3(0, 0, 1)), h31(i + vec3(1, 0, 1)), f.x), mix(h31(i + vec3(0, 1, 1)), h31(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+const mat2 RM = mat2(1.6, 1.2, -1.2, 1.6);
+float fbm(vec2 p) { float s = 0., a = .5; for (int i = 0; i < 5; i++) { s += a * n2(p); p = RM * p; a *= .5; } return s; }
+float fbm3(vec3 p) { float s = 0., a = .5; for (int i = 0; i < 5; i++) { s += a * n3(p); p = p * 2.03 + 17.1; a *= .5; } return s; }
+// 一层星星：每个格子最多一颗，会闪
+float stars(vec2 p, float sc, float dens, float t) { vec2 g = p * sc, id = floor(g), f = fract(g) - .5; float h = h21(id);
+  if (h > dens) return 0.; vec2 o = (vec2(h21(id + 3.1), h21(id + 7.7)) - .5) * .7; float d = length(f - o);
+  return exp(-d * d * 260.) * (.5 + .5 * sin(t * (1. + h * 3.) + h * 40.)) * (.4 + h / dens); }
+vec3 starfield(vec2 p, float t) { return vec3(.75, .85, 1.) * (stars(p, 90., .07, t) + stars(p + 3.3, 45., .04, t) * 1.3 + stars(p + 7.1, 180., .12, t) * .5); }
+
+/* 1 环境：在轨道上看地球，晨昏线、云、夜半球的城市灯光 */
+vec3 sGlobe(vec2 p, float t) {
+  vec3 c = vec3(.002, .004, .012) + starfield(p, t);
+  vec2 ctr = vec2(.15, -1.62); float R = 1.42; vec2 q = p - ctr; float d = length(q);
+  vec3 L = normalize(vec3(-.75, .55, .38));
+  if (d < R) {
+    vec3 n = vec3(q, sqrt(R * R - d * d)) / R;
+    float a = t * .025; vec3 rn = vec3(cos(a) * n.x + sin(a) * n.z, n.y, -sin(a) * n.x + cos(a) * n.z);
+    float land = smoothstep(.5, .54, fbm3(rn * 2.4 + 3.));
+    vec3 ground = mix(vec3(.05, .09, .035), vec3(.22, .16, .09), smoothstep(.4, .7, fbm3(rn * 5. + 9.)));
+    vec3 day = mix(vec3(.01, .05, .14), ground, land);
+    float cl = smoothstep(.48, .78, fbm3(rn * 3.6 + vec3(t * .012, 0, 0)));
+    float dif = max(dot(n, L), 0.);
+    day = mix(day, vec3(.95), cl * .85);
+    float spec = pow(max(dot(reflect(-L, n), vec3(0, 0, 1)), 0.), 48.) * (1. - land) * (1. - cl);
+    float city = smoothstep(.6, .85, n3(rn * 55.)) * smoothstep(.45, .65, fbm3(rn * 7.)) * land * (1. - cl * .8);
+    float night = smoothstep(.12, -.2, dot(n, L));
+    c = day * dif * 1.35 + spec * vec3(1., .9, .75) * .8 + city * night * vec3(1., .68, .32) * 1.6;
+    c += vec3(.25, .55, 1.) * pow(1. - n.z, 3.) * (.15 + dif * .9);
+  } else {
+    float sunside = max(dot(normalize(q), normalize(L.xy)), 0.);
+    c += vec3(.25, .55, 1.) * exp(-(d - R) * 22.) * (.12 + .95 * sunside);
+    c += vec3(.5, .7, 1.) * exp(-(d - R) * 70.) * .5 * sunside;
+  }
+  vec2 sp = ctr + normalize(L.xy) * R * 1.01; float sd = length(p - sp);
+  c += vec3(1., .92, .78) * (.004 / (sd * sd + .002) + .06 * exp(-sd * 6.)) * .6;
+  c += vec3(1., .85, .6) * .02 * exp(-abs(p.y - sp.y) * 60.) * exp(-abs(p.x - sp.x) * 2.);
+  return c;
+}
+
+/* 2 形象：玫瑰金的丝缎发丝在暗紫色影棚里流动 */
+vec3 sHead(vec2 p, float t) {
+  vec3 c = mix(vec3(.035, .012, .03), vec3(.13, .05, .08), smoothstep(-.7, .7, p.y + p.x * .35));
+  float w = fbm(vec2(p.x * .6, p.y * .9) + vec2(t * .015, t * .03));
+  float u = p.x * 1.1 + p.y * .35 + w * .55 + .07 * sin(p.y * 2.4 + t * .25) + .02 * sin(p.y * 7. - t * .4);
+  float s = pow(.5 + .5 * sin(u * 140. + n2(vec2(u * 30., p.y * 2.)) * 3.), 8.) * .5 + pow(.5 + .5 * sin(u * 37. + 1.), 12.) * .8;
+  float mass = smoothstep(.3, .65, fbm(vec2(u * 3., p.y * .25) + vec2(t * .02, 0.)));
+  float sheen = exp(-pow((p.y - .18 * sin(p.x * 2.2 + t * .2) - .05) * 3.5, 2.));
+  c += vec3(.98, .64, .5) * (s * .32 + .06) * mass * (.35 + sheen * 1.5);
+  c += vec3(1., .85, .75) * pow(s, 3.) * mass * sheen * .35;
+  for (int i = 0; i < 7; i++) { float fi = float(i);
+    vec2 bp = vec2(h21(vec2(fi, 1.)) * 2. - 1., h21(vec2(fi, 2.)) - .5) * vec2(.95, .9) + .03 * vec2(sin(t * .2 + fi), cos(t * .17 + fi));
+    float r = .05 + .07 * h21(vec2(fi, 3.)); float d = length(p - bp);
+    c += vec3(1., .7, .62) * .07 * (smoothstep(r, r * .85, d) + .4 * exp(-pow((d - r * .95) * 90., 2.))); }
+  return c;
+}
+
+/* 3 档案库：烛光下望不到头的书架长廊 */
+vec3 sArchive(vec2 p, float t) {
+  vec3 rd = normalize(vec3(p.x, p.y + .04, 1.15));
+  float tw = 1. / max(abs(rd.x), 1e-3), tf = rd.y < 0. ? -.75 / rd.y : 1.35 / max(rd.y, 1e-3);
+  vec3 c; float dist;
+  float drift = t * .18;
+  if (tw < tf) {
+    vec3 hp = rd * tw; dist = tw;
+    float along = hp.z + drift, ry = (hp.y + .75) * 2.6, row = floor(ry), fy = fract(ry);
+    float bz = along * 7., bid = floor(bz), fz = fract(bz), hb = h21(vec2(bid, row + sign(hp.x) * 9.));
+    float bh = .58 + .3 * hb, book = step(.1, fy) * step(fy, bh);
+    vec3 bc = mix(mix(vec3(.32, .06, .05), vec3(.06, .16, .1), step(.5, h21(vec2(bid, row + 2.)))), vec3(.25, .17, .08), step(.75, hb));
+    bc *= .65 + .35 * h21(vec2(bid + 4., row));
+    bc += vec3(.6, .45, .15) * (exp(-pow((fy - bh * .3) * 70., 2.)) + exp(-pow((fy - bh * .8) * 70., 2.))) * step(.4, hb);
+    float edge = smoothstep(0., .1, fz) * smoothstep(1., .9, fz);
+    c = mix(vec3(.025, .012, .006), bc * edge, book);
+    c = mix(c, vec3(.16, .08, .035), step(fy, .1));
+    float lamp = .55 + .45 * cos(along * 1.1);
+    c *= (.5 + lamp) * 1.5 / (1. + dist * .3);
+  } else {
+    vec3 hp = rd * tf; dist = tf;
+    if (rd.y < 0.) { vec2 g = vec2(hp.x * 2.5, (hp.z + drift) * .7); float pl = h21(floor(g));
+      c = vec3(.1, .05, .022) * (.6 + .4 * pl) * smoothstep(0., .04, fract(g.x)) * 1.4 / (1. + dist * .3);
+      c += vec3(.5, .3, .1) * .06 * exp(-abs(hp.x) * 3.); }
+    else { c = vec3(.02, .01, .006) + vec3(1., .65, .3) * .12 * pow(.5 + .5 * cos((hp.z + drift) * 1.1), 12.) * exp(-abs(hp.x) * 4.) / (1. + dist * .3); }
+  }
+  c = mix(c, vec3(.3, .17, .07), 1. - exp(-dist * .07));
+  c += vec3(1., .62, .26) * .35 * exp(-length(p - vec2(0., .02)) * 7.);
+  for (int i = 0; i < 2; i++) { float fi = float(i);
+    vec2 g = (p + vec2(t * .01 * (fi + 1.), -t * .025 * (fi + 1.))) * (24. + fi * 18.), id = floor(g), f = fract(g) - .5; float h = h21(id + fi * 7.);
+    if (h < .12) { vec2 o = (vec2(h21(id + 1.3), h21(id + 2.7)) - .5) * .6; c += vec3(1., .75, .4) * exp(-dot(f - o, f - o) * 120.) * .5 * (.5 + .5 * sin(t * 2. + h * 50.)); } }
+  return c;
+}
+
+/* 4 制造：熔炉的热光从下往上漫，蜂巢装甲板，火星一路往上飞 */
+vec3 sFab(vec2 p, float t) {
+  vec3 c = mix(vec3(.012, .016, .02), vec3(.03, .035, .04), p.y * .5 + .5);
+  vec2 hp = p * 6.5, r = vec2(1., 1.732), a = mod(hp, r) - r * .5, b = mod(hp - r * .5, r) - r * .5, gv = dot(a, a) < dot(b, b) ? a : b;
+  vec2 ag = abs(gv); float hd = max(dot(ag, normalize(vec2(1., 1.732))), ag.x), e = .5 - hd;
+  float heat = exp(-(p.y + .55) * 2.3) * (.55 + .45 * fbm(p * 2.5 + vec2(0., -t * .25)));
+  vec2 cid = hp - gv; float plate = h21(floor(cid * 2. + .5));
+  c += vec3(.05, .06, .07) * plate * smoothstep(0., .05, e);
+  c += mix(vec3(.12, .16, .2) * .35, vec3(1., .38, .06) * 1.4, clamp(heat, 0., 1.)) * smoothstep(.035, .0, e);
+  c += vec3(1., .3, .04) * heat * .25 * smoothstep(0., .1, e) * step(.82, plate);
+  float pool = smoothstep(-.32, -.62, p.y + .06 * fbm(vec2(p.x * 3., t * .3)));
+  c = mix(c, vec3(1., .42, .08) * (1.1 + .5 * fbm(vec2(p.x * 6., t * .5))), pool);
+  c += vec3(1., .35, .05) * .25 * exp(-(p.y + .5) * 3.);
+  for (int i = 0; i < 3; i++) { float fi = float(i), sc = 1. + fi * .6;
+    vec2 g = p * 7. * sc; g.y -= t * (.5 + fi * .25); g.x += sin(g.y * .9 + fi * 2.) * .35;
+    vec2 id = floor(g), f = fract(g) - .5; float h = h21(id + fi * 13.);
+    if (h < .1) { vec2 o = (vec2(h21(id + 5.), h21(id + 8.)) - .5) * .6; vec2 d = (f - o) * vec2(1., .55);
+      float fl = .6 + .4 * sin(t * 9. + h * 80.);
+      c += mix(vec3(1., .4, .08), vec3(1., .85, .5), h * 10.) * (exp(-dot(d, d) * 700.) * 2. + exp(-dot(d, d) * 60.) * .15) * fl * smoothstep(.8, -.4, p.y) / sc; } }
+  return c;
+}
+
+/* 5 通讯：雪山上空的极光，山顶的信标一圈圈往外发信号 */
+float ridge(float x) { return -.3 + .16 * fbm(vec2(x * 1.8, 4.)) + .1 * exp(-pow((x - .48) * 5., 2.)); }
+vec3 sComms(vec2 p, float t) {
+  vec3 c = mix(vec3(.0, .015, .03), vec3(.0, .05, .07), smoothstep(.5, -.3, p.y)) + starfield(p, t) * .9;
+  for (int i = 0; i < 3; i++) { float fi = float(i);
+    float band = .08 + fi * .07 + .14 * fbm(vec2(p.x * 1.2 + t * .025 + fi * 3., fi));
+    float rays = .45 + .55 * fbm(vec2(p.x * 18. + fi * 5. + fbm(vec2(p.x * 2., t * .05)) * 4., t * .08));
+    float k = smoothstep(band - .015, band + .01, p.y) * exp(-(p.y - band) * (5. - fi)) * rays;
+    c += mix(vec3(.1, 1., .55), vec3(.55, .25, .9), smoothstep(0., .35, p.y - band)) * k * (.45 - fi * .1); }
+  float rg = ridge(p.x);
+  vec2 bc = vec2(.48, ridge(.48) + .012); float d = length(p - bc);
+  for (int k = 0; k < 4; k++) { float ph = fract(t * .12 + float(k) / 4.), r = ph * 1.3;
+    c += vec3(.3, .95, 1.) * exp(-pow((d - r) * 90., 2.)) * (1. - ph) * .7 * step(rg, p.y); }
+  if (p.y < rg) { float snow = smoothstep(.0, .05, p.y - rg + .09 + .04 * n2(p * 20.)) * (.5 + .5 * n2(p * vec2(30., 8.)));
+    c = vec3(.006, .012, .02) + vec3(.2, .45, .5) * snow * .25 + vec3(.1, .6, .4) * .05 * exp(-(rg - p.y) * 10.); }
+  c += vec3(.6, 1., 1.) * (.0006 / (d * d + .0003)) * (.6 + .4 * step(.5, fract(t * .8)));
+  return c;
+}
+
+/* 6 音频：合成器浪潮——条纹落日、霓虹网格地面、地平线上跟着节拍跳的频谱 */
+vec3 sAudio(vec2 p, float t) {
+  float y0 = -.06; vec3 c;
+  if (p.y > y0) {
+    c = mix(vec3(.6, .12, .35), vec3(.04, .0, .1), smoothstep(y0, .55, p.y)) + starfield(p, t) * smoothstep(.1, .4, p.y) * .7;
+    vec2 sc = vec2(0., .13); float sd = length(p - sc);
+    float stripe = step(.42, fract((p.y - sc.y) * 22. - t * .35)) + step(sc.y - .02, p.y);
+    c = mix(c, mix(vec3(1., .2, .55), vec3(1., .9, .35), smoothstep(-.12, .3, p.y - sc.y + .1)), smoothstep(.3, .295, sd) * clamp(stripe, 0., 1.));
+    c += vec3(1., .3, .6) * .25 * exp(-max(sd - .29, 0.) * 9.);
+    float bx = p.x * 26., id = floor(bx), fx = fract(bx);
+    float beat = pow(.5 + .5 * sin(t * 3.6 + id * .9) * sin(t * 2.1 + id * .37), 2.) * exp(-abs(p.x) * .8);
+    float hgt = .02 + .16 * beat + .03 * h21(vec2(id, floor(t * 6.)));
+    float bar = step(.18, fx) * step(fx, .82) * step(p.y, y0 + hgt);
+    c = mix(c, mix(vec3(.2, .95, 1.), vec3(1., .25, .85), (p.y - y0) / hgt) * 1.2, bar);
+    c += vec3(1., .3, .8) * .15 * exp(-(p.y - y0) * 25.);
+  } else {
+    float z = .3 / (y0 - p.y), x = p.x * z;
+    vec2 gg = vec2(x, z + t * 1.1), g = abs(fract(gg) - .5) / fwidth(gg);
+    float line = 1. - min(min(g.x, g.y), 1.);
+    c = vec3(.05, .0, .07) + vec3(1., .2, .85) * line * exp(-z * .12) * 1.2;
+    c += vec3(1., .5, .4) * .3 * exp(-abs(p.x) * 6.) * exp(-(y0 - p.y) * 8.);
+  }
+  return c;
+}
+
+/* 7 放映厅：夜里的露天影院，远处亮着的银幕、放映光束、天上的烟花、前排观众剪影 */
+vec3 sCinema(vec2 p, float t) {
+  vec3 c = mix(vec3(.01, .015, .05), vec3(.08, .05, .14), smoothstep(.5, -.15, p.y)) + starfield(p, t) * .8;
+  c += vec3(.5, .3, .25) * .12 * exp(-abs(p.y + .1) * 10.);
+  for (int k = 0; k < 3; k++) { float fk = float(k), ph = t / 3.4 + fk / 3., cyc = floor(ph), lt = fract(ph);
+    vec2 ctr = vec2((h21(vec2(cyc, fk)) - .5) * 1.5, .22 + .18 * h21(vec2(fk, cyc + 1.)));
+    vec3 col = .55 + .45 * cos(TAU * (h21(vec2(cyc, fk + 7.)) + vec3(0., .33, .67)));
+    float rr = .3 * (1. - pow(1. - lt, 3.)), fade = pow(1. - lt, 1.6);
+    if (length(p - ctr) < rr + .05) for (int i = 0; i < 30; i++) { float fi = float(i), an = fi / 30. * TAU + cyc;
+      vec2 pp = ctr + vec2(cos(an), sin(an)) * rr * (.75 + .35 * h21(vec2(fi, cyc))) - vec2(0., lt * lt * .1);
+      vec2 dd = p - pp; c += col * exp(-dot(dd, dd) * 25000.) * 1.6 * fade; }
+    c += col * .05 * fade * exp(-length(p - ctr) * 5.); }
+  float hz = -.12; vec2 sp = vec2(0., .04); vec2 sd = abs(p - sp) - vec2(.3, .13);
+  float onScreen = step(max(sd.x, sd.y), 0.);
+  vec3 film = .5 + .4 * cos(TAU * (vec3(.0, .1, .25) + fbm(p * 3. + t * .15) * .8 + t * .03));
+  if (p.y < hz) c = vec3(.01, .008, .02) + vec3(.4, .45, .6) * .06 * exp(-(hz - p.y) * 6.);
+  c += vec3(.75, .8, 1.) * .2 * exp(-max(max(sd.x, sd.y), 0.) * 14.);
+  c = mix(c, film * 1.15, onScreen);
+  c = mix(c, vec3(.03), step(max(sd.x, sd.y), .008) * (1. - onScreen));
+  vec2 bo = vec2(0., -.62), bd = p - bo; float ang = atan(bd.x, bd.y);
+  float beam = smoothstep(.36, .3, abs(ang)) * step(0., bd.y) * smoothstep(.75, .1, length(bd)) * (.6 + .4 * fbm(vec2(ang * 20., length(bd) * 4. - t * .3)));
+  c += vec3(.7, .8, 1.) * beam * .11 * (1. - onScreen);
+  float hx = p.x * 8., hf = fract(hx) - .5, hh = h21(vec2(floor(hx), 4.));
+  float hy = -.4 + .025 * hh, hd = length(vec2((hf + (hh - .5) * .15) / 8., (p.y - hy) * .92)) - .032;
+  float sh = p.y - (-.47 + .02 * hh + .03 * (1. - pow(2. * abs(hf), 3.)));
+  float body = min(hd, sh);
+  if (body < 0.) c = vec3(.006, .006, .012) + vec3(.45, .5, .8) * .35 * exp(body * 300.);
+  return c;
+}
+
+/* 8 系统：电路板上的脉冲沿着走线跑，中央是方舟反应堆 */
+vec3 sSystem(vec2 p, float t) {
+  vec3 c = vec3(.004, .014, .022);
+  vec2 g = p * 10., id = floor(g), f = fract(g) - .5; float h = h21(id);
+  float hor = step(.5, h), dl = hor > .5 ? abs(f.y) : abs(f.x), along = hor > .5 ? g.x : g.y;
+  float tr = smoothstep(.04, .02, dl) * step(.15, h21(id + 9.));
+  float pulse = pow(fract(along * .2 - t * .5 + h * 7.), 24.);
+  c += vec3(.05, .35, .45) * tr * .5 + vec3(.5, 1., 1.) * tr * pulse * 1.6;
+  float node = length(f); c += vec3(.3, .9, 1.) * smoothstep(.12, .09, node) * smoothstep(.05, .08, node) * step(.82, h21(id + 4.)) * .7;
+  vec2 f2 = abs(fract(p * 40.) - .5); c += vec3(.1, .4, .5) * .05 * smoothstep(.06, .0, min(f2.x, f2.y));
+  float r = length(p), an = atan(p.y, p.x);
+  c += vec3(.4, .95, 1.) * exp(-pow((r - .2) * 70., 2.)) * .9;
+  c += vec3(.4, .95, 1.) * step(.35, fract(an / TAU * 10. + t * .05)) * exp(-pow((r - .29) * 90., 2.)) * .8;
+  c += vec3(.4, .95, 1.) * step(.5, fract(an / TAU * 36. - t * .1)) * exp(-pow((r - .36) * 120., 2.)) * .5;
+  c += vec3(.5, .95, 1.) * .0025 / (r * r + .003) * (.85 + .15 * sin(t * 3.));
+  return c;
+}
+
+vec3 scene(int id, vec2 p, float t) {
+  if (id == 1) return sGlobe(p, t);
+  if (id == 2) return sHead(p, t);
+  if (id == 3) return sArchive(p, t);
+  if (id == 4) return sFab(p, t);
+  if (id == 5) return sComms(p, t);
+  if (id == 6) return sAudio(p, t);
+  if (id == 7) return sCinema(p, t);
+  if (id == 8) return sSystem(p, t);
+  return vec3(0.);
+}
+
+void main() {
+  vec2 fc = gl_FragCoord.xy, p = (fc - .5 * uRes) / uRes.y;
+  float t = uTime;
+  vec3 col = scene(uA, p, t);
+  if (uMix > 0.) {
+    // 溶解的前沿从悬停的模块往外推，边缘是噪声，像墨水在水里化开
+    float maxd = length(vec2(uRes.x / uRes.y, 1.)) * 1.1;
+    float front = uMix * (maxd + .35) - length(p - uOrigin) + (fbm(p * 3. + t * .05) - .5) * .5;
+    float m = smoothstep(0., .18, front);
+    if (m > 0.) col = mix(col, scene(uB, p, t), m);
+    col += vec3(.6, .9, 1.) * .06 * exp(-pow(front * 14. - .5, 2.)) * (1. - uMix) * float(uB + uA > 0);
+  }
+  // 模块身后：一块圆形的“窗”，透过鱼眼透镜看到这个场景最有代表性的那一块，从中心慢慢化开
+  float pd = length(fc - uPortal.xy) / uPortal.z;
+  if (uReveal > 0. && pd < 1.) {
+    vec2 rel = (fc - uPortal.xy) / uPortal.z;
+    vec3 inner = scene(uP, uFocus + rel * .36 * (.75 + .3 * pd * pd), t);
+    float dis = smoothstep(0., .2, uReveal * 1.25 - pd * .55 - n2(rel * 4. + 3.) * .5);
+    inner *= 1. - .5 * pd * pd;
+    col = mix(col, inner, dis * smoothstep(1., .9, pd));
+  }
+  col = (1. - exp(-col * 1.15)) * uAmt;   // 压暗，让全息模型仍然是主角
+  gl_FragColor = vec4(vec3(.008, .024, .047) + col, 1.);
+}
+</script>
 <script>
 (() => {
   'use strict';
@@ -224,30 +478,29 @@ body.scene-playing #panel:not(:hover):not(:focus-within) { opacity: .2; }   /* �
   /* ================= 渲染器、场景、后期 ================= */
   let renderer;
   try { renderer = new T.WebGLRenderer({ canvas: $('#gl'), antialias: true, powerPreference: 'high-performance' }); } catch (e) { bootFail('这台设备的浏览器不支持 WebGL'); return; }
-  const PR = Math.min(devicePixelRatio || 1, 1.75);
+  const PR = Math.min(devicePixelRatio || 1, 2);
   renderer.setPixelRatio(PR); renderer.setSize(innerWidth, innerHeight);
   renderer.setClearColor(0x02060c);
   const scene = new T.Scene(); scene.fog = new T.FogExp2(0x02060c, .05);
   const camera = new T.PerspectiveCamera(44, innerWidth / innerHeight, .05, 120);
   const HOME = { pos: new T.Vector3(0, 1.85, 7.3), tgt: new T.Vector3(0, 1.76, 0) };
   const portrait = () => innerWidth / innerHeight < 1;
-  const setFov = () => { const a = innerWidth / innerHeight; camera.fov = portrait() ? 70 : Math.max(44, 2 * Math.atan(5.6 / (8.1 * a)) * 180 / Math.PI); camera.aspect = a; camera.updateProjectionMatrix(); };
+  const setFov = () => { const a = innerWidth / innerHeight; camera.fov = portrait() ? 70 : Math.max(48, 2 * Math.atan(6.6 / (8.1 * a)) * 180 / Math.PI); camera.aspect = a; camera.updateProjectionMatrix(); };
   setFov();
 
-  const composer = new T.EffectComposer(renderer); composer.setPixelRatio(PR); composer.setSize(innerWidth, innerHeight);
+  const composer = new T.EffectComposer(renderer, new T.WebGLRenderTarget(innerWidth * PR, innerHeight * PR, { type: T.HalfFloatType, samples: renderer.capabilities.isWebGL2 ? 4 : 0 }));   // 多重采样：全息线条边缘不再有锯齿 composer.setPixelRatio(PR); composer.setSize(innerWidth, innerHeight);
   let reflectNow = false; const flagPass = new T.Pass(); flagPass.needsSwap = false; flagPass.render = () => { reflectNow = true; };
   composer.addPass(flagPass); composer.addPass(new T.RenderPass(scene, camera));
   const bloom = new T.UnrealBloomPass(new T.Vector2(innerWidth, innerHeight), 1.15, .62, .12); composer.addPass(bloom);
   const finish = new T.ShaderPass({
-    uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uDim: { value: 1 }, uAb: { value: .0016 } },
+    uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uDim: { value: 1 }, uAb: { value: .0007 } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
     fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime, uDim, uAb; varying vec2 vUv;
       float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
       void main(){ vec2 d = vUv - .5; float r = length(d);
         vec3 c = vec3(texture2D(tDiffuse, vUv + d*uAb*r*4.).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv - d*uAb*r*4.).b);
         c *= smoothstep(1.05, .32, r) * uDim;
-        c += (h(vUv*1000. + fract(uTime)*77.) - .5) * .045;
-        c *= .97 + .03 * sin(uTime * 60.);
+        c += (h(vUv*1000. + fract(uTime)*77.) - .5) * .012;
         gl_FragColor = vec4(c, 1.); }`
   });
   composer.addPass(finish);
@@ -307,6 +560,18 @@ body.scene-playing #panel:not(:hover):not(:focus-within) { opacity: .2; }   /* �
   const dust = (() => { const n = 500, p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { p[i * 3] = rand(-6, 6); p[i * 3 + 1] = rand(0, 5); p[i * 3 + 2] = rand(-4, 4); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); const pts = new T.Points(g, pointM(.025, .35)); scene.add(pts); return pts; })();
 
+  /* ================= 背景场景：悬停模块时，整个背景慢慢化成它那一类的场景 ================= */
+  const BG = { 
+    sc: { globe: 1, head: 2, archive: 3, fab: 4, comms: 5, audio: 6, cinema: 7, system: 8 },
+    focus: { globe: [.05, -.22], head: [0, .05], archive: [0, 0], fab: [0, -.3], comms: [.4, -.08], audio: [0, .02], cinema: [0, .02], system: [0, 0] },
+    from: 0, to: 0, mix: 0, reveal: 0, amt: 0, pend: null, pendT: 0, m: null, lastM: null,
+    U: { uRes: { value: new T.Vector2() }, uTime: { value: 0 }, uMix: { value: 0 }, uReveal: { value: 0 }, uAmt: { value: .6 }, uA: { value: 0 }, uB: { value: 0 }, uP: { value: 0 },
+      uOrigin: { value: new T.Vector2() }, uFocus: { value: new T.Vector2() }, uPortal: { value: new T.Vector3(-999, -999, 1) } } };
+  const bgQuad = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ uniforms: BG.U, depthTest: false, depthWrite: false,
+    vertexShader: 'void main(){ gl_Position = vec4(position.xy, 1., 1.); }', fragmentShader: $('#fs').textContent }));
+  bgQuad.frustumCulled = false; bgQuad.renderOrder = -1000; scene.add(bgQuad);
+  { const orig = mirror.onBeforeRender; mirror.onBeforeRender = function (...a) { bgQuad.visible = false; orig.apply(this, a); bgQuad.visible = true; }; }   // 地面倒影里不画背景场景
+
   /* ================= 投影台 + 光柱 ================= */
   const table = new T.Group(); scene.add(table);
   { const metal = new T.MeshStandardMaterial({ color: 0x0c1622, metalness: .85, roughness: .32 });
@@ -349,13 +614,13 @@ body.scene-playing #panel:not(:hover):not(:focus-within) { opacity: .2; }   /* �
   // 布局：左右两列大模块（上：地球 / 头像，下：档案 / 制造），顶部两个小模块（通讯 / 音频），系统是投影台正面的能量核心
   const MODS = [
     { id: 'core',    cn: '对话', en: 'CORE · DIALOGUE', pos: [0, CORE_Y, 0], r: .62 },
-    { id: 'globe',   cn: '环境', en: 'ENVIRONMENT',     pos: [-3.75, 3.15, -.8], r: .9 },
-    { id: 'head',    cn: '形象', en: 'STYLING · HAIR',  pos: [3.75, 3.15, -.8], r: .9 },
-    { id: 'archive', cn: '档案', en: 'ARCHIVE',         pos: [-3.75, 1.0, -.3], r: .82, stand: true, scale: 1.15 },
-    { id: 'fab',     cn: '制造', en: 'FABRICATION',     pos: [3.75, 1.0, -.3], r: .82, stand: true },
-    { id: 'comms',   cn: '通讯', en: 'COMMS',           pos: [-1.75, 3.95, -1.8], r: .72, scale: 1.25 },
-    { id: 'audio',   cn: '音频', en: 'AUDIO',           pos: [1.75, 3.95, -1.8], r: .72, scale: 1.25 },
-    { id: 'cinema',  cn: '放映厅', en: 'CINEMA',        pos: [0, 3.75, -3.6], r: .7, scale: 1.5, noTag: true },   // 正上方是时钟，不挂标签；悬停时锁定框和字幕会说明
+    { id: 'globe',   cn: '环境', en: 'ENVIRONMENT',     pos: [-4.4, 2.95, -1.2], r: .9 },
+    { id: 'head',    cn: '形象', en: 'STYLING · HAIR',  pos: [4.4, 2.95, -1.2], r: .9 },
+    { id: 'archive', cn: '档案', en: 'ARCHIVE',         pos: [-3.9, .9, 1.3], r: .82, stand: true, scale: 1.15 },
+    { id: 'fab',     cn: '制造', en: 'FABRICATION',     pos: [3.9, .9, 1.3], r: .82, stand: true },
+    { id: 'comms',   cn: '通讯', en: 'COMMS',           pos: [-2.45, 4.35, -2.2], r: .72, scale: 1.25 },
+    { id: 'audio',   cn: '音频', en: 'AUDIO',           pos: [2.45, 4.35, -2.2], r: .72, scale: 1.25 },
+    { id: 'cinema',  cn: '放映厅', en: 'CINEMA',        pos: [0, 4.05, -4.2], r: .7, scale: 1.5, noTag: true },   // 正上方是时钟，不挂标签；悬停时锁定框和字幕会说明
     { id: 'system',  cn: '系统', en: 'SYSTEM · POWER',  pos: [0, .46, 1.1], r: .4, fixed: true, noTag: true }
   ];
   const M = {}; MODS.forEach(m => { m.home = new T.Vector3(...m.pos); m.deploy = 0; m.vis = 0; m.mats = []; m.hover = 0; M[m.id] = m; });
@@ -728,7 +993,10 @@ body.scene-playing #panel:not(:hover):not(:focus-within) { opacity: .2; }   /* �
     ret.style.opacity = S.presence === 'away' || !P.has || P.touch ? 0 : '';
     let best = null; if (!S.focus && !P.overUI && P.has && S.booted) MODS.forEach(m => { if (m.vis < .5) return; const c = screenCircle(m); m.sc = c; const d = Math.hypot(P.sx - c.x, P.sy - c.y); if (d < c.r * 1.05 && (!best || d < best.d)) best = { m, d, c }; });
     const id = best ? best.m.id : null;
-    if (id !== (hovered && hovered.id)) { hovered = best ? best.m : null; if (hovered) { SFX.hover(); say(DESC[hovered.id]); log(`TARGET · ${hovered.en}`); } }
+    if (id !== (hovered && hovered.id)) { hovered = best ? best.m : null; if (hovered) { SFX.hover(); say(DESC[hovered.id]); log(`TARGET · ${hovered.en}`); }
+      const sc = hovered ? BG.sc[hovered.id] || 0 : 0; BG.pend = sc; BG.pendT = hovered ? .2 : .6;
+      if (sc) { BG.m = hovered; BG.reveal = 0; BG.U.uP.value = sc; BG.U.uFocus.value.fromArray(BG.focus[hovered.id]); } else BG.m = null; }
+    if (BG.m && best) { const k = BG.U.uRes.value.y / innerHeight; BG.U.uPortal.value.set(best.c.x * k, (innerHeight - best.c.y) * k, best.c.r * 1.25 * k); }
     MODS.forEach(m => { m.hover = ease(m.hover, m === hovered ? 1 : 0, 10, dt); m.tag.classList.toggle('hot', m === hovered); });
     if (hovered) { const c = best.c, s = c.r * 1.15; lockBox.x = ease(lockBox.x, c.x - s, 18, dt); lockBox.y = ease(lockBox.y, c.y - s, 18, dt); lockBox.w = ease(lockBox.w, s * 2, 18, dt); lockBox.h = ease(lockBox.h, s * 2, 18, dt); }
     else { lockBox.x = ease(lockBox.x, rx - 26, 18, dt); lockBox.y = ease(lockBox.y, ry - 26, 18, dt); lockBox.w = ease(lockBox.w, 52, 18, dt); lockBox.h = ease(lockBox.h, 52, 18, dt); }
@@ -847,6 +1115,21 @@ body.scene-playing #panel:not(:hover):not(:focus-within) { opacity: .2; }   /* �
       $('#oTime').onchange = e => { S.autoTime = e.target.checked; if (S.autoTime) setTheme(hourIsNight()); };
       $('#oAfter').onchange = e => { S.awayAfter = +e.target.value; };
     }
+  }
+
+  const smooth = x => x * x * (3 - 2 * x), MORPH = reduce ? .3 : 2.6, REVEAL = reduce ? .2 : 1.8;
+  function updateBg(dt, t) {
+    if (BG.pend !== null && (BG.pendT -= dt) <= 0) { const sc = BG.pend; BG.pend = null;
+      if (!(BG.mix > 0 && sc === BG.to) && !(BG.mix === 0 && sc === BG.from)) {
+        if (BG.mix > .5) BG.from = BG.to;   // 变到一半又换目标：从当前占多数的那个场景接着变
+        BG.to = sc; BG.mix = sc === BG.from ? 0 : 1e-4;
+        if (BG.m) BG.lastM = BG.m;
+        const o = BG.lastM && BG.lastM.sc; if (o) BG.U.uOrigin.value.set((o.x - innerWidth / 2) / innerHeight, (innerHeight / 2 - o.y) / innerHeight); } }
+    if (BG.mix > 0) { BG.mix = Math.min(1, BG.mix + dt / MORPH); if (BG.mix >= 1) { BG.from = BG.to; BG.mix = 0; } }
+    BG.reveal = clamp(BG.reveal + (BG.m && !S.focus ? dt / REVEAL : -dt / .6), 0, 1);
+    const U = BG.U; renderer.getDrawingBufferSize(U.uRes.value); U.uTime.value = t % 3600; U.uA.value = BG.from; U.uB.value = BG.to; U.uMix.value = smooth(BG.mix); U.uReveal.value = smooth(BG.reveal);
+    U.uAmt.value = S.presence === 'away' ? .2 : .46;
+    bloom.threshold = .12 + .2 * Math.max(BG.from || BG.to ? 1 : 0, BG.reveal);   // 背景场景本身不该泛光
   }
 
   /* ================= 每帧更新 ================= */
@@ -978,13 +1261,13 @@ body.scene-playing #panel:not(:hover):not(:focus-within) { opacity: .2; }   /* �
   function loop(now) {
     if (S.scene) { requestAnimationFrame(loop); return; }   // 在场景里时不画工作台
     const raw = Math.max(0, (now - last) / 1000), dt = Math.min(.05, raw); last = now; S.t += dt; const t = now / 1000;
-    updateBoot(Math.min(.25, raw)); updatePresence(dt); updateCamera(now, dt); updateWorld(dt, t); updateReticle(dt); updateTags(dt); updateSub(dt); updateTel(dt); updateChrome(); updateSound();
+    updateBoot(Math.min(.25, raw)); updatePresence(dt); updateCamera(now, dt); updateWorld(dt, t); updateReticle(dt); updateBg(dt, t); updateTags(dt); updateSub(dt); updateTel(dt); updateChrome(); updateSound();
     if (S.focus === 'system' && Math.random() < dt * 2) { const a = $('#sCpu'), b = $('#sMem'); if (a) a.textContent = sys.stats.cpu + '%'; if (b) b.textContent = sys.stats.mem + '%'; }
     composer.render(dt);
     requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
-  window.__jarvis = { S, M, SND, openMod, setTheme };
+  window.__jarvis = { S, M, SND, openMod, setTheme }; window.__bg = BG;
 })();
 </script>
 </body>
