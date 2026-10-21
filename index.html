@@ -6,7 +6,7 @@
 <title>AI JARVIS</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600&family=Share+Tech+Mono&family=Noto+Sans+SC:wght@300;400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600&family=JetBrains+Mono:wght@400&family=Noto+Sans+SC:wght@300;400;500&display=swap">
 <style>
 /* 布局：全屏实时 3D 全息工作台。中央是 AI 核心，八个功能以全息投影悬浮在四周；界面文字是贴着画面的 HUD 层 */
 :root {
@@ -17,9 +17,13 @@
   --ink: #D8F6FF;
   --bg: #02060C;
   --glass: rgba(6, 20, 32, .72);
-  --font-hud: "Rajdhani", "Noto Sans SC", sans-serif;
-  --font-mono: "Share Tech Mono", ui-monospace, monospace;
-  --font-cn: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-hud: "Inter", -apple-system, "SF Pro Display", "Noto Sans SC", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-cn: "Inter", -apple-system, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  /* 玻璃：半透明 + 背景模糊 + 一根细的高光描边，不再用发光文字 */
+  --glass-bg: rgba(18, 22, 30, .38);
+  --glass-hi: rgba(255, 255, 255, .14);
+  --glass-blur: blur(22px) saturate(1.5);
   color-scheme: dark;
 }
 body.amber { --holo: #FFB45C; --holo-dim: rgba(255, 180, 92, .55); --holo-faint: rgba(255, 180, 92, .16); --ink: #FFF0DC; }
@@ -30,78 +34,74 @@ body { margin: 0; overflow: hidden; background: var(--bg); color: var(--ink); fo
 body.away #hud .fadeable { opacity: .35; }
 .mono { font-family: var(--font-mono); }
 
-/* 准星：你的鼠标 */
-#reticle { position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 8; pointer-events: none; color: var(--holo); }
+/* 准星：你的鼠标。一个细环加一个点，悬停到模块上时细环放大 */
+#reticle { position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 8; pointer-events: none; color: #fff; }
 #reticle svg { position: absolute; left: -40px; top: -40px; width: 80px; height: 80px; overflow: visible; }
-#reticle .spin { transform-origin: 40px 40px; animation: rspin 6s linear infinite; }
-#reticle .spin2 { transform-origin: 40px 40px; animation: rspin 9s linear infinite reverse; }
-@keyframes rspin { to { transform: rotate(360deg); } }
-#reticle.ui { opacity: .25; }
-#lock { position: fixed; left: 0; top: 0; z-index: 7; pointer-events: none; opacity: 0; transition: opacity .25s; }
+#reticle .ring { transform-origin: 40px 40px; transition: transform .45s cubic-bezier(.2,.8,.2,1), opacity .3s; }
+#reticle.ui { opacity: .35; }
+#reticle.hot .ring { transform: scale(1.7); opacity: .9; }
+#lock { position: fixed; left: 0; top: 0; z-index: 7; pointer-events: none; opacity: 0; transition: opacity .5s; }
 #lock.on { opacity: 1; }
-#lock i { position: absolute; width: 18px; height: 18px; border: 2px solid var(--holo); filter: drop-shadow(0 0 6px var(--holo)); }
-#lock i:nth-child(1) { left: 0; top: 0; border-right: 0; border-bottom: 0; }
-#lock i:nth-child(2) { right: 0; top: 0; border-left: 0; border-bottom: 0; }
-#lock i:nth-child(3) { left: 0; bottom: 0; border-right: 0; border-top: 0; }
-#lock i:nth-child(4) { right: 0; bottom: 0; border-left: 0; border-top: 0; }
-#lock b { position: absolute; left: 0; bottom: -22px; font: 500 12px var(--font-mono); letter-spacing: .14em; color: var(--holo); white-space: nowrap; text-shadow: 0 0 8px var(--holo); }
-
-/* 模块标签 */
-.tag { position: absolute; left: 0; top: 0; transform: translate(-50%, -100%); text-align: center; white-space: nowrap; transition: opacity .8s; }
-.tag .cn { font: 500 17px var(--font-cn); letter-spacing: .3em; color: var(--ink); text-shadow: 0 0 10px var(--holo); }
-.tag .en { font: 600 11px var(--font-hud); letter-spacing: .32em; color: var(--holo); opacity: .85; margin-top: 2px; }
-.tag .stat { font: 12px var(--font-mono); color: var(--holo-dim); margin-top: 4px; letter-spacing: .06em; opacity: 0; transition: opacity .3s; }
-.tag.hot .stat, .tag.lit .stat { opacity: 1; }
+#lock::before { content: ""; position: absolute; inset: -6%; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .28);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .04), 0 0 40px -6px var(--holo-faint), inset 0 0 40px -10px var(--holo-faint); }
+#lock i, #lock b { display: none; }
+/* 模块标签：一枚玻璃胶囊，中文名 + 小号英文；悬停时亮起，下面再展开状态 */
+.tag { position: absolute; left: 0; top: 0; transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center; gap: 6px; white-space: nowrap; transition: opacity .8s; }
+.tag .cap { display: flex; align-items: baseline; gap: 10px; padding: 7px 16px 7px 14px; border-radius: 999px; background: var(--glass-bg); border: 1px solid var(--glass-hi);
+  backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); box-shadow: 0 8px 30px -12px rgba(0, 0, 0, .6); transition: background .4s, border-color .4s, transform .4s cubic-bezier(.2,.8,.2,1); }
+.tag .cap::before { content: ""; align-self: center; width: 5px; height: 5px; border-radius: 50%; background: var(--holo); box-shadow: 0 0 8px var(--holo); opacity: .8; }
+.tag .cn { font: 500 14px var(--font-cn); letter-spacing: .12em; color: rgba(255, 255, 255, .92); }
+.tag .en { font: 500 9.5px var(--font-hud); letter-spacing: .2em; text-transform: uppercase; color: rgba(255, 255, 255, .45); }
+.tag .stat { font: 400 11px var(--font-hud); color: rgba(255, 255, 255, .6); letter-spacing: .04em; font-variant-numeric: tabular-nums; opacity: 0; transform: translateY(-4px); transition: opacity .4s, transform .4s; }
+.tag.hot .stat, .tag.lit .stat { opacity: 1; transform: none; }
+.tag.hot .cap { background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .32); transform: scale(1.04); }
 .tag.hot .cn { color: #fff; }
 body.focused .tag { opacity: 0 !important; }
-body.focused #tl, body.focused #telL, body.focused #telR { opacity: 0 !important; }
-#tl, .telemetry { transition: opacity .6s; }
-@media (max-aspect-ratio: 17/10) { #telL { display: none; } #telR { opacity: .28; } }
-@media (max-width: 1300px) { #tl .greet, #telR { display: none; } }
-
+body.focused #tl { opacity: 0 !important; }
+#tl { transition: opacity .6s; }
+.telemetry { display: none; }   /* 滚动的十六进制数据流太“老科幻”，去掉 */
+@media (max-width: 1300px) { #tl .greet { display: none; } }
 /* 角落信息 */
-.corner { position: absolute; font-family: var(--font-hud); color: var(--holo); text-shadow: 0 0 10px var(--holo-faint); }
-#tl { left: 50%; transform: translateX(-50%); top: calc(18px + env(safe-area-inset-top, 0px)); text-align: center; }
-#tl .time { font: 500 54px/1 var(--font-hud); letter-spacing: .04em; color: var(--ink); text-shadow: 0 0 18px var(--holo); font-variant-numeric: tabular-nums; }
-#tl .date { font: 500 14px var(--font-hud); letter-spacing: .3em; margin-top: 6px; }
-#tl .greet { font: 300 14px var(--font-cn); letter-spacing: .2em; color: var(--ink); opacity: .8; margin-top: 10px; }
+.corner { position: absolute; font-family: var(--font-hud); color: var(--ink); }
+#tl { left: 50%; transform: translateX(-50%); top: calc(22px + env(safe-area-inset-top, 0px)); text-align: center; }
+#tl .time { font: 200 58px/1 var(--font-hud); letter-spacing: -.01em; color: #fff; font-variant-numeric: tabular-nums; }
+#tl .date { font: 400 11px var(--font-hud); letter-spacing: .28em; margin-top: 10px; color: rgba(255, 255, 255, .55); }
+#tl .greet { font: 300 13px var(--font-cn); letter-spacing: .1em; color: rgba(255, 255, 255, .7); margin-top: 10px; }
 #tr { right: 28px; top: calc(24px + env(safe-area-inset-top, 0px)); text-align: right; pointer-events: auto; transition: opacity .6s; }
-#tr .row { display: flex; gap: 8px; justify-content: flex-end; }
-.hbtn { appearance: none; background: rgba(6, 22, 34, .55); border: 1px solid var(--holo-dim); color: var(--ink); font: 500 13px var(--font-cn); letter-spacing: .12em; padding: 7px 14px; cursor: pointer; clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); transition: background .3s, color .3s; }
-.hbtn:hover { background: var(--holo-faint); }
-.hbtn[aria-pressed="true"] { background: var(--holo); color: #021018; }
-.hbtn:focus-visible { outline: 2px solid var(--holo); outline-offset: 3px; }
-#presence { font: 12px var(--font-mono); letter-spacing: .14em; margin-top: 10px; color: var(--holo-dim); }
-#presence b { color: var(--holo); font-weight: 400; }
-.telemetry { position: absolute; font: 11px/1.55 var(--font-mono); color: var(--holo); opacity: .38; white-space: pre; letter-spacing: .06em; }
-#telL { left: 28px; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
-#telR { right: 28px; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); text-align: right; }
-#subtitle { position: absolute; left: 50%; bottom: calc(46px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); text-align: center; min-width: 200px; max-width: min(760px, calc(100vw - 48px)); }
-#subtitle .who { font: 600 11px var(--font-hud); letter-spacing: .4em; color: var(--holo); opacity: .8; }
-#subtitle .line { font: 300 19px/1.6 var(--font-cn); letter-spacing: .12em; color: var(--ink); text-shadow: 0 0 14px var(--holo); min-height: 30px; }
-#subtitle .line::after { content: "▍"; color: var(--holo); animation: blink 1s steps(2) infinite; margin-left: 2px; }
+#tr .row { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--glass-bg); border: 1px solid var(--glass-hi); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); }
+.hbtn { appearance: none; background: transparent; border: 0; border-radius: 999px; color: rgba(255, 255, 255, .7); font: 500 12.5px var(--font-cn); letter-spacing: .08em; padding: 7px 16px; cursor: pointer; transition: background .3s, color .3s; }
+.hbtn:hover { color: #fff; background: rgba(255, 255, 255, .08); }
+.hbtn[aria-pressed="true"] { background: rgba(255, 255, 255, .9); color: #0b0e14; }
+.hbtn:focus-visible { outline: 2px solid var(--holo); outline-offset: 2px; }
+#presence { display: flex; align-items: center; justify-content: flex-end; gap: 8px; font: 400 11px var(--font-hud); letter-spacing: .14em; margin-top: 12px; color: rgba(255, 255, 255, .45); }
+#presence::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #5BFFB0; box-shadow: 0 0 8px #5BFFB0; }
+body.away #presence::before { background: #888; box-shadow: none; }
+#presence b { color: rgba(255, 255, 255, .8); font-weight: 400; }
+.telemetry { position: absolute; }
+#subtitle { position: absolute; left: 50%; bottom: calc(40px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); text-align: center; min-width: 200px; max-width: min(760px, calc(100vw - 48px)); }
+#subtitle .who { display: inline-block; font: 500 9.5px var(--font-hud); letter-spacing: .3em; color: rgba(255, 255, 255, .5); margin-bottom: 8px; }
+#subtitle .line { font: 300 18px/1.6 var(--font-cn); letter-spacing: .06em; color: rgba(255, 255, 255, .92); text-shadow: 0 1px 12px rgba(0, 0, 0, .5); min-height: 30px; }
 @keyframes blink { 50% { opacity: 0; } }
 .autohid { opacity: 0 !important; pointer-events: none !important; }
 
 /* 开机画面 */
 #boot { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: var(--bg); transition: opacity 1.4s ease; pointer-events: none; }
 #boot.gone { opacity: 0; }
-#boot .t { font: 600 13px var(--font-hud); letter-spacing: .6em; color: var(--holo); text-align: center; }
+#boot .t { font: 300 13px var(--font-hud); letter-spacing: .5em; color: var(--holo); text-align: center; }
 #boot .bar { width: 240px; height: 2px; background: var(--holo-faint); margin: 16px auto 0; overflow: hidden; }
 #boot .bar i { display: block; height: 100%; width: 0; background: var(--holo); box-shadow: 0 0 12px var(--holo); transition: width .4s; }
 #boot small { display: block; margin-top: 14px; font: 12px var(--font-mono); color: var(--holo-dim); letter-spacing: .1em; }
 
 /* 侧边全息面板 */
 #panel { position: fixed; z-index: 9; top: 50%; right: 40px; width: min(420px, calc(100vw - 32px)); max-height: calc(100% - 140px); overflow: auto; transform: translate(30px, -50%); opacity: 0; pointer-events: none;
-  transition: opacity .5s ease, transform .7s cubic-bezier(.2,.8,.2,1); padding: 28px 26px 24px; background: linear-gradient(180deg, rgba(8, 30, 46, .82), rgba(4, 14, 24, .86));
-  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid var(--holo-dim);
-  clip-path: polygon(18px 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%, 0 18px);
-  box-shadow: inset 0 0 40px rgba(91, 231, 255, .08); color: var(--ink); cursor: default; }
-body.amber #panel { background: linear-gradient(180deg, rgba(40, 24, 8, .82), rgba(20, 12, 4, .86)); box-shadow: inset 0 0 40px rgba(255, 180, 92, .08); }
+  transition: opacity .5s ease, transform .7s cubic-bezier(.2,.8,.2,1); padding: 28px 26px 24px; background: rgba(14, 18, 26, .62);
+  backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); border: 1px solid var(--glass-hi); border-radius: 24px;
+  box-shadow: 0 30px 80px -30px rgba(0, 0, 0, .7); color: var(--ink); cursor: default; }
+
 body.focused #panel { opacity: 1; transform: translate(0, -50%); pointer-events: auto; transition-delay: .45s, .45s; }
 #panel.left { right: auto; left: 40px; }
 #panel .code { font: 12px var(--font-mono); letter-spacing: .2em; color: var(--holo); }
-#panel h2 { margin: 6px 0 0; font: 500 26px/1.3 var(--font-cn); letter-spacing: .2em; text-shadow: 0 0 14px var(--holo); }
+#panel h2 { margin: 6px 0 0; font: 500 26px/1.3 var(--font-cn); letter-spacing: .08em; }
 #panel .lead { margin: 10px 0 18px; font-size: 14px; line-height: 1.75; color: rgba(216, 246, 255, .75); }
 body.amber #panel .lead { color: rgba(255, 240, 220, .75); }
 #panel .rule { height: 1px; background: linear-gradient(90deg, var(--holo), transparent); margin: 14px 0; opacity: .6; }
@@ -109,14 +109,14 @@ body.amber #panel .lead { color: rgba(255, 240, 220, .75); }
 .close:focus-visible { outline: 2px solid var(--holo); }
 .step { font: 12px var(--font-mono); letter-spacing: .2em; color: var(--holo-dim); margin: 18px 0 8px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.chip { appearance: none; cursor: pointer; border: 1px solid var(--holo-dim); background: transparent; color: var(--ink); padding: 7px 14px; font: 14px var(--font-cn); letter-spacing: .08em; transition: background .25s, color .25s; }
+.chip { appearance: none; cursor: pointer; border-radius: 999px; border: 1px solid var(--glass-hi); background: transparent; color: var(--ink); padding: 7px 14px; font: 14px var(--font-cn); letter-spacing: .08em; transition: background .25s, color .25s; }
 .chip:hover { background: var(--holo-faint); }
 .chip[aria-pressed="true"] { background: var(--holo); color: #021018; border-color: var(--holo); }
 .swatches { display: flex; gap: 10px; }
-.swatch { width: 28px; height: 28px; cursor: pointer; border: 1px solid var(--holo-dim); clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px); }
+.swatch { width: 28px; height: 28px; border-radius: 50%; cursor: pointer; border: 1px solid var(--holo-dim); }
 .swatch[aria-pressed="true"] { outline: 2px solid var(--holo); outline-offset: 2px; }
-.btn { appearance: none; cursor: pointer; border: 0; padding: 11px 20px; font: 500 15px var(--font-cn); letter-spacing: .16em; color: #021018; background: var(--holo); box-shadow: 0 0 18px var(--holo-faint);
-  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); }
+.btn { appearance: none; cursor: pointer; border: 0; border-radius: 999px; padding: 11px 22px; font: 500 15px var(--font-cn); letter-spacing: .16em; color: #021018; background: var(--holo); box-shadow: 0 0 18px var(--holo-faint);
+  }
 .btn.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--holo-dim); }
 .chip:focus-visible, .btn:focus-visible, .swatch:focus-visible { outline: 2px solid var(--holo); outline-offset: 3px; }
 .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 18px; }
@@ -150,7 +150,7 @@ body.amber .msg.me { background: rgba(255, 180, 92, .14); } body.amber .msg.ai {
 .upload input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .upload:focus-within { outline: 2px solid var(--holo); outline-offset: 2px; }
 #photoPrev { display: none; width: 100%; max-height: 160px; object-fit: cover; margin-top: 10px; filter: saturate(.6) contrast(1.1); border: 1px solid var(--holo-dim); }
-#toast { position: fixed; z-index: 12; left: 50%; top: calc(26px + env(safe-area-inset-top, 0px)); transform: translate(-50%, -10px); opacity: 0; transition: opacity .4s, transform .4s; pointer-events: none;
+#toast { border-radius: 999px; backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); position: fixed; z-index: 12; left: 50%; top: calc(26px + env(safe-area-inset-top, 0px)); transform: translate(-50%, -10px); opacity: 0; transition: opacity .4s, transform .4s; pointer-events: none;
   font: 13px var(--font-mono); letter-spacing: .12em; color: var(--ink); background: rgba(6, 22, 34, .75); border: 1px solid var(--holo-dim); padding: 8px 16px; max-width: calc(100vw - 32px); }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
 @media (max-width: 760px) {
@@ -178,7 +178,7 @@ body.scene-playing #panel:not(:hover):not(:focus-within) { opacity: .2; }   /* �
   <div id="tl" class="corner fadeable"><div class="time" id="clock">--:--</div><div class="date" id="date"></div><div class="greet" id="greet"></div></div>
   <div id="tr" class="corner">
     <div class="row"><button class="hbtn" id="btnMusic" aria-pressed="false">音频</button><button class="hbtn" id="btnTheme" aria-pressed="false">日间</button></div>
-    <div id="presence">STATUS · <b id="presTxt">ONLINE</b></div>
+    <div id="presence"><b id="presTxt">在线</b></div>
   </div>
   <div id="telL" class="telemetry fadeable"></div>
   <div id="telR" class="telemetry fadeable"></div>
@@ -186,10 +186,8 @@ body.scene-playing #panel:not(:hover):not(:focus-within) { opacity: .2; }   /* �
 </div>
 <div id="lock"><i></i><i></i><i></i><i></i><b id="lockTxt"></b></div>
 <div id="reticle"><svg viewBox="0 0 80 80" fill="none">
-  <g class="spin" stroke="currentColor" stroke-width="1.6" opacity=".9"><path d="M40 6 A34 34 0 0 1 70 24"/><path d="M74 40 A34 34 0 0 1 56 70"/><path d="M40 74 A34 34 0 0 1 10 56"/><path d="M6 40 A34 34 0 0 1 24 10"/></g>
-  <g class="spin2" stroke="currentColor" stroke-width="1" opacity=".55"><circle cx="40" cy="40" r="24" stroke-dasharray="3 5"/></g>
-  <g stroke="currentColor" stroke-width="1.4"><line x1="40" y1="28" x2="40" y2="34"/><line x1="40" y1="46" x2="40" y2="52"/><line x1="28" y1="40" x2="34" y2="40"/><line x1="46" y1="40" x2="52" y2="40"/></g>
-  <circle cx="40" cy="40" r="2.2" fill="currentColor"/>
+  <circle class="ring" cx="40" cy="40" r="13" stroke="currentColor" stroke-width="1" opacity=".55"/>
+  <circle cx="40" cy="40" r="2.4" fill="currentColor"/>
 </svg></div>
 <aside id="panel" aria-live="polite" aria-hidden="true"><button class="close" id="btnClose">返回 · ESC</button><div id="panelBody"></div></aside>
 <div id="toast" role="status"></div>
@@ -916,7 +914,7 @@ void main() {
 
   /* ================= HUD 标签 ================= */
   const tagsEl = $('#tags');
-  MODS.forEach(m => { const d = document.createElement('div'); d.className = 'tag'; d.innerHTML = `<div class="cn">${m.cn}</div><div class="en">${m.en}</div><div class="stat mono"></div>`; tagsEl.appendChild(d); m.tag = d; m.statEl = d.querySelector('.stat'); });
+  MODS.forEach(m => { const d = document.createElement('div'); d.className = 'tag'; d.innerHTML = `<div class="cap"><span class="cn">${m.cn}</span><span class="en">${m.en}</span></div><div class="stat"></div>`; tagsEl.appendChild(d); m.tag = d; m.statEl = d.querySelector('.stat'); });
   const tmpV = new T.Vector3(), tmpV2 = new T.Vector3(), camRight = new T.Vector3();
   function project(v) { tmpV.copy(v).project(camera); return { x: (tmpV.x * .5 + .5) * innerWidth, y: (-tmpV.y * .5 + .5) * innerHeight, z: tmpV.z }; }
   function screenCircle(m) { const c = m.root.getWorldPosition(tmpV2.set(0, 0, 0)), p = project(c); camRight.setFromMatrixColumn(camera.matrixWorld, 0); const q = project(c.clone().addScaledVector(camRight, m.r * Math.max(.05, m.root.scale.x))); return { x: p.x, y: p.y, r: Math.hypot(q.x - p.x, q.y - p.y), z: p.z }; }
@@ -942,7 +940,7 @@ void main() {
     if (!S.booted) return; const now = performance.now(); let p;
     if (document.hidden || !P.focused || (!P.inside && now - P.leftAt > 900)) p = 'away';
     else if (now - P.lastMove < 3000) p = 'active'; else if (now - P.lastMove < S.awayAfter * 1000) p = 'still'; else p = 'away';
-    if (p !== S.presence) { const was = S.presence; S.presence = p; document.body.classList.toggle('away', p === 'away'); $('#presTxt').textContent = { active: 'ONLINE · 活跃', still: 'ONLINE · 安静', away: 'STANDBY · 待机' }[p];
+    if (p !== S.presence) { const was = S.presence; S.presence = p; document.body.classList.toggle('away', p === 'away'); $('#presTxt').textContent = { active: '在线 · 活跃', still: '在线 · 安静', away: '待机' }[p];
       if (p === 'away') { say('检测不到操作，进入待机。'); SFX.down(); log('PRESENCE LOST · STANDBY'); }
       else if (was === 'away') { say(greetLine() + '欢迎回来。'); SFX.up(); log('PRESENCE DETECTED · RESUME'); MODS.forEach((m, i) => m.delay = i * .12); } }
     if (p === 'away') S.awayFor += dt; else S.awayFor = 0;
@@ -1025,7 +1023,7 @@ void main() {
     if (hovered) { const c = best.c, s = c.r * 1.15; lockBox.x = ease(lockBox.x, c.x - s, 18, dt); lockBox.y = ease(lockBox.y, c.y - s, 18, dt); lockBox.w = ease(lockBox.w, s * 2, 18, dt); lockBox.h = ease(lockBox.h, s * 2, 18, dt); }
     else { lockBox.x = ease(lockBox.x, rx - 26, 18, dt); lockBox.y = ease(lockBox.y, ry - 26, 18, dt); lockBox.w = ease(lockBox.w, 52, 18, dt); lockBox.h = ease(lockBox.h, 52, 18, dt); }
     lockEl.style.transform = `translate(${lockBox.x.toFixed(1)}px, ${lockBox.y.toFixed(1)}px)`; lockEl.style.width = lockBox.w.toFixed(1) + 'px'; lockEl.style.height = lockBox.h.toFixed(1) + 'px';
-    lockEl.classList.toggle('on', !!hovered); $('#lockTxt').textContent = hovered ? `LOCK · ${hovered.en}` : '';
+    lockEl.classList.toggle('on', !!hovered); ret.classList.toggle('hot', !!hovered); $('#lockTxt').textContent = hovered ? `LOCK · ${hovered.en}` : '';
     $('#gl').style.cursor = hovered ? 'pointer' : 'none';
   }
   const DESC = { core: '我在。点我开始对话。', globe: '环境模块：天气、时间和全球时区。', head: '形象模块：扫描面部，生成新发型。', archive: '档案库：翻开的这本书里是你的文档和笔记。', fab: '制造模块：零件先分解展示，再逐个打印、组装。', comms: '通讯模块：天线收到的消息会变成信封，叠在底座旁。', system: '系统模块：投影台的能量核心，显示运行状态。', cinema: '放映厅：点开进入露天影院。', audio: '音频模块：背景音乐与音效，音箱会跟着节奏振动。' };
@@ -1263,7 +1261,7 @@ void main() {
     statT -= dt; if (statT <= 0) { statT = .5; const d = new Date();
       const st = { core: speaking > .1 ? 'SPEAKING' : 'LISTENING', globe: `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')} · 晴 18°`, head: `方案 ${styles.findIndex(s => s[0] === hair.style) + 1}/4`, archive: '128 份文档', fab: `组装 ${Math.round(fab.asm * 100)}%`, cinema: '今晚 · 露天场', comms: `${comms.unread} 条未读`, system: `CPU ${sys.stats.cpu}%`, audio: SND.ctx && SND.music ? '播放中' : '已静音' };
       MODS.forEach(m => m.statEl.textContent = st[m.id]); }
-    MODS.forEach(m => { const c = screenCircle(m); const vis = m.vis > .4 && c.z < 1 && !S.focus && !m.noTag;   // 系统核心不挂标签，悬停时锁定框和字幕会说明
+    MODS.forEach(m => { const c = screenCircle(m); const vis = m.vis > .4 && c.z < 1 && !S.focus && !m.noTag && m.id !== 'core';   // 系统核心不挂标签，悬停时锁定框和字幕会说明
       m.tag.style.opacity = vis ? (m.id === 'core' ? .9 : .95) * (S.presence === 'away' ? .3 : 1) : 0;
       const y = m.id === 'core' ? c.y + c.r * 1.25 + 46 : c.y - c.r * (m.stand ? .92 : 1.04);
       m.tag.classList.toggle('lit', m.id === 'core' || (m.id === 'comms' && comms.unread > 0)); m.tag.style.transform = `translate(${c.x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`; });
@@ -1279,7 +1277,7 @@ void main() {
   let bootT = 0, bootI = 0;
   function updateBoot(dt) { if (S.booted) return; bootT += dt; const k = Math.min(1, bootT / 2.4); $('#bootBar').style.width = (k * 100).toFixed(0) + '%';
     const i = Math.min(bootSteps.length - 1, Math.floor(k * bootSteps.length)); if (i !== bootI) { bootI = i; $('#bootTxt').textContent = bootSteps[i]; }
-    if (k >= 1) { S.booted = true; S.presence = 'active'; $('#presTxt').textContent = 'ONLINE · 活跃'; $('#boot').classList.add('gone'); floorU.uPulse.value = .01; MODS.forEach((m, i) => m.delay = .5 + i * .16); SFX.boot();
+    if (k >= 1) { S.booted = true; S.presence = 'active'; $('#presTxt').textContent = '在线 · 活跃'; $('#boot').classList.add('gone'); floorU.uPulse.value = .01; MODS.forEach((m, i) => m.delay = .5 + i * .16); SFX.boot();
       setTimeout(() => say(greetLine() + '全息工作台已就绪，所有系统运行正常。'), 900); log('BOOT · ALL SYSTEMS NOMINAL'); } }
   MODS.forEach(m => { if (m.id !== 'core' && !m.fixed) { m.root.scale.setScalar(.001); m.root.position.copy(core.position); } });
 
