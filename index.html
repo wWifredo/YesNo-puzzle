@@ -569,7 +569,7 @@ void main() {
   const bokeh = new T.Group(); scene.add(bokeh);
   for (let i = 0; i < 46; i++) { const warm = rnd() < .22, m = new T.SpriteMaterial({ map: dotTex, color: warm ? 0xFF9A50 : (rnd() < .5 ? 0x4AA8FF : 0x5BE7FF), transparent: true, opacity: .08 + rnd() * .22, depthWrite: false, blending: T.AdditiveBlending, fog: false });
     const s = new T.Sprite(m); const k = .6 + rnd() * 1.6; s.scale.set(k, k, 1); s.position.set(rand(-22, 22), rand(.4, 9), rand(-24, -13)); s.userData.ph = rnd() * 6; bokeh.add(s); }
-  const racks = new T.Group(); scene.add(racks);
+  const racks = new T.Group(); scene.add(racks); racks.userData.off = true;
   { const rackM = new T.MeshStandardMaterial({ color: 0x0b1420, metalness: .7, roughness: .45 }), ledPts = [];
     [[-7.5, -6], [-5.6, -7], [6, -6.5], [7.8, -5.4], [-9.5, -3], [9.6, -2.6]].forEach(([x, z]) => { const h = rand(3.2, 4.4), m = new T.Mesh(new T.BoxGeometry(1.1, h, .9), rackM); m.position.set(x, h / 2, z); racks.add(m);
       const e = new T.LineSegments(new T.EdgesGeometry(m.geometry), lineM(.18)); e.position.copy(m.position); racks.add(e);
@@ -604,7 +604,7 @@ void main() {
     const top = new T.Group(); top.position.y = .885; table.add(top); table.userData.top = top;
     [.25, .45, .7, .92].forEach((r, i) => top.add(i % 2 ? dashed(r, 36, .55, lineM(.5)) : circle(r, lineM(.55))));
     top.add(ticks(.78, .84, 120, lineM(.7)));
-    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, s = new T.Mesh(new T.BoxGeometry(.04, .3, .02), basicM(.7)); s.position.set(Math.cos(a) * 1.12, .45, Math.sin(a) * 1.12); s.lookAt(0, .45, 0); table.add(s); } }
+  }
   const CONE_VS = 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }';
   const CONE_FS = 'uniform vec3 uColor; uniform float uTime, uAlpha, uH; varying vec3 vP; void main(){ float y = vP.y/uH + .5; float a = atan(vP.z, vP.x); float streak = .55 + .45*sin(a*40. + uTime*.7)*sin(a*13. - uTime*.4); float al = pow(1.-y, 1.8) * .16 * streak * uAlpha; gl_FragColor = vec4(uColor*al*2., al); }';
   const coneU = { uColor: { value: THEME }, uTime: { value: 0 }, uAlpha: { value: 1 }, uH: { value: 2.6 } };
@@ -653,11 +653,10 @@ void main() {
   const ring = (r, m, n = 96) => arc(r, 0, Math.PI * 2, m, n);   // 竖直平面里的圆
 
   // 投影器：落地模块下面是一台小投影柱，悬空模块下面是一圈发射环，光锥把全息投上去
-  const emitMetal = new T.MeshStandardMaterial({ color: 0x0c1622, metalness: .85, roughness: .32 });
   MODS.forEach(m => { if (m.id === 'core' || m.fixed) return;
     const r = m.r * .6, x = m.home.x, z = m.home.z, fx = new T.Group(); let y0 = m.home.y - m.r * .84;
-    if (m.stand) { y0 = .34; const body = new T.Mesh(new T.CylinderGeometry(r * .8, r * .98, y0, 48), emitMetal); body.position.set(x, y0 / 2, z); scene.add(body);
-      const lip = new T.Mesh(new T.TorusGeometry(r * .82, .008, 6, 96), basicM(.9)); lip.rotation.x = Math.PI / 2; lip.position.set(x, y0, z); fx.add(lip); }
+    if (m.stand) { y0 = .06;
+      const lip = new T.Mesh(new T.TorusGeometry(r * .82, .005, 6, 96), basicM(.45)); lip.rotation.x = Math.PI / 2; lip.position.set(x, y0, z); fx.add(lip); }
     const top = new T.Group(); top.position.set(x, y0 + .004, z); fx.add(top);
     top.add(circle(r * .74, lineM(.55))); top.add(dashed(r * .6, 28, .5, lineM(.6))); top.add(ticks(r * .8, r * .86, 72, lineM(.5), 6, .03));
     const h = Math.max(.15, m.home.y - m.r * .5 - y0), u = { uColor: { value: THEME }, uTime: { value: 0 }, uAlpha: { value: 1 }, uH: { value: h } };
@@ -1154,9 +1153,57 @@ void main() {
     // 场景占满画面的程度 → 工作间（地面、倒影、机柜、远灯）同步退场，不留地平线
     const on = BG.from ? (BG.to ? 1 : 1 - smooth(BG.mix)) : (BG.to ? smooth(BG.mix) : 0);
     BG.env += ((1 - on) - BG.env) * (1 - Math.exp(-dt * 2)); const k = BG.env;
-    floorU.uFade.value = k; mirror.material.uniforms.uFade.value = k; mirror.visible = k > .01; racks.visible = k > .01;
+    floorU.uFade.value = k; mirror.material.uniforms.uFade.value = k; mirror.visible = k > .01; racks.visible = k > .01 && !racks.userData.off;
     racks.userData.mats.forEach(m => m.opacity = m.userData.base * k);
     bloom.threshold = .12 + .2 * Math.max(BG.from || BG.to ? 1 : 0, BG.reveal);   // 背景场景本身不该泛光
+  }
+
+  /* ================= 粒子全息：把每个模块的线框和面重新采样成细密的光点 ================= */
+  // 线框只留一层很淡的骨架，主体由成千上万个会呼吸、会被扫描线扫过的光点组成，像体积扫描出来的全息影像
+  const HP = { list: [], mats: new Map(), U: { uTime: { value: 0 }, uScale: { value: 1 }, uColor: { value: THEME } } };
+  {
+    const VS = `attribute float aR; uniform float uTime, uScale, uA; varying float vA; varying float vHot;
+      void main(){ vec3 p = position; float ph = aR * 6.2831;
+        p += normal * .004 * sin(uTime * 1.3 + ph * 3.);   // 轻微的呼吸
+        vec4 w = modelMatrix * vec4(p, 1.); vec4 mv = viewMatrix * w;
+        float sweep = fract(uTime * .16 + aR * .02), band = exp(-pow((fract(w.y * .35 - uTime * .22) - .5) * 26., 2.));
+        vHot = band; vA = uA * (.55 + .45 * sin(uTime * (1.5 + aR * 2.) + ph)) * (1. + band * 1.6);
+        gl_PointSize = (.013 + .012 * step(.93, aR) + .008 * band) * uScale / -mv.z; gl_Position = projectionMatrix * mv; }`;
+    const FS = `uniform vec3 uColor; varying float vA; varying float vHot;
+      void main(){ vec2 d = gl_PointCoord - .5; float r = dot(d, d) * 4.; if (r > 1.) discard;
+        float a = (1. - r) * (1. - r) * vA; gl_FragColor = vec4(mix(uColor, vec3(1.), .25 + .45 * vHot) * a, a); }`;
+    const skip = new Set([head.hair.geometry, archive.flip.geo, aud.bars.geometry]);
+    const tmpA = new T.Vector3(), tmpB = new T.Vector3(), tmpC = new T.Vector3(), tmpN = new T.Vector3();
+    const build = (o, src) => {
+      const g = o.geometry, pos = g.attributes.position, out = [], nrm = [];
+      const push = (v, n) => { out.push(v.x, v.y, v.z); nrm.push(n.x, n.y, n.z); };
+      if (o.isLine) {
+        const step = o.isLineSegments ? 2 : 1, idx = g.index;
+        const at = (i, v) => v.fromBufferAttribute(pos, idx ? idx.getX(i) : i);
+        const n = (idx ? idx.count : pos.count) - 1;
+        for (let i = 0; i < n; i += step) { at(i, tmpA); at(i + 1, tmpB); const L = tmpA.distanceTo(tmpB), k = Math.min(400, Math.ceil(L * 150));
+          for (let j = 0; j < k; j++) { tmpC.lerpVectors(tmpA, tmpB, (j + Math.random()) / k); tmpN.set(rand(-1, 1), rand(-1, 1), rand(-1, 1)); push(tmpC, tmpN); } }
+      } else {
+        const idx = g.index, tri = idx ? idx.count / 3 : pos.count / 3, v = i => idx ? idx.getX(i) : i;
+        for (let i = 0; i < tri; i++) { tmpA.fromBufferAttribute(pos, v(i * 3)); tmpB.fromBufferAttribute(pos, v(i * 3 + 1)); tmpC.fromBufferAttribute(pos, v(i * 3 + 2));
+          const e1 = tmpB.clone().sub(tmpA), e2 = tmpC.clone().sub(tmpA); tmpN.crossVectors(e1, e2); const area = tmpN.length() / 2; tmpN.normalize();
+          let k = area * 2400; k = Math.floor(k) + (Math.random() < k % 1 ? 1 : 0); k = Math.min(k, 300);
+          for (let j = 0; j < k; j++) { let a = Math.random(), b = Math.random(); if (a + b > 1) { a = 1 - a; b = 1 - b; } push(tmpA.clone().addScaledVector(e1, a).addScaledVector(e2, b), tmpN); } }
+      }
+      if (!out.length) return;
+      const pg = new T.BufferGeometry(); pg.setAttribute('position', new T.Float32BufferAttribute(out, 3)); pg.setAttribute('normal', new T.Float32BufferAttribute(nrm, 3));
+      pg.setAttribute('aR', new T.Float32BufferAttribute(Float32Array.from({ length: out.length / 3 }, Math.random), 1));
+      if (!HP.mats.has(src)) HP.mats.set(src, new T.ShaderMaterial({ ...ADD, uniforms: { ...HP.U, uA: { value: 0 } }, vertexShader: VS, fragmentShader: FS }));
+      const pts = new T.Points(pg, HP.mats.get(src)); pts.frustumCulled = false; o.add(pts); HP.list.push(pts); };
+    MODS.forEach(m => { if (!m.holo) return; const found = [];
+      m.holo.traverse(o => { if (o.isPoints || o.isSprite || !(o.isLine || o.isMesh) || skip.has(o.geometry)) return; const mt = o.material;
+        if (Array.isArray(mt) || !m.mats.includes(mt) || mt.isShaderMaterial || mt.map || mt.alphaMap || mt.blending !== T.AdditiveBlending) return; found.push(o); });
+      found.forEach(o => build(o, o.material)); });
+  }
+  function updateHoloPts(t) {
+    HP.U.uTime.value = t; HP.U.uScale.value = renderer.domElement.height / (2 * Math.tan(camera.fov * Math.PI / 360));
+    // 光点的亮度跟着原来的线框走（显隐、悬停、动画都继承下来），线框自己退成淡淡的骨架
+    HP.mats.forEach((pm, src) => { pm.uniforms.uA.value = Math.min(1.6, src.opacity * 2.2); src.opacity *= src.isLineBasicMaterial ? .28 : .18; });
   }
 
   /* ================= 每帧更新 ================= */
@@ -1193,6 +1240,7 @@ void main() {
       if (m.fixed) { m.root.scale.setScalar(1 + m.hover * .05); return; }   // 固定在投影台上的模块只淡入淡出
       m.root.position.lerpVectors(core.position, m.home, clamp(k, 0, 1.2)); m.root.scale.setScalar(Math.max(.001, k) * (1 + m.hover * .06)); });
     MODS.forEach(m => { const f = (m.id === 'core' ? 1 : m.vis) * (.55 + .45 * E) * (1 + m.hover * .35); m.mats.forEach(mt => { if (mt.uniforms && mt.uniforms.uAlpha) mt.uniforms.uAlpha.value = f; else mt.opacity = mt.userData.base * f; }); });
+    updateHoloPts(t);
     // 各模块动画
     MODS.forEach(m => { if (m.emitter) { m.emitter.top.rotation.y += dt * .3; m.emitter.u.uTime.value = t; } });
     // 地球：自转、云层、卫星、航线上的光点
