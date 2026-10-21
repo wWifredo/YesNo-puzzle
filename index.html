@@ -177,7 +177,7 @@ body.scene-playing #panel:not(:hover):not(:focus-within) { opacity: .2; }   /* �
   <div id="tags"></div>
   <div id="tl" class="corner fadeable"><div class="time" id="clock">--:--</div><div class="date" id="date"></div><div class="greet" id="greet"></div></div>
   <div id="tr" class="corner">
-    <div class="row"><button class="hbtn" id="btnMusic" aria-pressed="false">音频</button><button class="hbtn" id="btnTheme" aria-pressed="false">日间</button></div>
+    <div class="row"><button class="hbtn" id="btnMusic" aria-pressed="false">音频</button><button class="hbtn" id="btnTheme" aria-pressed="false">日间</button><button class="hbtn" id="btnReal" aria-pressed="false" hidden title="环境场景：实拍素材 / 实时渲染">实拍</button></div>
     <div id="presence"><b id="presTxt">在线</b></div>
   </div>
   <div id="telL" class="telemetry fadeable"></div>
@@ -209,6 +209,11 @@ body.scene-playing #panel:not(:hover):not(:focus-within) { opacity: .2; }   /* �
 uniform vec2 uRes, uOrigin, uFocus; uniform float uTime, uMix, uReveal, uAmt;
 uniform int uA, uB, uP;
 uniform vec3 uPortal;   // 门的中心和半径（画布像素）
+uniform sampler2D uReal; uniform float uRealOn, uRealAR;   // 实拍素材（视频或照片），目前只给环境/沙滩用
+// 实拍画面按“铺满”裁切；再反算一次后面的压暗曲线，让素材原样出现在屏幕上（压暗 25%，全息模型才看得清）
+vec3 sReal(vec2 p) { float s = max(1., (uRes.x / uRes.y) / uRealAR);
+  vec3 c = texture2D(uReal, vec2(.5 + p.x / (uRealAR * s), .5 + p.y / s)).rgb;
+  return -log(1. - min(c * .75 / max(uAmt, .01), vec3(.985))) / 1.15; }
 #define TAU 6.2831853
 
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -441,7 +446,7 @@ vec3 sSystem(vec2 p, float t) {
 }
 
 vec3 scene(int id, vec2 p, float t) {
-  if (id == 1) return sGlobe(p, t);
+  if (id == 1) return uRealOn > .5 ? sReal(p) : sGlobe(p, t);
   if (id == 2) return sHead(p, t);
   if (id == 3) return sArchive(p, t);
   if (id == 4) return sFab(p, t);
@@ -587,7 +592,7 @@ void main() {
     sc: { globe: 1, head: 2, archive: 3, fab: 4, comms: 5, audio: 6, cinema: 7, system: 8 },
     focus: { globe: [-.3, .12], head: [0, .05], archive: [0, 0], fab: [0, -.3], comms: [.4, -.08], audio: [0, .02], cinema: [0, .02], system: [0, 0] },
     from: 0, to: 0, mix: 0, reveal: 0, amt: 0, env: 1, pend: null, pendT: 0, m: null, lastM: null,
-    U: { uRes: { value: new T.Vector2() }, uTime: { value: 0 }, uMix: { value: 0 }, uReveal: { value: 0 }, uAmt: { value: .6 }, uA: { value: 0 }, uB: { value: 0 }, uP: { value: 0 },
+    U: { uRes: { value: new T.Vector2() }, uTime: { value: 0 }, uMix: { value: 0 }, uReveal: { value: 0 }, uAmt: { value: .6 }, uA: { value: 0 }, uB: { value: 0 }, uP: { value: 0 }, uReal: { value: null }, uRealOn: { value: 0 }, uRealAR: { value: 16 / 9 },
       uOrigin: { value: new T.Vector2() }, uFocus: { value: new T.Vector2() }, uPortal: { value: new T.Vector3(-999, -999, 1) } } };
   const bgQuad = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ uniforms: BG.U, depthTest: false, depthWrite: false,
     vertexShader: 'void main(){ gl_Position = vec4(position.xy, 1., 1.); }', fragmentShader: $('#fs').textContent }));
@@ -926,6 +931,15 @@ void main() {
   const setTheme = (v, manual) => { S.amber = v; if (manual) S.autoTime = false; applyTheme(); SFX.click(); if (S.focus === 'globe') render('globe'); };
   S.amber = hourIsNight(); applyTheme();
   $('#btnTheme').onclick = () => setTheme(!S.amber, true);
+  // 对比用：环境场景可以换成实拍素材。素材放在 media/beach.mp4 或 media/beach.jpg；?real=0 打开时用回实时渲染
+  { const btn = $('#btnReal'), U = BG.U, set = on => { U.uRealOn.value = on ? 1 : 0; btn.setAttribute('aria-pressed', on); };
+    const ready = (tex, w, h) => { tex.minFilter = T.LinearFilter; tex.generateMipmaps = false; U.uReal.value = tex; U.uRealAR.value = w / h; btn.hidden = false; set(new URLSearchParams(location.search).get('real') !== '0'); };
+    btn.onclick = () => set(!U.uRealOn.value);
+    const v = document.createElement('video'); Object.assign(v, { muted: true, loop: true, playsInline: true, autoplay: true, crossOrigin: 'anonymous', preload: 'auto' });
+    v.addEventListener('loadeddata', () => { ready(new T.VideoTexture(v), v.videoWidth, v.videoHeight); v.play().catch(() => {}); }, { once: true });
+    v.addEventListener('error', () => { const img = new Image(); img.onload = () => { const tex = new T.Texture(img); tex.needsUpdate = true; ready(tex, img.width, img.height); }; img.src = window.REAL_BEACH_IMG || 'media/beach.jpg'; }, { once: true });
+    // 直接双击打开（file://）时浏览器不让 WebGL 读本地文件，只用内嵌素材
+    if (location.protocol !== 'file:' || window.REAL_BEACH_VIDEO || window.REAL_BEACH_IMG) v.src = window.REAL_BEACH_VIDEO || (location.protocol === 'file:' ? '' : 'media/beach.mp4'); }
   const uiSel = '#panel, #tr, #toast';
   let mx = 0, my = 0, px = 0, py = 0;
   addEventListener('pointermove', e => { P.sx = e.clientX; P.sy = e.clientY; P.has = true; P.inside = true; P.focused = true; P.touch = e.pointerType !== 'mouse'; P.overUI = !!(e.target.closest && e.target.closest(uiSel)); P.lastMove = performance.now();
@@ -1149,13 +1163,14 @@ void main() {
     if (BG.mix > 0) { BG.mix = Math.min(1, BG.mix + dt / MORPH); if (BG.mix >= 1) { BG.from = BG.to; BG.mix = 0; } }
     BG.reveal = clamp(BG.reveal + (BG.m && !S.focus ? dt / REVEAL : -dt / .6), 0, 1);
     const U = BG.U; renderer.getDrawingBufferSize(U.uRes.value); U.uTime.value = t % 3600; U.uA.value = BG.from; U.uB.value = BG.to; U.uMix.value = smooth(BG.mix); U.uReveal.value = smooth(BG.reveal);
-    U.uAmt.value = S.presence === 'away' ? .2 : .52;
+    const realIn = U.uRealOn.value > .5 && (BG.from === 1 || BG.to === 1 || (BG.reveal > 0 && U.uP.value === 1));
+    U.uAmt.value = S.presence === 'away' ? .2 : realIn ? .9 : .52;
     // 场景占满画面的程度 → 工作间（地面、倒影、机柜、远灯）同步退场，不留地平线
     const on = BG.from ? (BG.to ? 1 : 1 - smooth(BG.mix)) : (BG.to ? smooth(BG.mix) : 0);
     BG.env += ((1 - on) - BG.env) * (1 - Math.exp(-dt * 2)); const k = BG.env;
     floorU.uFade.value = k; mirror.material.uniforms.uFade.value = k; mirror.visible = k > .01; racks.visible = k > .01 && !racks.userData.off;
     racks.userData.mats.forEach(m => m.opacity = m.userData.base * k);
-    bloom.threshold = .12 + .2 * Math.max(BG.from || BG.to ? 1 : 0, BG.reveal);   // 背景场景本身不该泛光
+    bloom.threshold = realIn ? .85 : .12 + .2 * Math.max(BG.from || BG.to ? 1 : 0, BG.reveal);   // 背景场景本身不该泛光
   }
 
   /* ================= 粒子全息：把每个模块的线框和面重新采样成细密的光点 ================= */
