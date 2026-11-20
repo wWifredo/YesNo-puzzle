@@ -4,7 +4,8 @@
 
 ## 直接使用
 
-- **Windows**：到 Releases 下载 `GameTable-Windows.zip`，解压后双击 `剧本杀工坊.exe`。
+- **Windows**：下载 [download/GameTable-Windows.zip](download/GameTable-Windows.zip)，解压后双击 `剧本杀工坊.exe`。
+- **站点版（已含依赖）**：下载 [download/GameTable-site.zip](download/GameTable-site.zip)，解压后双击 `启动.bat`，或运行 `node server.js`。
 - **任何系统（需要 Node.js 18+）**：下载本仓库，在文件夹里运行
 
 ```bash
