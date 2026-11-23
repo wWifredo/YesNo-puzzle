@@ -2,3 +2,6 @@ node_modules/
 dist/
 *.exe
 .page.html
+home/.taste-skill/
+home/shots/
+demos/
