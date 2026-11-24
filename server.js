@@ -72,26 +72,41 @@ function servePlayer(req, res){
 }
 
 /* ---------------- 牌桌直播：主持人推送内容、所有人掷骰 ---------------- */
-const live = { stage:null, log:[], hosts:new Set(), players:new Map(), screens:new Set() };
+const live = { posts:[], log:[], table:null, seats:{}, hosts:new Set(), players:new Map(), screens:new Set() };
 const sendTo = (res, m) => res.write("data: " + JSON.stringify(m) + "\n\n");
-const roster = () => [...new Map([...live.players.values()].map(p => [p.id, p.name])).entries()].map(([id, name]) => ({ id, name }));
-const toAll = (m, hostOnly) => { for (const r of live.hosts) sendTo(r, m); if (!hostOnly) { for (const r of live.players.keys()) sendTo(r, m); for (const r of live.screens) sendTo(r, m); } };
+const roleOf = id => Object.keys(live.seats).find(r => live.seats[r].id === id) || "";
+const seatsPub = () => Object.fromEntries(Object.entries(live.seats).map(([r, x]) => [r, x.name]));
+const roster = () => [...new Map([...live.players.values()].map(p => [p.id, p.name])).entries()].map(([id, name]) => ({ id, name, role:roleOf(id) }));
+const seen = (post, role) => post.to === "all" || (!!role && post.to === role);
+const tableFor = role => live.table ? { key:live.table.key, title:live.table.title, roles:live.table.roles, dice:live.table.dice, me:role ? (live.table.stats[role] || null) : null } : null;
+const toHosts = m => { for (const r of live.hosts) sendTo(r, m); };
+const toPlayers = fn => { for (const [r, p] of live.players) { const m = fn(roleOf(p.id), p); if (m) sendTo(r, m); } };
+const toScreens = m => { for (const r of live.screens) sendTo(r, m); };
+const toAll = (m, hostOnly) => { toHosts(m); if (!hostOnly) { toPlayers(() => m); toScreens(m); } };
+// 牌桌、座位变了：主持人拿全部，玩家各自只拿自己的数值
+const syncTable = () => {
+  toHosts({ type:"table", table:live.table, seats:seatsPub(), players:roster() });
+  toPlayers(role => ({ type:"table", table:tableFor(role), seats:seatsPub(), role }));
+  toScreens({ type:"table", table:tableFor(""), seats:seatsPub(), role:"" });
+};
 function liveEvents(req, res, url){
   const role = url.searchParams.get("role"), host = role === "host" && isLocal(req);
   res.writeHead(200, { "content-type":"text/event-stream; charset=utf-8", "cache-control":"no-store", connection:"keep-alive", "x-accel-buffering":"no" });
   res.write("retry: 2000\n\n");
-  sendTo(res, { type:"init", stage:live.stage, log:live.log.filter(e => host || !e.hidden), players:roster() });
-  if (host) live.hosts.add(res);
-  else if (role === "screen") live.screens.add(res);
+  if (host) { live.hosts.add(res); sendTo(res, { type:"init", posts:live.posts, log:live.log, players:roster(), table:live.table, seats:seatsPub() }); }
+  else if (role === "screen") { live.screens.add(res); sendTo(res, { type:"init", posts:live.posts.filter(p => p.to === "all"), rolls:live.log.filter(e => e.kind === "roll" && !e.hidden).slice(-20), table:tableFor(""), seats:seatsPub(), role:"" }); }
   else {
     const id = String(url.searchParams.get("id") || "").replace(/[^\w-]/g, "").slice(0, 40) || crypto.randomBytes(6).toString("hex");
     const name = String(url.searchParams.get("name") || "").trim().slice(0, 16) || "玩家";
-    live.players.set(res, { id, name }); toAll({ type:"players", players:roster() });
+    live.players.set(res, { id, name }); const seat = roleOf(id); if (seat) live.seats[seat].name = name;
+    sendTo(res, { type:"init", posts:live.posts.filter(p => seen(p, seat)), rolls:live.log.filter(e => e.kind === "roll" && !e.hidden).slice(-20), table:tableFor(seat), seats:seatsPub(), role:seat });
+    toHosts({ type:"players", players:roster(), seats:seatsPub() });
   }
   const beat = setInterval(() => res.write(": k\n\n"), 20000);
-  res.on("close", () => { clearInterval(beat); live.hosts.delete(res); live.screens.delete(res); if (live.players.delete(res)) toAll({ type:"players", players:roster() }); });
+  res.on("close", () => { clearInterval(beat); live.hosts.delete(res); live.screens.delete(res); if (live.players.delete(res)) toHosts({ type:"players", players:roster(), seats:seatsPub() }); });
 }
-const pushLog = e => { e.t = Date.now(); e.id = crypto.randomBytes(4).toString("hex"); live.log.push(e); if (live.log.length > 300) live.log.shift(); toAll({ type:"log", entry:e }, e.hidden); };
+const pushLog = e => { e.t = Date.now(); e.id = crypto.randomBytes(4).toString("hex"); live.log.push(e); if (live.log.length > 300) live.log.shift();
+  toHosts({ type:"log", entry:e }); if (e.kind === "roll" && !e.hidden) { toPlayers(() => ({ type:"roll", entry:e })); toScreens({ type:"roll", entry:e }); } };
 const coc = (r, s) => r === 1 ? "大成功" : (r === 100 || (s < 50 && r >= 96)) ? "大失败" : r <= Math.floor(s / 5) ? "极难成功" : r <= Math.floor(s / 2) ? "困难成功" : r <= s ? "成功" : "失败";
 const lastRoll = new Map();
 async function roll(req, res){
@@ -107,18 +122,60 @@ async function roll(req, res){
   const skill = Math.floor(Number(b.skill)); if (n === 1 && f === 100 && !mod && skill >= 1 && skill <= 999) { e.skill = skill; e.level = coc(e.total, skill); }
   pushLog(e); json(res, 200, { ok:true, entry:e });
 }
+const cleanPost = (b, to) => {
+  if (!["image", "text", "answer", "reveal"].includes(b?.kind)) return null;
+  const src = typeof b.src === "string" && /^\/_blob\/[a-f0-9]{24}\.(jpg|png|webp|gif)$/.test(b.src) ? b.src : "";
+  return { id:crypto.randomBytes(5).toString("hex"), kind:b.kind, src, text:String(b.text || "").slice(0, 20000), title:String(b.title || "").slice(0, 100), n:Math.floor(Number(b.n)) || 0, to, t:Date.now() };
+};
+const addPost = post => {
+  live.posts.push(post); if (live.posts.length > 400) live.posts.shift();
+  toHosts({ type:"post", post }); toPlayers(role => seen(post, role) ? { type:"post", post } : null); if (post.to === "all") toScreens({ type:"post", post });
+};
+async function postEp(req, res){
+  let b; try { b = JSON.parse(await readBody(req, 512 * 1024)); } catch { return json(res, 400, { code:"bad_json" }); }
+  const roles = (live.table?.roles || []).map(r => r.name);
+  const to = roles.includes(b.to) ? b.to : "all";
+  const post = cleanPost(b, to); if (!post) return json(res, 400, { code:"bad_post" });
+  addPost(post);
+  if (b.log && typeof b.log.text === "string") pushLog({ kind:"note", who:"主持人", text:b.log.text.slice(0, 200) });
+  json(res, 200, { ok:true, id:post.id });
+}
+async function retract(req, res){
+  let b; try { b = JSON.parse(await readBody(req, 64 * 1024)); } catch { return json(res, 400, { code:"bad_json" }); }
+  const ids = b.all === true ? live.posts.map(p => p.id) : (Array.isArray(b.ids) ? b.ids.map(String) : []);
+  live.posts = live.posts.filter(p => !ids.includes(p.id));
+  toAll({ type:"retract", ids }); json(res, 200, { ok:true });
+}
+// 旧接口：当作发给全体
 async function stage(req, res){
   let b; try { b = JSON.parse(await readBody(req, 512 * 1024)); } catch { return json(res, 400, { code:"bad_json" }); }
-  const s = b.stage;
-  if (s === null) live.stage = null;
-  else {
-    if (!["image", "text", "answer", "reveal"].includes(s?.kind)) return json(res, 400, { code:"bad_stage" });
-    const src = typeof s.src === "string" && /^\/_blob\/[a-f0-9]{24}\.(jpg|png|webp|gif)$/.test(s.src) ? s.src : "";
-    live.stage = { kind:s.kind, src, text:String(s.text || "").slice(0, 20000), title:String(s.title || "").slice(0, 100), n:Math.floor(Number(s.n)) || 0, t:Date.now() };
-  }
-  toAll({ type:"stage", stage:live.stage });
-  if (b.log && typeof b.log.text === "string") pushLog({ kind:"note", who:"主持人", text:b.log.text.slice(0, 200) });
+  if (b.stage) { const post = cleanPost(b.stage, "all"); if (post) addPost(post); }
   json(res, 200, { ok:true });
+}
+const str = (v, n) => String(v ?? "").slice(0, n);
+async function tableEp(req, res){
+  let b; try { b = JSON.parse(await readBody(req, 512 * 1024)); } catch { return json(res, 400, { code:"bad_json" }); }
+  const key = str(b.key, 60), roles = (Array.isArray(b.roles) ? b.roles : []).slice(0, 12).map(r => ({ name:str(r?.name, 16).trim(), tag:str(r?.tag, 20), intro:str(r?.intro, 400) })).filter(r => r.name);
+  const stats = {};
+  for (const r of roles) { const x = b.stats?.[r.name]; if (!x || typeof x !== "object") continue;
+    stats[r.name] = { rank:str(x.rank, 20), dead:!!x.dead, stats:(Array.isArray(x.stats) ? x.stats : []).slice(0, 8).map(v => ({ name:str(v?.name, 16), value:Number(v?.value) || 0 })),
+      ...(x.silver != null ? { silver:str(x.silver, 40) } : {}), ...(Array.isArray(x.items) ? { items:x.items.slice(0, 40).map(v => str(v, 30)) } : {}) }; }
+  if (!live.table || live.table.key !== key) { live.posts = []; live.seats = {}; toAll({ type:"reset" }); }
+  for (const r of Object.keys(live.seats)) if (!roles.some(x => x.name === r)) delete live.seats[r];
+  live.table = { key, title:str(b.title, 80), roles, dice:!!b.dice, stats };
+  syncTable(); json(res, 200, { ok:true });
+}
+async function seat(req, res){
+  let b; try { b = JSON.parse(await readBody(req, 4096)); } catch { return json(res, 400, { code:"bad_json" }); }
+  const role = str(b.role, 16);
+  if (isLocal(req) && b.host === true) { if (b.release) delete live.seats[role]; syncTable(); return json(res, 200, { ok:true }); }
+  const id = str(b.id, 40).replace(/[^\w-]/g, ""), name = str(b.name, 16).trim() || "玩家";
+  if (!id) return json(res, 400, { code:"bad_id" });
+  if (!role) { for (const r of Object.keys(live.seats)) if (live.seats[r].id === id) delete live.seats[r]; syncTable(); return json(res, 200, { ok:true }); }
+  if (!live.table?.roles.some(r => r.name === role)) return json(res, 400, { code:"no_role" });
+  if (live.seats[role] && live.seats[role].id !== id) return json(res, 409, { code:"taken", by:live.seats[role].name });
+  for (const r of Object.keys(live.seats)) if (live.seats[r].id === id) delete live.seats[r];
+  live.seats[role] = { id, name }; syncTable(); json(res, 200, { ok:true });
 }
 
 /* ---------------- 剧本库与网址抓取（只有主持人） ---------------- */
@@ -272,6 +329,7 @@ const server = http.createServer(async (req, res) => {
     if (p === "/api/ping") return json(res, 200, { app:"jbs-workshop" });
     if (p === "/api/live") return liveEvents(req, res, url);
     if (p === "/api/roll" && req.method === "POST") return roll(req, res);
+    if (p === "/api/seat" && req.method === "POST") return seat(req, res);
     if (p === "/api/db/events") return events(req, res);
     if (p === "/api/db") return dbDoc(req, res, url);
     if (p === "/api/db/col") return dbCol(req, res, url);
@@ -283,6 +341,9 @@ const server = http.createServer(async (req, res) => {
       if (p === "/api/assets" && req.method === "POST") return upload(req, res);
       if (p === "/api/state" && req.method === "POST") return saveState(req, res);
       if (p === "/api/stage" && req.method === "POST") return stage(req, res);
+      if (p === "/api/post" && req.method === "POST") return postEp(req, res);
+      if (p === "/api/retract" && req.method === "POST") return retract(req, res);
+      if (p === "/api/table" && req.method === "POST") return tableEp(req, res);
       if (p === "/api/note" && req.method === "POST") { let b; try { b = JSON.parse(await readBody(req, 8192)); } catch { return json(res, 400, { code:"bad_json" }); } pushLog({ kind:"note", who:"主持人", text:String(b.text || "").slice(0, 300) }); return json(res, 200, { ok:true }); }
       if (p === "/api/library") return library(req, res);
       if (p === "/api/fetch" && req.method === "POST") return fetchPage(req, res);
