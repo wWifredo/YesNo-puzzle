@@ -234,6 +234,70 @@ button { font: inherit; color: inherit; }
 .tb-empty .bub { width: 110px; height: 110px; }
 .tb-empty p { margin: 0; font: 700 22px "Noto Sans SC", sans-serif; }
 
+/* 按流程开桌 */
+.tb__body.is-flow { grid-template-columns: minmax(0, 1.75fr) minmax(0, .95fr) 250px; }
+.fctl { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.fctl .ghost { height: 34px; padding: 0 14px; }
+.fcount { font: 500 13px var(--font-mono); color: var(--muted); }
+.fwrap { flex: 1; min-height: 0; display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 14px; }
+.fnav { overflow: auto; min-height: 0; display: flex; flex-direction: column; gap: 2px; padding-bottom: 12px; }
+.fnav__act { margin: 10px 6px 4px; font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .04em; }
+.fnav__s { text-align: left; border: 0; background: none; padding: 7px 10px; border-radius: 10px; font-size: 13px; font-weight: 600; transition: background .2s, color .2s; }
+.fnav__s:hover { background: rgba(255,255,255,.75); }
+.fnav__s.is-on { background: var(--ink); color: #fff; }
+.fbody { overflow: auto; min-height: 0; display: grid; gap: 12px; align-content: start; padding: 2px 6px 24px 2px; }
+.fstep__act { font-size: 12px; font-weight: 800; color: var(--muted); }
+.fstep__t { margin: 0; font: 900 26px/1.25 "Noto Sans SC", sans-serif; }
+.fb { display: grid; gap: 8px; padding: 14px; border-radius: 16px; background: rgba(255,255,255,.72); }
+.fb__h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.fb__h > :last-child { margin-left: auto; }
+.fb__k { font-size: 12px; font-weight: 800; color: var(--muted); }
+.fb p { margin: 0; font-size: 15px; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
+.fb--note { background: rgba(111,140,255,.09); }
+.fb--note p { font-size: 13px; color: #3d4a6b; }
+.fb__q { font-weight: 700; }
+.opt { display: grid; gap: 6px; padding-top: 8px; border-top: 1px solid rgba(19,32,26,.07); }
+.opt h4 { margin: 2px 0 0; font: 800 15px "Noto Sans SC", sans-serif; }
+.oc { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 8px; border-radius: 12px; background: #fff; }
+.oc__who { justify-self: start; font-size: 12px; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: var(--chip); white-space: nowrap; }
+.fb .oc__t { font-size: 14px; line-height: 1.65; }
+.oc__fx { margin-top: 4px; font: 600 12px var(--font-mono); color: #2b6cd6; }
+.oc__a { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; max-width: 200px; }
+.mini-b { height: 28px; padding: 0 10px; border: 0; border-radius: 999px; background: var(--ink); color: #fff; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.mini-b.is-done { background: #2f8f5b; }
+.mini-b.is-off { opacity: .45; }
+.mini-b--ghost { background: var(--chip); color: var(--ink); }
+.blur { filter: blur(5px); transition: filter .3s; }
+.blur:hover, .blur:focus { filter: none; }
+.it__n { font-size: 16px; }
+.it__g { font: 700 12px var(--font-mono); padding: 2px 8px; border-radius: 999px; background: #efe6ff; }
+.it__p { font: 500 13px var(--font-mono); color: var(--muted); }
+.fb .it__e p { font-size: 14px; }
+.deal { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13px; font-weight: 600; }
+.deal__p { width: 96px; height: 28px; border: 0; outline: 0; border-radius: 999px; padding: 0 10px; background: #fff; box-shadow: inset 0 0 0 1px rgba(19,32,26,.1); font: 500 13px var(--font-mono); color: var(--ink); }
+.score { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
+.score > div { display: grid; justify-items: center; gap: 6px; padding: 10px; border-radius: 12px; background: #fff; }
+.score .n { font: 800 24px var(--font-mono); }
+.score .row { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; }
+.end { display: grid; gap: 8px; padding: 12px; border-radius: 14px; background: #fff; }
+.end__t { font: 800 16px "Noto Sans SC", sans-serif; }
+.end__v { font: 500 12px var(--font-mono); color: var(--muted); }
+.fb .end__x { font-size: 14px; max-height: 200px; overflow: auto; }
+.roles { display: grid; gap: 10px; flex: none; }
+.rc { display: grid; gap: 6px; padding: 12px; border-radius: 16px; background: #fff; box-shadow: 0 10px 24px -18px rgba(60,80,160,.7); }
+.rc.is-dead { opacity: .62; background: #f2f3f6; }
+.rc__h { display: flex; align-items: center; gap: 8px; }
+.rc__h b { font: 800 16px "Noto Sans SC", sans-serif; }
+.rc__rank { font-size: 12px; font-weight: 800; padding: 2px 9px; border-radius: 999px; background: linear-gradient(120deg, #efe6ff, #e3f4ff); }
+.rc__dead { font-size: 12px; font-weight: 800; color: #d0457a; }
+.rc__s { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+.rc__s > span { width: 46px; }
+.rc__v { min-width: 44px; text-align: center; font: 800 18px var(--font-mono); color: var(--ink); }
+.rc__btn { width: 26px; height: 26px; border: 0; border-radius: 50%; background: var(--chip); font-weight: 800; display: grid; place-items: center; font-size: 13px; }
+.rc__btn--half { width: auto; padding: 0 8px; border-radius: 999px; font-size: 11px; }
+.rc__m { font: 600 12px var(--font-mono); color: #8a6d00; }
+.rc__items { display: flex; flex-wrap: wrap; gap: 4px; }
+.chip-i { border: 0; padding: 3px 8px; border-radius: 999px; background: #f1ecff; font-size: 12px; font-weight: 600; }
 .toast { position: fixed; left: 50%; bottom: 36px; z-index: 40; transform: translateX(-50%); max-width: 80vw; padding: 12px 22px; border-radius: 999px; background: var(--ink); color: #fff; font-weight: 600; font-size: 14px; box-shadow: 0 20px 40px -16px rgba(19,32,26,.6); opacity: 0; pointer-events: none; }
 .bye { position: fixed; inset: 0; z-index: 10000; display: grid; place-content: center; justify-items: center; gap: 20px; background: #fff; cursor: auto; }
 .bye[hidden] { display: none; }
@@ -414,6 +478,7 @@ const api = SERVER ? {
   upload: async f => { const r = await fetch('/api/assets', { method: 'POST', headers: { 'content-type': f.type }, body: f }); if (!r.ok) throw new Error('upload'); return '/_blob/' + (await r.json()).id; },
   stage: (stage, log) => post('/api/stage', { stage, log }).catch(() => toast('推送失败')),
   roll: (expr, skill, hidden) => post('/api/roll', { expr, skill, hidden, host: true }).catch(e => { if (e.code !== 'slow') toast('掷骰失败'); }),
+  note: text => post('/api/note', { text }).catch(() => {}),
   quit: () => post('/api/quit', {}),
 } : {
   load: async () => [], save: async () => {},
@@ -423,6 +488,7 @@ const api = SERVER ? {
   roll: async (expr, skill, hidden) => { const [, n, f] = /(\d+)d(\d+)/.exec(expr); const rolls = Array.from({ length: +n }, () => 1 + Math.floor(Math.random() * +f));
     const e = { kind: 'roll', who: '主持人', host: true, expr, rolls, total: rolls.reduce((a, c) => a + c, 0), hidden, t: Date.now(), id: rid() };
     if (+n === 1 && +f === 100 && skill >= 1) { e.skill = skill; e.level = coc(e.total, skill); } onLog(e); },
+  note: async text => onLog({ kind: 'note', who: '主持人', text, t: Date.now(), id: rid() }),
   quit: async () => {},
 };
 const toast = m => { const t = $('#toast'); t.textContent = m; gsap.killTweensOf(t); gsap.timeline().fromTo(t, { y: 40, opacity: 0, scale: .9 }, { y: 0, opacity: 1, scale: 1, duration: .5, ease: 'back.out(2)' }).to(t, { y: 20, opacity: 0, duration: .4 }, '+=2.4'); };
@@ -474,7 +540,9 @@ const grid = $('#grid'), add = $('#addtile'), tbl = $('#tbl'), file = $('#file')
 const guess = (title, text) => { const s = title + '\n' + text.slice(0, 6000); return /海龟汤|汤面|汤底/.test(s) ? 'soup' : /剧本杀|人物剧本|DM ?手册|主持人手册/.test(s) ? 'jbs' : 'trpg'; };
 const okSrc = s => typeof s === 'string' && (/^\/_blob\/[a-f0-9]{24}\.(jpg|png|webp|gif)$/.test(s) || (!SERVER && s.startsWith('blob:')));
 const norm = x => ({ id: txt(x?.id) || rid(), type: TYPES[x?.type] ? x.type : 'trpg', title: txt(x?.title) || '未命名', url: txt(x?.url), host: txt(x?.host), text: typeof x?.text === 'string' ? x.text.slice(0, 200000) : '',
-  images: Array.isArray(x?.images) ? x.images.filter(okSrc).slice(0, 300) : [], hue: Math.abs(Number(x?.hue) | 0) % 360, qn: 0, state: x?.state === 'error' ? 'error' : 'ok' });
+  images: Array.isArray(x?.images) ? x.images.filter(okSrc).slice(0, 300) : [], hue: Math.abs(Number(x?.hue) | 0) % 360, qn: 0, state: x?.state === 'error' ? 'error' : 'ok',
+  ...(isFlow(x?.flow) ? { flow: x.flow, play: x.play && typeof x.play === 'object' ? x.play : undefined } : {}) });
+const isFlow = f => !!f && typeof f === 'object' && Array.isArray(f.steps) && f.steps.length > 0 && Array.isArray(f.roles);
 const persist = () => api.save(S.items.filter(i => i.state !== 'loading').map(({ qn, ...i }) => i));
 const fmtLen = n => n >= 10000 ? (n / 10000).toFixed(1) + ' 万字' : n + ' 字';
 const findNode = id => grid.querySelector(`.jcard[data-id="${id}"]`);
@@ -489,7 +557,7 @@ function cardEl(it) {
   h.addEventListener('dblclick', () => { h.contentEditable = 'true'; h.focus(); getSelection().selectAllChildren(h); });
   h.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); h.blur(); } });
   h.addEventListener('blur', () => { if (h.contentEditable !== 'true') return; h.contentEditable = 'false'; const v = h.textContent.trim().slice(0, 80); if (v && v !== it.title) { it.title = v; persist(); } h.textContent = it.title; });
-  const meta = el('p', 'jcard__meta' + (it.state === 'error' ? ' is-err' : ''), it.state === 'error' ? (it.url ? '没能抓取 · ' + it.host : '没能导入') : [it.host, it.text ? fmtLen(it.text.length) : '', it.images.length === 1 ? '1 张图' : ''].filter(Boolean).join(' · ') || ' ');
+  const meta = el('p', 'jcard__meta' + (it.state === 'error' ? ' is-err' : ''), it.state === 'error' ? (it.url ? '没能抓取 · ' + it.host : '没能导入') : it.flow ? `${it.flow.steps.length} 步流程 · ${it.flow.roles.length} 个角色` : [it.host, it.text ? fmtLen(it.text.length) : '', it.images.length === 1 ? '1 张图' : ''].filter(Boolean).join(' · ') || ' ');
   const seg = el('div', 'seg');
   for (const [k, v] of Object.entries(TYPES)) seg.append(btn('seg__b' + (it.type === k ? ' is-on' : ''), v, e => { it.type = k; $$('.seg__b', seg).forEach(b => b.classList.toggle('is-on', b === e.currentTarget)); persist(); counts(); applyFilter(); gsap.fromTo(e.currentTarget, { scale: .85 }, { scale: 1, duration: .6, ease: 'elastic.out(1,.4)' }); }));
   const foot = el('div', 'jcard__foot'), go_ = btn('btn btn--primary jcard__go', '开桌', () => openTable(it.id));
@@ -548,8 +616,11 @@ async function addFiles(files, from) {
   const items = [], labels = [];
   if (imgs.length) { const name = imgs[0].name.replace(/\.[^.]+$/, ''); items.push({ id: rid(), type: 'trpg', title: imgs.length > 1 ? `图片 ${imgs.length} 张` : name, url: '', host: '', text: '', images: [], hue: R(0, 360) | 0, qn: 0, state: 'loading', _files: imgs }); labels.push(...imgs.map(f => f.name)); }
   for (const f of pk) { let d = null; try { d = JSON.parse(await f.text()); } catch (_) {}
-    const title = txt(d?.title) || f.name.replace(/\.(jbs|json)$/i, ''), text = [d?.tagline, d?.intro, d?.story].map(txt).filter(Boolean).join('\n');
-    items.push({ id: rid(), type: TYPES[d?.type] ? d.type : guess(title, text + (d?.characters ? ' 人物剧本' : '')), title, url: '', host: '', text, images: [], hue: hash(title) % 360, qn: 0, state: d ? 'ok' : 'error' }); labels.push(f.name); }
+    const title = txt(d?.title) || f.name.replace(/\.(jbs|json)$/i, ''), story = Array.isArray(d?.story) ? d.story.map(txt) : [txt(d?.story)];
+    const text = [txt(d?.tagline), txt(d?.intro), ...story].filter(Boolean).join('\n');
+    const it = { id: rid(), type: TYPES[d?.type] ? d.type : guess(title, text + (d?.characters ? ' 人物剧本' : '')), title, url: '', host: '', text, images: [], hue: hash(title) % 360, qn: 0, state: d ? 'ok' : 'error' };
+    if (isFlow(d)) it.flow = d;
+    items.push(it); labels.push(f.name); }
   await place(items, from, labels);
   for (const it of items.filter(i => i._files)) { const out = []; let bad = 0;
     for (const f of it._files) { try { out.push(await api.upload(f)); } catch (_) { bad++; } }
@@ -691,9 +762,122 @@ function renderTable() {
   const pc = el('span', 'chipx', '在线 0'); pc.id = 'pcount';
   head.append(back, h, tc_, stc, el('span', 'tb__sp'), pc, btn('ghost', '清空展示', () => push(null)));
   const bodyEl = el('div', 'tb__body');
-  if (it.type === 'soup') bodyEl.append(...soupPanes(it), playersPane());
+  if (it.flow) { bodyEl.classList.add('is-flow'); bodyEl.append(flowPane(it), rolesPane(), playersPane()); }
+  else if (it.type === 'soup') bodyEl.append(...soupPanes(it), playersPane());
   else bodyEl.append(matPane(it), it.type === 'trpg' ? dicePane() : logPane('记录'), playersPane());
-  tbl.append(head, bodyEl); renderLog(); renderPlayers(); markLive(); }
+  tbl.append(head, bodyEl); if (it.flow) { renderStep(it, true); renderRoles(it); } renderLog(); renderPlayers(); markLive(); }
+
+/* ---------- 按流程开桌：步骤、选项结果一键生效、角色数值与位分、拍卖成交、结局 ---------- */
+const statName = (f, k) => (f.stats || []).find(s => s.key === k)?.name || k;
+const dtxt = (f, d) => Object.entries(d || {}).filter(([, v]) => typeof v === 'number').map(([k, v]) => `${statName(f, k)} ${v > 0 ? '+' : ''}${v}`).join('，');
+const rankOf = (f, v) => { const r = f.ranks; if (!r) return ''; const hit = (r.list || []).find(x => v >= x.min); return hit ? hit.name : (r.floor || ''); };
+const tierFor = (tiers, v) => tiers.find(t => ('max' in t && v <= t.max) || ('min' in t && v >= t.min) && !('max' in t)) || tiers[tiers.length - 1];
+function playOf(it) {
+  const f = it.flow; if (!it.play || typeof it.play !== 'object') it.play = {}; const p = it.play;
+  p.step = Math.min(Math.max(p.step | 0, 0), f.steps.length - 1); for (const k of ['stats', 'reached', 'items', 'spent', 'scores']) if (!p[k] || typeof p[k] !== 'object') p[k] = {};
+  for (const r of f.roles) { const n = r.name; if (!p.stats[n]) p.stats[n] = { ...(r.stats || {}) }; if (!Array.isArray(p.reached[n])) p.reached[n] = []; if (!Array.isArray(p.items[n])) p.items[n] = []; p.spent[n] = +p.spent[n] || 0; p.scores[n] = +p.scores[n] || 0; }
+  return p; }
+let saveT = 0; const persistSoon = () => { clearTimeout(saveT); saveT = setTimeout(persist, 600); };
+const doneFx = b => { b.classList.add('is-done'); gsap.fromTo(b, { scale: .8 }, { scale: 1, duration: .6, ease: 'elastic.out(1,.4)' }); const c = mid(b); burst(c.x, c.y, 14, 10); };
+function applyD(it, role, d, why) {
+  const f = it.flow, p = playOf(it), st = p.stats[role]; if (!st || !d) return;
+  const parts = [], hpKey = f.death?.stat, wasDead = hpKey && (st[hpKey] ?? 1) <= 0;
+  for (const [k, v] of Object.entries(d)) { if (typeof v !== 'number' || !v) continue; const a = st[k] ?? 0, b = Math.round((a + v) * 10) / 10; st[k] = b; parts.push(`${statName(f, k)} ${v > 0 ? '+' : ''}${v}（${a}→${b}）`); }
+  if (f.ranks) { const v = st[f.ranks.stat] ?? 0;
+    for (const r of [...(f.ranks.list || [])].reverse()) if (r.bonus && v >= r.min && !p.reached[role].includes(r.name)) { p.reached[role].push(r.name); for (const [k, b] of Object.entries(r.bonus)) st[k] = (st[k] ?? 0) + b; parts.push(`首次成为${r.name}：${dtxt(f, r.bonus)}`); } }
+  if (parts.length) api.note(`${role}${why ? ' · ' + why : ''}：${parts.join('，')}`);
+  if (hpKey && !wasDead && (st[hpKey] ?? 1) <= 0) { toast(`${role} 死亡`); const c = $(`.rc[data-role="${role}"]`); if (c) { const m = mid(c); burst(m.x, m.y, m.r * .6, 30); } }
+  bump(it, role); persistSoon(); }
+const cond = (it, role, w) => { const v = playOf(it).stats[role]?.[w.stat] ?? 0; return (w.gte == null || v >= w.gte) && (w.lt == null || v < w.lt); };
+function bump(it, role) { const old = $(`.rc[data-role="${role}"]`), r = it.flow.roles.find(x => x.name === role); if (!old || !r) return; const n = roleCard(it, r); old.replaceWith(n); gsap.fromTo($$('.rc__v, .rc__rank', n), { scale: 1.45 }, { scale: 1, duration: .7, ease: 'elastic.out(1,.4)' }); }
+function rolesPane() { const p = el('section', 'pane'); p.append(paneH('角色')); const box = el('div', 'roles'); box.id = 'roles'; const ol = el('ol', 'log'); ol.id = 'log'; p.append(box, ol); return p; }
+function renderRoles(it) { const box = $('#roles'); if (box) box.replaceChildren(...it.flow.roles.map(r => roleCard(it, r))); }
+function roleCard(it, r) {
+  const f = it.flow, p = playOf(it), st = p.stats[r.name], c = el('div', 'rc'); c.dataset.role = r.name;
+  const dead = f.death && (st[f.death.stat] ?? 1) <= 0; if (dead) c.classList.add('is-dead');
+  const h = el('div', 'rc__h'); h.append(el('b', '', r.name)); if (f.ranks) h.append(el('span', 'rc__rank', rankOf(f, st[f.ranks.stat] ?? 0))); if (dead) h.append(el('span', 'rc__dead', '已死亡')); c.append(h);
+  for (const s of f.stats || []) { const row = el('div', 'rc__s'), stp = +s.step || 1;
+    row.append(el('span', '', s.name), btn('rc__btn', '−', () => applyD(it, r.name, { [s.key]: -stp }, '手动')), el('b', 'rc__v', String(st[s.key] ?? 0)), btn('rc__btn', '+', () => applyD(it, r.name, { [s.key]: stp }, '手动')));
+    if (s.half) row.append(btn('rc__btn rc__btn--half', '−½', () => applyD(it, r.name, { [s.key]: -.5 }, '手动')));
+    $$('.rc__btn', row).forEach(b => b.setAttribute('aria-label', `${r.name} ${s.name} ${b.textContent}`)); c.append(row); }
+  if (f.silver) { const fi = f.steps.findIndex(s => s.id === f.silver.from); if (fi >= 0 && p.step >= fi) c.append(el('div', 'rc__m', `银两 ${((st[f.silver.stat] || 0) * (+f.silver.rate || 1) - (p.spent[r.name] || 0)).toLocaleString()} ${f.silver.unit || ''}`)); }
+  if (p.items[r.name].length) { const its = el('div', 'rc__items'); p.items[r.name].forEach((n, i) => { const b = btn('chip-i', n, () => { p.items[r.name].splice(i, 1); api.note(`${r.name} 用掉了 ${n}`); bump(it, r.name); persistSoon(); }); b.title = '用掉后点一下移除'; its.append(b); }); c.append(its); }
+  if (dead && f.death) c.append(btn('mini-b', '复活', () => { applyD(it, r.name, f.death.d, '死亡复活'); Object.assign(p.stats[r.name], f.death.revive || {}); api.note(`${r.name} 复活`); bump(it, r.name); persistSoon(); }));
+  return c; }
+function flowPane(it) {
+  const f = it.flow, p = playOf(it), pane = el('section', 'pane');
+  const ctl = el('div', 'fctl'), cnt = el('span', 'fcount'); cnt.id = 'fcount';
+  ctl.append(btn('ghost', '上一步', () => goStep(it, playOf(it).step - 1)), cnt, btn('ghost', '下一步', () => goStep(it, playOf(it).step + 1)));
+  const nav = el('nav', 'fnav'); nav.id = 'fnav'; nav.setAttribute('aria-label', '流程'); let act = null;
+  f.steps.forEach((s, i) => { if (s.act !== act) { act = s.act; nav.append(el('div', 'fnav__act', act)); } const b = btn('fnav__s', s.title, () => goStep(it, i)); b.dataset.i = i; nav.append(b); });
+  const body = el('div', 'fbody'); body.id = 'fbody'; const wrap = el('div', 'fwrap'); wrap.append(nav, body);
+  pane.append(paneH('流程', ctl), wrap); return pane; }
+function goStep(it, i) { const f = it.flow, p = playOf(it); if (i < 0 || i >= f.steps.length || i === p.step) return; const fwd = i > p.step; p.step = i; renderStep(it, false, fwd); renderRoles(it); persistSoon(); }
+function renderStep(it, first, fwd = true) {
+  const f = it.flow, p = playOf(it), s = f.steps[p.step], body = $('#fbody'); if (!body) return;
+  $$('.fnav__s').forEach(b => b.classList.toggle('is-on', +b.dataset.i === p.step)); $(`.fnav__s[data-i="${p.step}"]`)?.scrollIntoView({ block: 'nearest' });
+  const cnt = $('#fcount'); if (cnt) cnt.textContent = `${p.step + 1} / ${f.steps.length}`;
+  const head = el('div'); head.append(el('div', 'fstep__act', s.act || ''), el('h3', 'fstep__t', s.title || ''));
+  body.replaceChildren(head, ...(s.blocks || []).map(b => blockEl(it, s, b)).filter(Boolean)); body.scrollTop = 0;
+  if (!first) gsap.from(body.children, { x: fwd ? 40 : -40, opacity: 0, stagger: .04, duration: .5, ease: 'expo.out' }); }
+const pushBtn = (label, st) => btn('mini-b mini-b--ghost', label, () => push(st));
+function outcomeEl(it, o, oc) {
+  const f = it.flow, row = el('div', 'oc');
+  row.append(el('span', 'oc__who', oc.tag || (oc.who === '*' ? '其他角色' : oc.who)));
+  const body = el('div'); body.append(el('p', 'oc__t', oc.text || ''));
+  const fx = [];
+  if (oc.multi) for (const [r, d] of Object.entries(oc.multi)) fx.push(`${r} ${dtxt(f, d)}`);
+  else if (oc.d && dtxt(f, oc.d)) fx.push((oc.all ? '所有人 ' : '') + dtxt(f, oc.d));
+  if (oc.also) for (const [r, d] of Object.entries(oc.also)) fx.push(`${r} ${dtxt(f, d)}`);
+  if (fx.length) body.append(el('div', 'oc__fx', fx.join('；')));
+  const act = el('div', 'oc__a');
+  const run = role => { if (oc.multi) for (const [r, d] of Object.entries(oc.multi)) applyD(it, r, d, o.label);
+    else if (oc.all || oc.who === '全员') f.roles.forEach(r => applyD(it, r.name, oc.d, o.label));
+    else applyD(it, role, oc.d, o.label);
+    if (oc.also) for (const [r, d] of Object.entries(oc.also)) applyD(it, r, d, `${role || ''}选${o.label}`); };
+  if (oc.multi || oc.who === '全员') act.append(btn('mini-b', '生效', e => { run(); doneFx(e.currentTarget); }));
+  else { const specific = new Set(o.outcomes.filter(x => x.who !== '*').map(x => x.who));
+    const cands = oc.who === '*' ? f.roles.map(r => r.name).filter(n => !specific.has(n)) : [oc.who];
+    for (const r of cands) { const ok = !oc.when || cond(it, r, oc.when); const b = btn('mini-b' + (ok ? '' : ' is-off'), r, e => { run(r); doneFx(e.currentTarget); }); if (!ok) b.title = '当前不满足：' + (oc.tag || ''); act.append(b); } }
+  act.append(pushBtn('推送', { kind: 'text', title: o.label, text: oc.text || '' }));
+  row.append(body, act); return row; }
+function blockEl(it, s, b) {
+  const f = it.flow, p = playOf(it), w = el('div', 'fb'), h = el('div', 'fb__h');
+  switch (b.t) {
+    case 'say': h.append(el('span', 'fb__k', '主持人念'), pushBtn('推送', { kind: 'text', title: s.title, text: b.text })); w.append(h, el('p', '', b.text)); return w;
+    case 'note': w.classList.add('fb--note'); w.append(el('p', '', b.text)); return w;
+    case 'roles': for (const r of f.roles) { const rr = el('div', 'oc'); rr.append(el('span', 'oc__who', r.name), el('p', 'oc__t', `${r.tag ? r.tag + '：' : ''}${r.intro || ''}\n初始：${dtxt(f, r.stats)}`), pushBtn('推送', { kind: 'text', title: r.name, text: `${r.tag ? r.tag + '·' : ''}${r.name}\n${r.intro || ''}\n${dtxt(f, r.stats)}` })); w.append(rr); } return w;
+    case 'effect': { h.append(el('b', '', b.label || dtxt(f, b.d)), btn('mini-b', '生效', e => { if (b.who === '全员') f.roles.forEach(r => applyD(it, r.name, b.d, b.label)); else applyD(it, b.who, b.d, b.label); doneFx(e.currentTarget); })); w.append(h); return w; }
+    case 'choice': h.append(el('span', 'fb__k', b.mode === 'vote' ? '投票' : b.mode === 'rank' ? '按排名' : '各自选择'), pushBtn('推送题目', { kind: 'text', title: s.title, text: b.prompt + '\n\n' + (b.options || []).map(o => o.label).join('\n') }));
+      w.append(h, el('p', 'fb__q', b.prompt || ''));
+      for (const o of b.options || []) { const og = el('div', 'opt'); og.append(el('h4', '', o.label)); (o.outcomes || []).forEach(oc => og.append(outcomeEl(it, o, oc))); w.append(og); } return w;
+    case 'secret': h.append(el('span', 'fb__k', '私下告诉每个人')); w.append(h, el('p', '', b.text)); if (b.note) w.append(el('p', 'oc__fx', b.note)); return w;
+    case 'clue': { h.append(el('b', '', '线索 · ' + (b.title || '')), pushBtn('推送', { kind: 'text', title: '线索 · ' + (b.title || ''), text: b.text })); w.append(h, el('p', '', b.text)); if (b.explain) { const x = el('p', 'oc__fx blur', '解释：' + b.explain); x.tabIndex = 0; w.append(x); } return w; }
+    case 'truth': { h.append(el('span', 'fb__k', '真相'), pushBtn('揭晓', { kind: 'reveal', title: '真相', text: b.text })); const x = el('p', 'blur', b.text); x.tabIndex = 0; w.append(h, x); return w; }
+    case 'quiz': { h.append(el('span', 'fb__k', '题目'), pushBtn('推送题目', { kind: 'text', title: '抢答', text: b.q + '\n' + (b.options || []).join('\n') })); const a = el('p', 'oc__fx blur', '答案：' + b.a); a.tabIndex = 0;
+      w.append(h, el('p', 'fb__q', b.q), el('p', '', (b.options || []).join('　')), a, pushBtn('推送答案', { kind: 'text', title: '答案', text: b.q + '\n答案：' + b.a })); return w; }
+    case 'score': { h.append(el('span', 'fb__k', b.title || '积分')); const g = el('div', 'score');
+      for (const r of f.roles) { const cell = el('div'), n = el('b', 'n', String(p.scores[r.name] || 0)), row = el('div', 'row');
+        [-1, 1, 3, 5, 7].forEach(v => row.append(btn('mini-b mini-b--ghost', (v > 0 ? '+' : '') + v, () => { p.scores[r.name] = (p.scores[r.name] || 0) + v; n.textContent = p.scores[r.name]; gsap.fromTo(n, { scale: 1.5 }, { scale: 1, duration: .6, ease: 'elastic.out(1,.4)' }); persistSoon(); })));
+        cell.append(el('span', '', r.name), n, row); g.append(cell); } w.append(h, g); return w; }
+    case 'item': { h.append(el('b', 'it__n', b.name), el('span', 'it__g', (b.grade || '?') + ' 级'), el('span', 'it__p', `起拍 ${b.price} 两`),
+        pushBtn('推送拍品', { kind: 'text', title: '拍卖会', text: `${b.name}（${b.grade || '?'} 级）\n起拍价 ${b.price} 两` }));
+      const e = el('div', 'it__e'); (b.effects || []).forEach(x => { const r = el('p'); r.append(el('b', '', x.for + '：'), x.text); e.append(r); });
+      const deal = el('div', 'deal'), pr = el('input', 'deal__p'); pr.type = 'number'; pr.step = 1000; pr.min = 0; pr.value = b.price; pr.setAttribute('aria-label', b.name + ' 成交价');
+      deal.append(el('span', '', '成交给'), pr, ...f.roles.map(r => btn('mini-b', r.name, ev => { const pp = playOf(it); pp.items[r.name].push(b.name); pp.spent[r.name] += Math.max(0, +pr.value || 0); api.note(`${r.name} 以 ${+pr.value || 0} 两拍下 ${b.name}`); bump(it, r.name); persistSoon(); doneFx(ev.currentTarget); })),
+        pushBtn('推送效果', { kind: 'text', title: b.name, text: (b.effects || []).map(x => x.for + '：' + x.text).join('\n') }));
+      w.append(h, e, deal); return w; }
+    case 'endings': { const E = f.endings; if (!E?.byRole) return null;
+      for (const r of f.roles) { const tiers = E.byRole[r.name] || []; if (!tiers.length) continue; const v = p.stats[r.name]?.[E.stat] ?? 0; let t = tierFor(tiers, v);
+        const card = el('div', 'end'), hh = el('div', 'fb__h'), title = el('b', 'end__t'), seg = el('div', 'seg seg--sm'), x = el('p', 'end__x');
+        const show = tt => { t = tt; title.textContent = `${r.name} · ${tt.title}`; x.textContent = tt.text; $$('.seg__b', seg).forEach((bb, i) => bb.classList.toggle('is-on', tiers[i] === tt)); };
+        tiers.forEach(tt => seg.append(btn('seg__b', tt.title, () => show(tt))));
+        hh.append(title, el('span', 'end__v', `${statName(f, E.stat)} ${v}`), btn('mini-b mini-b--ghost', '推送', () => push({ kind: 'reveal', title: `${r.name} · ${t.title}`, text: t.text })));
+        card.append(hh, seg, x); show(t); w.append(card); } return w; }
+    default: return b.text ? (w.append(el('p', '', b.text)), w) : null; } }
+addEventListener('keydown', e => { if (S.view !== 'table' || !S.cur?.flow || e.target.closest('input, textarea, [contenteditable="true"]')) return;
+  if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); goStep(S.cur, playOf(S.cur).step + 1); }
+  if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); goStep(S.cur, playOf(S.cur).step - 1); } });
 
 /* ---------- 进场动画 ---------- */
 function enter(v) {
@@ -704,7 +888,7 @@ function enter(v) {
     .from(chars, { yPercent: 110, rotationX: -90, opacity: 0, stagger: .03, duration: .9, ease: 'expo.out' }, 0)
     .from('.tb__head > :not(h1)', { y: -16, opacity: 0, stagger: .04, duration: .6, ease: 'back.out(2)' }, .05)
     .from('.pane', { y: 60, opacity: 0, scale: .96, stagger: .1, duration: 1, ease: 'expo.out' }, .1)
-    .from('.thumb, .para, .ans, .die', { scale: .6, opacity: 0, stagger: { each: .012, from: 'start' }, duration: .6, ease: 'back.out(2.2)' }, .35)
+    .from('.thumb, .para, .ans, .die, .fnav__s, .rc', { scale: .6, opacity: 0, stagger: { each: .012, from: 'start' }, duration: .6, ease: 'back.out(2.2)' }, .35)
     .from('.qr', { rotationY: -50, opacity: 0, duration: 1.1, ease: 'expo.out' }, .3)
     .add($$('.qr .m').length ? gsap.from('.qr .m', { scale: 0, opacity: 0, transformOrigin: '50% 50%', duration: .35, stagger: { each: .003, from: 'random' } }) : gsap.from('.qr svg', { clipPath: 'circle(0% at 50% 50%)', duration: 1.2, ease: 'expo.out' }), .4); }
 

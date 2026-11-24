@@ -283,6 +283,7 @@ const server = http.createServer(async (req, res) => {
       if (p === "/api/assets" && req.method === "POST") return upload(req, res);
       if (p === "/api/state" && req.method === "POST") return saveState(req, res);
       if (p === "/api/stage" && req.method === "POST") return stage(req, res);
+      if (p === "/api/note" && req.method === "POST") { let b; try { b = JSON.parse(await readBody(req, 8192)); } catch { return json(res, 400, { code:"bad_json" }); } pushLog({ kind:"note", who:"主持人", text:String(b.text || "").slice(0, 300) }); return json(res, 200, { ok:true }); }
       if (p === "/api/library") return library(req, res);
       if (p === "/api/fetch" && req.method === "POST") return fetchPage(req, res);
       if (p === "/api/quit" && req.method === "POST") { json(res, 200, { ok:true }); setTimeout(() => process.exit(0), 300); return; }
