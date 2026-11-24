@@ -78,7 +78,7 @@ const roleOf = id => Object.keys(live.seats).find(r => live.seats[r].id === id) 
 const seatsPub = () => Object.fromEntries(Object.entries(live.seats).map(([r, x]) => [r, x.name]));
 const roster = () => [...new Map([...live.players.values()].map(p => [p.id, p.name])).entries()].map(([id, name]) => ({ id, name, role:roleOf(id) }));
 const seen = (post, role) => post.to === "all" || (!!role && post.to === role);
-const tableFor = role => live.table ? { key:live.table.key, title:live.table.title, roles:live.table.roles, dice:live.table.dice, me:role ? (live.table.stats[role] || null) : null } : null;
+const tableFor = role => live.table ? { key:live.table.key, title:live.table.title, roles:live.table.roles, dice:live.table.dice, pick:live.table.pick, me:role ? (live.table.stats[role] || null) : null } : null;
 const toHosts = m => { for (const r of live.hosts) sendTo(r, m); };
 const toPlayers = fn => { for (const [r, p] of live.players) { const m = fn(roleOf(p.id), p); if (m) sendTo(r, m); } };
 const toScreens = m => { for (const r of live.screens) sendTo(r, m); };
@@ -155,14 +155,14 @@ async function stage(req, res){
 const str = (v, n) => String(v ?? "").slice(0, n);
 async function tableEp(req, res){
   let b; try { b = JSON.parse(await readBody(req, 512 * 1024)); } catch { return json(res, 400, { code:"bad_json" }); }
-  const key = str(b.key, 60), roles = (Array.isArray(b.roles) ? b.roles : []).slice(0, 12).map(r => ({ name:str(r?.name, 16).trim(), tag:str(r?.tag, 20), intro:str(r?.intro, 400) })).filter(r => r.name);
+  const key = str(b.key, 60), roles = (Array.isArray(b.roles) ? b.roles : []).slice(0, 12).map(r => ({ name:str(r?.name, 16).trim(), tag:str(r?.tag, 20), intro:str(r?.intro, 400), brief:str(r?.brief, 80) })).filter(r => r.name);
   const stats = {};
   for (const r of roles) { const x = b.stats?.[r.name]; if (!x || typeof x !== "object") continue;
     stats[r.name] = { rank:str(x.rank, 20), dead:!!x.dead, stats:(Array.isArray(x.stats) ? x.stats : []).slice(0, 8).map(v => ({ name:str(v?.name, 16), value:Number(v?.value) || 0 })),
       ...(x.silver != null ? { silver:str(x.silver, 40) } : {}), ...(Array.isArray(x.items) ? { items:x.items.slice(0, 40).map(v => str(v, 30)) } : {}) }; }
   if (!live.table || live.table.key !== key) { live.posts = []; live.seats = {}; toAll({ type:"reset" }); }
   for (const r of Object.keys(live.seats)) if (!roles.some(x => x.name === r)) delete live.seats[r];
-  live.table = { key, title:str(b.title, 80), roles, dice:!!b.dice, stats };
+  live.table = { key, title:str(b.title, 80), roles, dice:!!b.dice, pick:Number(b.pick) || 0, stats };
   syncTable(); json(res, 200, { ok:true });
 }
 async function seat(req, res){

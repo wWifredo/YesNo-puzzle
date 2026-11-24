@@ -11,7 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&family=DM+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
 /* 剧本杀工坊 · 玩家页（手机）与大屏（?screen） */
-:root { --ink: #13201a; --muted: #5f6b66; --chip: #eef3fa; --blue: #6f8cff; --pink: #d0457a;
+:root { --ink: #13201a; --muted: #5f6b66; --chip: #eef3fa; --blue: #6f8cff; --pink: #d0457a; --violet: #7b5bd6;
   --irid: linear-gradient(100deg, #2f8f5b 0%, #3bb3b0 22%, #6f8cff 44%, #a77bf0 62%, #e27bb7 80%, #2f8f5b 100%);
   --soft: 0 24px 60px -28px rgba(96,120,210,.45); --glass: rgba(255,255,255,.88);
   --sans: "Instrument Sans", "Noto Sans SC", system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; --mono: "DM Mono", ui-monospace, Menlo, Consolas, monospace; }
@@ -35,9 +35,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
   padding: calc(env(safe-area-inset-top, 0px) + 10px) max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px)); background: rgba(255,255,255,.8); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
 .logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; margin-right: auto; min-width: 0; }
 .logo .bub { width: 24px; height: 24px; flex: none; }
-.off { display: none; font-size: 12px; font-weight: 700; color: var(--pink); }
+#ttl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.off { display: none; font-size: 12px; font-weight: 700; color: var(--pink); flex: none; }
 body.is-off .off { display: inline; }
-.chip { border: 0; height: 34px; max-width: 34vw; padding: 0 12px; border-radius: 999px; background: #fff; box-shadow: 0 8px 18px -10px rgba(96,120,210,.6); font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chip { flex: none; border: 0; height: 34px; max-width: 34vw; padding: 0 12px; border-radius: 999px; background: #fff; box-shadow: 0 8px 18px -10px rgba(96,120,210,.6); font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .chip--role { background: var(--ink); color: #fff; }
 main { position: relative; z-index: 1; max-width: 720px; margin: 0 auto; display: grid; gap: 14px;
   padding: 8px max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 28px) max(16px, env(safe-area-inset-left, 0px)); }
@@ -48,18 +49,30 @@ main { position: relative; z-index: 1; max-width: 720px; margin: 0 auto; display
 .jf { position: relative; display: flex; align-items: center; gap: 6px; width: min(250px, 68vw); height: 52px; padding: 0 6px 0 16px; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px rgba(19,32,26,.08), 0 16px 32px -16px rgba(96,120,210,.6); }
 .jf input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: 500 16px var(--sans); color: var(--ink); }
 .jf button { flex: none; height: 40px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--ink); color: #fff; font-weight: 700; font-size: 15px; }
-.seat { display: grid; gap: 12px; padding-top: 6px; }
-.seat h1 { margin: 6px 0 2px; font: 900 26px "Noto Sans SC", sans-serif; }
-.rolecard { position: relative; display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 4px 14px; align-items: center; text-align: left; border: 0; padding: 14px; border-radius: 22px; background: var(--glass); box-shadow: var(--soft), inset 0 0 0 1px #fff; }
-.rolecard .bub { grid-row: 1 / span 3; width: 56px; height: 56px; display: grid; place-items: center; }
-.rolecard .bub b { position: relative; font: 900 22px "Noto Sans SC", sans-serif; color: rgba(19,32,26,.4); }
-.rolecard .nm { font: 800 18px "Noto Sans SC", sans-serif; }
-.rolecard .tg { font-size: 12px; font-weight: 700; color: #7b5bd6; }
-.rolecard .in { font-size: 13px; line-height: 1.6; color: var(--muted); }
-.rolecard .st { font-size: 12px; font-weight: 700; }
-.rolecard:disabled { opacity: .5; }
-.rolecard.is-mine { box-shadow: 0 0 0 3px var(--blue), var(--soft); }
+/* 选角色：全部角色卡一屏摆开，点一下翻面看简介 */
+.seat { display: grid; gap: 12px; padding-top: 4px; }
+.seat h1 { margin: 4px 0 0; font: 900 26px "Noto Sans SC", sans-serif; }
+.rgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.rcard { position: relative; aspect-ratio: 3 / 4; perspective: 900px; }
+.rcard__in { position: absolute; inset: 0; transform-style: preserve-3d; }
+.rcard__f, .rcard__b { position: absolute; inset: 0; -webkit-backface-visibility: hidden; backface-visibility: hidden; border-radius: 22px; background: var(--glass); box-shadow: var(--soft), inset 0 0 0 1px #fff; padding: 14px; }
+.rcard__f { border: 0; display: grid; place-content: center; justify-items: center; gap: 8px; text-align: center; }
+.rcard__f .bub { width: 76px; height: 76px; display: grid; place-items: center; }
+.rcard__f .bub b { position: relative; font: 900 30px "Noto Sans SC", sans-serif; color: rgba(19,32,26,.42); }
+.rcard__f .nm { font: 900 20px "Noto Sans SC", sans-serif; }
+.rcard__f .tg { font-size: 12px; font-weight: 700; color: var(--violet); }
+.rcard__f .st { font-size: 12px; font-weight: 700; color: var(--muted); }
+.rcard__f .flip { font-size: 11px; color: var(--muted); }
+.rcard__b { transform: rotateY(180deg); display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; gap: 8px; }
+.rcard__b .nm { font: 900 16px "Noto Sans SC", sans-serif; }
+.rcard__b p { margin: 0; font-size: 13px; line-height: 1.6; overflow: auto; }
+.rcard__b .br { font: 600 11px var(--mono); color: #2b6cd6; }
+.rcard__b .go { border: 0; height: 38px; border-radius: 999px; background: var(--ink); color: #fff; font-weight: 700; font-size: 14px; }
+.rcard__b .go:disabled { background: #c9cfd8; }
+.rcard.is-taken .rcard__f { opacity: .55; }
+.rcard.is-mine .rcard__f, .rcard.is-mine .rcard__b { box-shadow: 0 0 0 3px var(--blue), var(--soft); }
 .skip { justify-self: center; border: 0; background: none; color: var(--muted); font-size: 14px; text-decoration: underline; padding: 8px; }
+/* 我的数值 */
 .mine { display: grid; gap: 10px; padding: 14px 16px; border-radius: 22px; background: var(--glass); box-shadow: var(--soft), inset 0 0 0 1px #fff; }
 .mine__h { display: flex; align-items: center; gap: 8px; }
 .mine__h b { font: 800 18px "Noto Sans SC", sans-serif; }
@@ -72,29 +85,40 @@ main { position: relative; z-index: 1; max-width: 720px; margin: 0 auto; display
 .items { display: flex; flex-wrap: wrap; gap: 6px; }
 .item { padding: 4px 10px; border-radius: 999px; background: #f1ecff; font-size: 13px; font-weight: 600; }
 .muted { color: var(--muted); font-size: 13px; }
-.stage { position: relative; min-height: 40svh; border-radius: 26px; background: var(--glass); box-shadow: var(--soft), inset 0 0 0 1px #fff; display: grid; place-items: center; overflow: hidden; padding: 18px; }
+/* 两个消息框 */
+.box { display: grid; gap: 12px; padding: 14px; border-radius: 22px; background: var(--glass); box-shadow: var(--soft), inset 0 0 0 1px #fff; }
+.boxh { display: flex; align-items: center; gap: 8px; }
+.boxh h2 { margin: 0; font-size: 15px; font-weight: 800; }
+.boxh .n { font: 500 12px var(--mono); color: var(--muted); }
+.box--priv .boxh h2 { color: var(--violet); }
+.pbubs { display: flex; flex-wrap: wrap; gap: 12px; }
+.pb { position: relative; width: 62px; height: 62px; border: 0; padding: 0; display: grid; place-items: center; background-color: transparent; }
+.pb span { position: relative; max-width: 50px; font-size: 12px; font-weight: 800; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pb.is-new::before { content: ""; position: absolute; top: 3px; right: 3px; z-index: 2; width: 12px; height: 12px; border-radius: 50%; background: var(--pink); box-shadow: 0 0 0 3px #fff; }
+.pb.is-open { box-shadow: 0 0 0 3px var(--violet), var(--soft); }
+.pdetail { display: grid; gap: 10px; padding: 14px; border-radius: 18px; background: #fff; }
+.pdetail .close { justify-self: end; border: 0; height: 30px; padding: 0 12px; border-radius: 999px; background: var(--chip); font-size: 13px; font-weight: 700; }
+.stage { position: relative; min-height: 32svh; border-radius: 18px; background: #fff; display: grid; place-items: center; overflow: hidden; padding: 16px; }
 .wait { display: grid; justify-items: center; gap: 12px; color: var(--muted); font-weight: 600; }
-.wait .bub { width: 84px; height: 84px; }
+.wait .bub { width: 76px; height: 76px; }
 .post { width: 100%; display: grid; gap: 10px; justify-items: stretch; }
 .post__h { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .post__h b { font-size: 13px; font-weight: 800; color: var(--muted); letter-spacing: .04em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .post__h .t { margin-left: auto; font: 500 11px var(--mono); color: var(--muted); flex: none; }
-.priv { flex: none; font-size: 11px; font-weight: 800; color: #fff; background: #7b5bd6; padding: 2px 8px; border-radius: 999px; }
-.post__img { display: block; max-width: 100%; max-height: 64svh; justify-self: center; border-radius: 16px; box-shadow: 0 20px 40px -24px rgba(40,60,120,.6); }
+.post__img { display: block; max-width: 100%; max-height: 60svh; justify-self: center; border-radius: 16px; box-shadow: 0 20px 40px -24px rgba(40,60,120,.6); }
 .post__t { margin: 0; font: 500 17px/1.85 "Noto Sans SC", sans-serif; white-space: pre-wrap; overflow-wrap: anywhere; }
-.post--reveal .post__h b { color: #7b5bd6; }
+.post--reveal .post__h b { color: var(--violet); }
 .st-ans { justify-self: center; font: 900 min(30vw, 150px)/1.05 "Noto Sans SC", sans-serif; }
-.st-ans--是 { color: #2f8f5b; } .st-ans--不是 { color: var(--pink); } .st-ans--无关 { color: #7d8781; } .st-ans--是也不是 { color: #7b5bd6; font-size: min(20vw, 110px); }
+.st-ans--是 { color: #2f8f5b; } .st-ans--不是 { color: var(--pink); } .st-ans--无关 { color: #7d8781; } .st-ans--是也不是 { color: var(--violet); font-size: min(20vw, 110px); }
 .st-n { justify-self: center; font: 500 14px var(--mono); color: var(--muted); }
-.hist h2 { margin: 4px 4px 8px; font-size: 14px; font-weight: 800; color: var(--muted); }
-.hist ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.hist li { padding: 12px 14px; border-radius: 18px; background: rgba(255,255,255,.8); box-shadow: 0 10px 24px -20px rgba(96,120,210,.8); }
-.hist .post__t { font-size: 15px; line-height: 1.75; }
-.hist .post__t.clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.hist .post__img { max-height: 200px; justify-self: start; }
-.hist .st-ans { font-size: 40px; justify-self: start; }
-.hist .st-n { justify-self: start; }
-.dicebox { display: grid; gap: 12px; padding: 14px; border-radius: 22px; background: var(--glass); box-shadow: var(--soft), inset 0 0 0 1px #fff; }
+.publist { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.publist li { padding: 12px 14px; border-radius: 16px; background: rgba(255,255,255,.8); }
+.publist .post__t { font-size: 15px; line-height: 1.75; }
+.publist .post__t.clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.publist .post__img { max-height: 200px; justify-self: start; }
+.publist .st-ans { font-size: 40px; justify-self: start; }
+.publist .st-n { justify-self: start; }
+/* 骰子：只有用骰子的跑团才出现 */
 .skill { width: 100%; height: 46px; border: 0; outline: 0; border-radius: 999px; padding: 0 18px; background: #fff; box-shadow: inset 0 0 0 1px rgba(19,32,26,.08); font: 500 16px var(--mono); color: var(--ink); }
 .dice { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
 .die { aspect-ratio: 1; border: 0; padding: 0; display: grid; place-items: center; font: 700 15px var(--mono); color: var(--ink); background-color: transparent; }
@@ -108,13 +132,15 @@ main { position: relative; z-index: 1; max-width: 720px; margin: 0 auto; display
 .toast { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 64px); z-index: 30; transform: translateX(-50%); max-width: 86vw; padding: 10px 18px; border-radius: 999px; background: var(--ink); color: #fff; font-weight: 700; font-size: 14px; box-shadow: 0 16px 30px -14px rgba(19,32,26,.6); opacity: 0; pointer-events: none; text-align: center; }
 .zoom { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 12px; background: rgba(12,22,32,.92); }
 .zoom img { max-width: 100%; max-height: 100%; }
-/* 大屏 */
-body.screen main { max-width: none; height: calc(100svh - 60px); grid-template-columns: minmax(0, 1fr) 360px; align-items: stretch; padding: 12px 24px 24px; }
+/* 大屏：只放公共消息 */
+body.screen main { max-width: none; height: calc(100svh - 60px); padding: 12px 24px 24px; }
+body.screen .box--pub { height: 100%; grid-template-columns: minmax(0, 1fr) 360px; grid-template-rows: auto minmax(0, 1fr); }
+body.screen .box--pub .boxh { grid-column: 1 / -1; }
 body.screen .stage { min-height: 0; height: 100%; }
 body.screen .post--big .post__t { font-size: clamp(22px, 2.4vw, 36px); }
 body.screen .post--big .st-ans { font-size: 34vh; }
-body.screen .post--big .post__img { max-height: calc(100svh - 160px); }
-body.screen .hist { overflow: auto; min-height: 0; }
+body.screen .post--big .post__img { max-height: calc(100svh - 180px); }
+body.screen .publist { overflow: auto; min-height: 0; align-content: start; }
 body.screen .chip { display: none !important; }
 </style>
 </head>
@@ -134,18 +160,26 @@ body.screen .chip { display: none !important; }
   </section>
   <section class="seat" id="seat" hidden>
     <h1 class="irid">选一个角色</h1>
-    <div id="rolelist" style="display:grid;gap:12px"></div>
+    <div class="rgrid" id="rolelist"></div>
     <button class="skip" type="button" id="skip">先不选，进去看看</button>
   </section>
   <div id="room" hidden style="display:contents">
     <section class="mine" id="mine" hidden aria-label="我的角色"></section>
-    <section class="stage" id="stage" aria-live="polite"></section>
-    <section class="dicebox" id="dicebox" hidden aria-label="骰子">
+    <section class="box box--priv" id="privbox" hidden aria-label="私人消息">
+      <div class="boxh"><h2>私人消息</h2><span class="n" id="privn"></span></div>
+      <div class="pbubs" id="pbubs"></div>
+      <div class="pdetail" id="pdetail" hidden></div>
+    </section>
+    <section class="box box--pub" aria-label="公共消息">
+      <div class="boxh"><h2>公共消息</h2><span class="n" id="pubn"></span></div>
+      <div class="stage" id="stage" aria-live="polite"></div>
+      <ol class="publist" id="publist"></ol>
+    </section>
+    <section class="box" id="dicebox" hidden aria-label="骰子">
       <input class="skill" id="skill" type="number" inputmode="numeric" min="1" max="99" placeholder="技能值（d100 检定用）" aria-label="d100 检定的技能值">
       <div class="dice" id="dice"></div>
       <div class="rolls" id="rolls"></div>
     </section>
-    <section class="hist" id="hist" hidden><h2 id="histh">之前发布的</h2><ol id="histlist"></ol></section>
   </div>
 </main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -158,9 +192,9 @@ const SCREEN = new URLSearchParams(location.search).has('screen');
 const store = { get: k => { try { return localStorage.getItem(k) || ''; } catch (_) { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} } };
 let name = store.get('jbs.name'), pid = store.get('jbs.pid');
 if (!pid) { pid = Math.random().toString(36).slice(2, 12); store.set('jbs.pid', pid); }
-let es = null, posts = [], table = null, seats = {}, role = '', skipped = false, prevMe = null, rolls = [], view = '';
-const rollName = () => role ? `${name}（${role}）`.slice(0, 16) : name;
+let es = null, posts = [], table = null, seats = {}, role = '', skipped = false, prevMe = null, rolls = [], view = '', lastPick = -1, openId = '';
 const KIND = { image: '图片', text: '文字', answer: '回答', reveal: '揭晓' };
+const rollName = () => role ? `${name}（${role}）`.slice(0, 16) : name;
 if (SCREEN) document.body.classList.add('screen');
 
 /* 背景里慢慢往上冒的小气泡 */
@@ -172,29 +206,37 @@ gsap.ticker.add(t => { fx.clearRect(0, 0, fc.width, fc.height); if (!RM && Math.
   for (const f of fz) { f.y -= f.v; const x = f.x + Math.sin(t * 2 + f.p) * 3; fx.beginPath(); fx.arc(x, f.y, f.r, 0, 7); fx.fillStyle = `rgba(255,255,255,${.5 * f.l})`; fx.fill(); fx.strokeStyle = `rgba(100,160,215,${.5 * f.l})`; fx.lineWidth = 1; fx.stroke(); } });
 const toast = m => { const t = $('#toast'); t.textContent = m; gsap.killTweensOf(t); gsap.timeline().fromTo(t, { y: -20, opacity: 0, scale: .9 }, { y: 0, opacity: 1, scale: 1, duration: .5, ease: 'back.out(2)' }).to(t, { y: -10, opacity: 0, duration: .4 }, '+=2.4'); };
 
-/* 画面切换：入座 → 选角色 → 房间 */
+/* 画面：入座 → 选角色 → 房间 */
 function show(v) { if (v === view) return; view = v;
   $('#join').hidden = v !== 'join'; $('#seat').hidden = v !== 'seat'; $('#room').hidden = v !== 'room';
-  $('#me').hidden = SCREEN || v === 'join'; $('#me').textContent = name;
+  $('#me').hidden = SCREEN || v === 'join'; $('#me').textContent = name; updRoleChip();
   if (v === 'join') { $('#nm').value = name; gsap.from('.jorb', { scale: .6, opacity: 0, duration: 1.2, ease: 'elastic.out(1,.5)' }); setTimeout(() => $('#nm').focus(), 300); }
-  if (v === 'seat') { renderSeat(); gsap.from('#rolelist > *', { y: 30, opacity: 0, stagger: .08, duration: .7, ease: 'back.out(1.8)' }); }
-  if (v === 'room') { renderRoom(); gsap.from(['#mine', '#stage', '#hist'], { y: 30, opacity: 0, stagger: .1, duration: .8, ease: 'expo.out' }); } }
+  if (v === 'seat') { renderSeat(); gsap.from('.rcard', { y: 40, scale: .8, opacity: 0, rotationY: -40, stagger: .08, duration: .9, ease: 'back.out(1.6)' }); }
+  if (v === 'room') { renderRoom(); gsap.from(['#mine', '#privbox', '.box--pub'], { y: 30, opacity: 0, stagger: .1, duration: .8, ease: 'expo.out' }); } }
 const route = () => { if (SCREEN) return show('room'); if (!name) return show('join'); if (table?.roles?.length && !role && !skipped) return show('seat'); show('room'); };
+const updRoleChip = () => { const rc = $('#rolechip'); rc.hidden = SCREEN || !table?.roles?.length || view === 'join'; rc.textContent = role || '选角色'; };
 $('#jf').addEventListener('submit', e => { e.preventDefault(); const v = $('#nm').value.trim().slice(0, 16); if (!v) { gsap.fromTo('#jf', { x: -8 }, { x: 0, duration: .5, ease: 'elastic.out(1,.3)' }); return; }
   name = v; store.set('jbs.name', name); view = ''; connect(); route(); });
 $('#me').addEventListener('click', () => show('join'));
-$('#rolechip').addEventListener('click', () => { skipped = false; show('seat'); });
+$('#rolechip').addEventListener('click', () => { skipped = false; view === 'seat' ? show('room') : show('seat'); });
 $('#skip').addEventListener('click', () => { skipped = true; show('room'); });
 
-/* 选角色 */
+/* 选角色：全部角色卡一屏摆开，点一下翻面 */
 function renderSeat() {
   const box = $('#rolelist'); box.replaceChildren(...(table?.roles || []).map(r => {
-    const taker = seats[r.name], mineR = r.name === role, b = el('button', 'rolecard' + (mineR ? ' is-mine' : '')); b.type = 'button';
+    const taker = seats[r.name], mineR = r.name === role, card = el('div', 'rcard' + (mineR ? ' is-mine' : '') + (taker && !mineR ? ' is-taken' : ''));
+    const inner = el('div', 'rcard__in'), front = el('button', 'rcard__f'), back = el('div', 'rcard__b'); front.type = 'button';
     const bb = el('span', 'bub'); bb.append(el('b', '', [...r.name][0]));
-    const nm = el('div'); nm.append(el('span', 'nm', r.name), ' ', el('span', 'tg', r.tag || ''));
-    b.append(bb, nm, el('div', 'in', r.intro || ''), el('div', 'st', mineR ? '你选的角色' : taker ? `已被 ${taker} 选了` : '点这里选'));
-    if (taker && !mineR) b.disabled = true;
-    b.addEventListener('click', () => pick(r.name)); return b; })); }
+    front.append(bb, el('span', 'nm', r.name), el('span', 'tg', r.tag || ''), el('span', 'st', mineR ? '你选的角色' : taker ? `${taker} 已选` : '可以选'), el('span', 'flip', '点一下看简介'));
+    front.setAttribute('aria-label', `${r.name}，${mineR ? '你选的角色' : taker ? taker + ' 已选' : '可以选'}，点一下看简介`);
+    const go = el('button', 'go', mineR ? '就是这个' : taker ? `${taker} 已选` : '选这个角色'); go.type = 'button'; if (taker && !mineR) go.disabled = true;
+    const bk = el('button', 'skip', '翻回去'); bk.type = 'button'; bk.style.padding = '0';
+    back.append(el('span', 'nm', `${r.name}${r.tag ? ' · ' + r.tag : ''}`), el('p', '', r.intro || ''), el('span', 'br', r.brief || ''), go);
+    inner.append(front, back); card.append(inner);
+    let flipped = false; const flip = to => { flipped = to; gsap.to(inner, { rotationY: to ? 180 : 0, duration: .7, ease: 'back.out(1.4)' }); };
+    front.addEventListener('click', () => flip(true)); back.addEventListener('click', e => { if (e.target === go) return; flip(false); });
+    go.addEventListener('click', () => mineR ? show('room') : pick(r.name));
+    return card; })); }
 async function pick(r) {
   try { const res = await fetch('/api/seat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: pid, name, role: r }) });
     if (res.status === 409) { const j = await res.json().catch(() => ({})); toast(`${r} 已被 ${j.by || '别人'} 选了`); return; }
@@ -209,27 +251,33 @@ function connect() {
   es.onerror = () => document.body.classList.add('is-off');
   es.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (_) { return; }
     if (m.type === 'init') { posts = Array.isArray(m.posts) ? m.posts : []; rolls = Array.isArray(m.rolls) ? m.rolls : []; setTable(m, true); route(); renderRoom(true); }
-    else if (m.type === 'table') { setTable(m); if (view === 'seat') renderSeat(); if (view !== 'join') route(); renderMine(); renderDice(); }
-    else if (m.type === 'post' && m.post) { posts.push(m.post); renderRoom(false, true); if (m.post.to !== 'all') navigator.vibrate?.([30, 40, 30]); }
-    else if (m.type === 'retract') { const ids = new Set(m.ids || []); posts = posts.filter(p => !ids.has(p.id)); renderRoom(); }
-    else if (m.type === 'reset') { posts = []; role = ''; skipped = false; prevMe = null; renderRoom(); }
+    else if (m.type === 'table') { setTable(m); if (view === 'seat') renderSeat(); if (view !== 'join' && view !== 'seat') route(); renderMine(); renderDice(); }
+    else if (m.type === 'post' && m.post) { posts.push(m.post); renderRoom(false, m.post);
+      if (m.post.to !== 'all') { toast('收到一条私人消息'); navigator.vibrate?.([30, 40, 30]); } }
+    else if (m.type === 'retract') { const ids = new Set(m.ids || []); posts = posts.filter(p => !ids.has(p.id)); if (ids.has(openId)) openId = ''; renderRoom(); }
+    else if (m.type === 'reset') { posts = []; role = ''; skipped = false; prevMe = null; openId = ''; renderRoom(); }
     else if (m.type === 'roll' && m.entry) { rolls.push(m.entry); renderRolls(); if (SCREEN || m.entry.who !== rollName() || m.entry.host) popRoll(m.entry, true); } };
 }
 function setTable(m, first) {
   table = m.table || null; seats = m.seats || {}; role = m.role || '';
-  $('#ttl').textContent = table?.title || '剧本杀工坊';
-  const rc = $('#rolechip'); rc.hidden = SCREEN || !table?.roles?.length || view === 'join'; rc.textContent = role || '选角色';
+  $('#ttl').textContent = table?.title || '剧本杀工坊'; updRoleChip();
+  const pk = +table?.pick || 0;
+  if (first || lastPick < 0) lastPick = pk;
+  else if (pk > lastPick) { lastPick = pk; if (!SCREEN && name) { if (!role) { skipped = false; show('seat'); } else toast('主持人请大家选角色，点右上角可以换'); } }
   const me = table?.me || null;
   if (me && prevMe && !first) { const diffs = [];
-    me.stats.forEach(s => { const o = prevMe.stats.find(x => x.name === s.name); if (o && o.value !== s.value) { const d = Math.round((s.value - o.value) * 10) / 10; diffs.push(`${s.name} ${d > 0 ? '+' : ''}${d}`); } });
+    (me.stats || []).forEach(s => { const o = (prevMe.stats || []).find(x => x.name === s.name); if (o && o.value !== s.value) { const d = Math.round((s.value - o.value) * 10) / 10; diffs.push(`${s.name} ${d > 0 ? '+' : ''}${d}`); } });
     if (me.rank && prevMe.rank && me.rank !== prevMe.rank) diffs.push(`位分：${me.rank}`);
     if (me.dead && !prevMe.dead) diffs.push('你死亡了');
     if (diffs.length) { toast(diffs.join(' · ')); navigator.vibrate?.(20); } }
   prevMe = me; }
 
-/* 房间：我的数值、最新发布、之前发布的 */
+/* 房间：我的数值、私人消息（小气泡）、公共消息 */
 const hhmm = t => { const d = new Date(t || Date.now()); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
 const fmtN = v => Number.isInteger(v) ? String(v) : v.toFixed(1);
+const readKey = () => 'jbs.read.' + (table?.key || '');
+const readSet = () => { try { return new Set(JSON.parse(store.get(readKey()) || '[]')); } catch (_) { return new Set(); } };
+const markRead = id => { const s = readSet(); s.add(id); store.set(readKey(), JSON.stringify([...s].slice(-300))); };
 function renderMine() {
   const box = $('#mine'), me = table?.me; if (SCREEN || !me || !role) { box.hidden = true; return; } box.hidden = false;
   const h = el('div', 'mine__h'); h.append(el('b', '', role)); if (me.rank) h.append(el('span', 'rank', me.rank)); if (me.dead) h.append(el('span', 'dead', '已死亡'));
@@ -239,26 +287,41 @@ function renderMine() {
   if (Array.isArray(me.items)) { const it = el('div', 'items'); if (me.items.length) me.items.forEach(n => it.append(el('span', 'item', n))); else it.append(el('span', 'muted', '还没有道具')); box.append(it); } }
 function postEl(p, big) {
   const c = el('article', 'post' + (big ? ' post--big' : '') + (p.kind === 'reveal' ? ' post--reveal' : ''));
-  const h = el('div', 'post__h'); h.append(el('b', '', p.title || KIND[p.kind] || '')); if (p.to && p.to !== 'all') h.append(el('span', 'priv', '只发给你')); h.append(el('span', 't', hhmm(p.t))); c.append(h);
+  const h = el('div', 'post__h'); h.append(el('b', '', p.title || KIND[p.kind] || ''), el('span', 't', hhmm(p.t))); c.append(h);
   if (p.kind === 'image' && p.src) { const im = el('img', 'post__img'); im.src = p.src; im.alt = p.title || '图片'; im.loading = 'lazy'; im.addEventListener('click', () => zoom(p.src)); c.append(im); }
   else if (p.kind === 'answer') { c.append(el('div', 'st-ans st-ans--' + p.text, p.text)); if (p.n) c.append(el('div', 'st-n', `第 ${p.n} 问`)); }
   else { const tx = el('p', 'post__t', p.text || ''); if (!big) { tx.classList.add('clamp'); tx.addEventListener('click', () => tx.classList.toggle('clamp')); } c.append(tx); }
   return c; }
-function renderRoom(first, fresh) {
-  renderMine(); renderDice();
-  const box = $('#stage'), last = posts[posts.length - 1];
+const shortLabel = p => (p.title || KIND[p.kind] || '消息').replace(/^[A-Za-z0-9]+[.、．]\s*/, '').replace(/\s/g, '').slice(0, 4);
+function renderPriv(fresh) {
+  const box = $('#privbox'), priv = posts.filter(p => p.to && p.to !== 'all'); box.hidden = SCREEN || (!role && !priv.length);
+  if (box.hidden) return; const read = readSet(), unread = priv.filter(p => !read.has(p.id)).length;
+  $('#privn').textContent = priv.length ? `${priv.length} 条${unread ? ' · ' + unread + ' 条未读' : ''}` : '';
+  const wrap = $('#pbubs');
+  if (!priv.length) wrap.replaceChildren(el('span', 'muted', '还没有私人消息'));
+  else wrap.replaceChildren(...[...priv].reverse().map(p => { const b = el('button', 'pb bub' + (read.has(p.id) ? '' : ' is-new') + (p.id === openId ? ' is-open' : '')); b.type = 'button';
+    b.append(el('span', '', shortLabel(p))); b.setAttribute('aria-label', `私人消息：${p.title || KIND[p.kind]}${read.has(p.id) ? '' : '，未读'}`);
+    b.addEventListener('click', () => openPriv(p.id)); return b; }));
+  if (fresh && fresh.to !== 'all') { const b = wrap.firstElementChild; if (b) { gsap.fromTo(b, { scale: 0 }, { scale: 1, duration: 1, ease: 'elastic.out(1,.45)' }); const r = b.getBoundingClientRect(); fzAt(r.left + r.width / 2, r.top + r.height / 2, 24); } }
+  const d = $('#pdetail'), p = priv.find(x => x.id === openId);
+  if (!p) { d.hidden = true; d.replaceChildren(); return; }
+  const close = el('button', 'close', '收起'); close.type = 'button'; close.addEventListener('click', () => { openId = ''; renderPriv(); });
+  d.replaceChildren(postEl(p, true), close); d.hidden = false; }
+function openPriv(id) { const was = openId === id; openId = was ? '' : id; if (!was) markRead(id); renderPriv(); if (!was) gsap.from('#pdetail', { y: -10, opacity: 0, scale: .97, duration: .5, ease: 'back.out(1.8)' }); }
+function renderPub(first, fresh) {
+  const pub = posts.filter(p => !p.to || p.to === 'all'), box = $('#stage'), last = pub[pub.length - 1];
+  $('#pubn').textContent = pub.length ? `${pub.length} 条` : '';
   if (!last) { const w = el('div', 'wait'), b = el('span', 'bub'); w.append(b, el('span', '', '等待主持人')); box.replaceChildren(w); gsap.to(b, { y: -10, scaleX: 1.05, scaleY: .95, duration: 1.6, yoyo: true, repeat: -1, ease: 'sine.inOut' }); }
   else if (box.dataset.id !== last.id) { const n = postEl(last, true); box.replaceChildren(n);
-    if (fresh && !first) { if (last.kind === 'answer') { gsap.fromTo(n.querySelector('.st-ans'), { scale: 2.4, rotation: -14, opacity: 0 }, { scale: 1, rotation: 0, opacity: 1, duration: .9, ease: 'elastic.out(1,.45)' }); navigator.vibrate?.(40); }
+    if (fresh && fresh.id === last.id && !first) { if (last.kind === 'answer') { gsap.fromTo(n.querySelector('.st-ans'), { scale: 2.4, rotation: -14, opacity: 0 }, { scale: 1, rotation: 0, opacity: 1, duration: .9, ease: 'elastic.out(1,.45)' }); navigator.vibrate?.(40); }
       else gsap.fromTo(n, { y: 30, opacity: 0, scale: .95 }, { y: 0, opacity: 1, scale: 1, duration: .7, ease: 'back.out(1.6)' });
       const r = box.getBoundingClientRect(); fzAt(r.left + r.width / 2, r.bottom - 20, last.kind === 'reveal' ? 70 : 24); } }
   box.dataset.id = last ? last.id : '';
-  const older = posts.slice(0, -1).reverse(), hist = $('#hist');
-  hist.hidden = !older.length; $('#histh').textContent = `之前发布的 · ${older.length}`;
-  $('#histlist').replaceChildren(...older.map(p => { const li = el('li'); li.append(postEl(p, false)); return li; })); }
+  $('#publist').replaceChildren(...pub.slice(0, -1).reverse().map(p => { const li = el('li'); li.append(postEl(p, false)); return li; })); }
+function renderRoom(first, fresh) { renderMine(); renderDice(); renderPriv(fresh); renderPub(first, fresh); }
 const zoom = src => { const z = el('div', 'zoom'), im = el('img'); im.src = src; im.alt = ''; z.append(im); z.addEventListener('click', () => z.remove()); document.body.append(z); gsap.from(im, { scale: .8, opacity: 0, duration: .4, ease: 'back.out(1.6)' }); };
 
-/* 骰子：只有用骰子的跑团才出现 */
+/* 骰子 */
 function renderDice() { const on = !!table?.dice && !SCREEN; $('#dicebox').hidden = !on; if (on) renderRolls(); }
 function renderRolls() { const box = $('#rolls'); box.replaceChildren(...rolls.slice(-5).reverse().map(e => { const d = el('div'); d.append(`${e.who} · ${e.expr} → `, el('b', '', String(e.total))); if (e.level) d.append(' ', el('span', 'lv lv--' + e.level, e.level)); return d; })); }
 function popRoll(e, small) {
