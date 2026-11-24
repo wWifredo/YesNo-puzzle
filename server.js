@@ -4,7 +4,7 @@
 // API Key 只保存在这台电脑上，只有本机请求能调用 Claude 和改动牌桌数据。
 "use strict";
 const http = require("http"), fs = require("fs"), path = require("path"), os = require("os"), crypto = require("crypto");
-const { exec } = require("child_process");
+const { exec, spawn } = require("child_process");
 const Anthropic = require("@anthropic-ai/sdk");
 const qrcode = require("qrcode-generator");
 
@@ -23,6 +23,28 @@ if (IS_GUI) {
   console.log = console.info = console.warn = console.error = w;
   process.on("uncaughtException", e => w("[uncaught]", e));
 }
+// 应用窗口：Edge / Chrome 的独立窗口模式，没有地址栏和标签页；窗口关了程序就退出
+const findBrowser = () => {
+  if (process.platform !== "win32") return null;
+  const roots = [process.env["ProgramFiles(x86)"], process.env.ProgramFiles, process.env.LOCALAPPDATA].filter(Boolean), list = [];
+  for (const r of roots) list.push(path.join(r, "Microsoft", "Edge", "Application", "msedge.exe"), path.join(r, "Google", "Chrome", "Application", "chrome.exe"));
+  return list.find(f => { try { return fs.existsSync(f); } catch { return false; } }) || null;
+};
+// 主持人页面连上过、又断开超过 limit 秒，就当窗口关了，程序退出；一直没连上的话 90 秒后退出
+let watching = false;
+const quitWhenHostGone = (limit = 4) => { if (watching) return; watching = true; let gone = 0, seen = false;
+  setInterval(() => { if (live.hosts.size) { seen = true; gone = 0; return; } gone++;
+    if ((seen && gone >= limit) || gone >= 90) { console.log("窗口已关闭，退出"); process.exit(0); } }, 1000); };
+// handoff：第二次双击时由马上要退出的进程打开窗口，窗口不能跟着它一起被关掉
+const openApp = (url, handoff) => {
+  const exe = findBrowser();
+  if (!exe) { openBrowser(url); if (!handoff) quitWhenHostGone(20); return; }
+  try {
+    const c = spawn(exe, [`--app=${url}`, `--user-data-dir=${path.join(DATA, "window")}`, "--no-first-run", "--no-default-browser-check", "--disable-background-mode", "--disable-extensions", "--disable-sync", "--window-size=1440,900", "--lang=zh-CN"], { stdio:"ignore", windowsHide:false, detached:!!handoff });
+    c.on("error", e => { console.error("[window]", e.message); openBrowser(url); });
+    if (handoff) c.unref(); else quitWhenHostGone();
+  } catch (e) { console.error("[window]", e.message); openBrowser(url); }
+};
 const openBrowser = url => {
   const cmd = process.platform === "win32" ? `cmd /c start "" "${url}"` : process.platform === "darwin" ? `open "${url}"` : `xdg-open "${url}"`;
   exec(cmd, { windowsHide:true }, () => {});
@@ -72,7 +94,8 @@ function servePlayer(req, res){
 }
 
 /* ---------------- 牌桌直播：主持人推送内容、所有人掷骰 ---------------- */
-const live = { posts:[], log:[], table:null, seats:{}, answers:{}, hosts:new Set(), players:new Map(), screens:new Set() };
+const live = { posts:[], log:[], table:null, seats:{}, answers:{}, requests:[], hosts:new Set(), players:new Map(), screens:new Set() };
+const reqFor = id => live.requests.filter(r => r.pid === id).map(r => ({ id:r.id, kind:r.kind, ask:r.ask }));
 const answersOf = role => Object.fromEntries(Object.entries(live.answers).filter(([, a]) => role && a[role] != null).map(([k, a]) => [k, a[role]]));
 const sendTo = (res, m) => res.write("data: " + JSON.stringify(m) + "\n\n");
 const roleOf = id => Object.keys(live.seats).find(r => live.seats[r].id === id) || "";
@@ -87,20 +110,21 @@ const toAll = (m, hostOnly) => { toHosts(m); if (!hostOnly) { toPlayers(() => m)
 // 牌桌、座位变了：主持人拿全部，玩家各自只拿自己的数值
 const syncTable = () => {
   toHosts({ type:"table", table:live.table, seats:seatsPub(), players:roster() });
-  toPlayers(role => ({ type:"table", table:tableFor(role), seats:seatsPub(), role }));
+  toPlayers((role, pl) => { const changed = pl.sent !== role; pl.sent = role;
+    return { type:"table", table:tableFor(role), seats:seatsPub(), role, ...(changed ? { posts:live.posts.filter(p => seen(p, role)), mine:answersOf(role), pending:reqFor(pl.id) } : {}) }; });
   toScreens({ type:"table", table:tableFor(""), seats:seatsPub(), role:"" });
 };
 function liveEvents(req, res, url){
   const role = url.searchParams.get("role"), host = role === "host" && isLocal(req);
   res.writeHead(200, { "content-type":"text/event-stream; charset=utf-8", "cache-control":"no-store", connection:"keep-alive", "x-accel-buffering":"no" });
   res.write("retry: 2000\n\n");
-  if (host) { live.hosts.add(res); sendTo(res, { type:"init", posts:live.posts, log:live.log, players:roster(), table:live.table, seats:seatsPub(), answers:live.answers }); }
+  if (host) { live.hosts.add(res); sendTo(res, { type:"init", posts:live.posts, log:live.log, players:roster(), table:live.table, seats:seatsPub(), answers:live.answers, requests:live.requests }); }
   else if (role === "screen") { live.screens.add(res); sendTo(res, { type:"init", posts:live.posts.filter(p => p.to === "all"), rolls:live.log.filter(e => e.kind === "roll" && !e.hidden).slice(-20), table:tableFor(""), seats:seatsPub(), role:"" }); }
   else {
     const id = String(url.searchParams.get("id") || "").replace(/[^\w-]/g, "").slice(0, 40) || crypto.randomBytes(6).toString("hex");
     const name = String(url.searchParams.get("name") || "").trim().slice(0, 16) || "玩家";
-    live.players.set(res, { id, name }); const seat = roleOf(id); if (seat) live.seats[seat].name = name;
-    sendTo(res, { type:"init", posts:live.posts.filter(p => seen(p, seat)), rolls:live.log.filter(e => e.kind === "roll" && !e.hidden).slice(-20), table:tableFor(seat), seats:seatsPub(), role:seat, mine:answersOf(seat) });
+    const seat = roleOf(id); live.players.set(res, { id, name, sent:seat }); if (seat) live.seats[seat].name = name;
+    sendTo(res, { type:"init", posts:live.posts.filter(p => seen(p, seat)), rolls:live.log.filter(e => e.kind === "roll" && !e.hidden).slice(-20), table:tableFor(seat), seats:seatsPub(), role:seat, mine:answersOf(seat), pending:reqFor(id) });
     syncTable();
   }
   const beat = setInterval(() => res.write(": k\n\n"), 20000);
@@ -165,7 +189,7 @@ async function tableEp(req, res){
   for (const r of roles) { const x = b.stats?.[r.name]; if (!x || typeof x !== "object") continue;
     stats[r.name] = { rank:str(x.rank, 20), dead:!!x.dead, stats:(Array.isArray(x.stats) ? x.stats : []).slice(0, 8).map(v => ({ name:str(v?.name, 16), value:Number(v?.value) || 0 })),
       ...(x.silver != null ? { silver:str(x.silver, 40) } : {}), ...(Array.isArray(x.items) ? { items:x.items.slice(0, 40).map(v => str(v, 30)) } : {}) }; }
-  if (!live.table || live.table.key !== key) { live.posts = []; live.seats = {}; live.answers = {}; toAll({ type:"reset" }); }
+  if (!live.table || live.table.key !== key) { live.posts = []; live.seats = {}; live.answers = {}; live.requests = []; toAll({ type:"reset" }); }
   for (const r of Object.keys(live.seats)) if (!roles.some(x => x.name === r)) delete live.seats[r];
   live.table = { key, title:str(b.title, 80), roles, dice:!!b.dice, pick:Number(b.pick) || 0, phase, cover, stats };
   syncTable(); json(res, 200, { ok:true });
@@ -180,6 +204,29 @@ async function answer(req, res){
   toHosts({ type:"answers", ask:askId, answers:a });
   toPlayers(r => r === role ? { type:"myanswer", ask:askId, choice } : null);
   json(res, 200, { ok:true, choice });
+}
+async function request(req, res){
+  let b; try { b = JSON.parse(await readBody(req, 4096)); } catch { return json(res, 400, { code:"bad_json" }); }
+  const pid = str(b.id, 40).replace(/[^\w-]/g, ""), role = roleOf(pid); if (!role) return json(res, 403, { code:"no_role" });
+  const kind = b.kind === "seat" ? "seat" : b.kind === "answer" ? "answer" : ""; if (!kind) return json(res, 400, { code:"bad_kind" });
+  const ask = kind === "answer" ? str(b.ask, 80) : "";
+  if (kind === "answer" && live.answers[ask]?.[role] == null) return json(res, 400, { code:"not_answered" });
+  if (live.requests.some(r => r.pid === pid && r.kind === kind && r.ask === ask)) return json(res, 200, { ok:true, dup:true });
+  const label = kind === "answer" ? (live.posts.find(x => x.ask?.id === ask)?.title || "这道题") : "角色";
+  live.requests.push({ id:crypto.randomBytes(4).toString("hex"), kind, ask, role, pid, name:live.seats[role]?.name || "玩家", label, t:Date.now() });
+  toHosts({ type:"requests", requests:live.requests }); json(res, 200, { ok:true });
+}
+async function resolveReq(req, res){
+  let b; try { b = JSON.parse(await readBody(req, 4096)); } catch { return json(res, 400, { code:"bad_json" }); }
+  const r = live.requests.find(x => x.id === String(b.rid || "")); if (!r) return json(res, 404, { code:"no_request" });
+  live.requests = live.requests.filter(x => x !== r);
+  if (b.ok) {
+    if (r.kind === "seat") { if (live.seats[r.role]?.id === r.pid) delete live.seats[r.role]; syncTable(); }
+    else { const a = live.answers[r.ask]; if (a) delete a[r.role]; toHosts({ type:"answers", ask:r.ask, answers:a || {} }); toPlayers(role => role === r.role ? { type:"myanswer", ask:r.ask, choice:null } : null); }
+  }
+  toHosts({ type:"requests", requests:live.requests });
+  toPlayers((role, pl) => pl.id === r.pid ? { type:"reqres", kind:r.kind, ask:r.ask, ok:!!b.ok } : null);
+  json(res, 200, { ok:true });
 }
 async function clearAnswers(req, res){
   let b; try { b = JSON.parse(await readBody(req, 4096)); } catch { return json(res, 400, { code:"bad_json" }); }
@@ -354,6 +401,7 @@ const server = http.createServer(async (req, res) => {
     if (p === "/api/roll" && req.method === "POST") return roll(req, res);
     if (p === "/api/seat" && req.method === "POST") return seat(req, res);
     if (p === "/api/answer" && req.method === "POST") return answer(req, res);
+    if (p === "/api/request" && req.method === "POST") return request(req, res);
     if (p === "/api/db/events") return events(req, res);
     if (p === "/api/db") return dbDoc(req, res, url);
     if (p === "/api/db/col") return dbCol(req, res, url);
@@ -369,6 +417,7 @@ const server = http.createServer(async (req, res) => {
       if (p === "/api/retract" && req.method === "POST") return retract(req, res);
       if (p === "/api/table" && req.method === "POST") return tableEp(req, res);
       if (p === "/api/answers/clear" && req.method === "POST") return clearAnswers(req, res);
+      if (p === "/api/request/resolve" && req.method === "POST") return resolveReq(req, res);
       if (p === "/api/note" && req.method === "POST") { let b; try { b = JSON.parse(await readBody(req, 8192)); } catch { return json(res, 400, { code:"bad_json" }); } pushLog({ kind:"note", who:"主持人", text:String(b.text || "").slice(0, 300) }); return json(res, 200, { ok:true }); }
       if (p === "/api/library") return library(req, res);
       if (p === "/api/fetch" && req.method === "POST") return fetchPage(req, res);
@@ -385,7 +434,7 @@ let tries = 0;
 server.on("error", async e => {
   if (e.code === "EADDRINUSE" && tries++ < 10) {
     // 已经开着一个工坊：直接打开它，不再起第二个
-    try { const r = await fetch(`http://127.0.0.1:${PORT}/api/ping`, { signal:AbortSignal.timeout(1500) }); if ((await r.json()).app === "jbs-workshop") { if (!process.env.JBS_NO_OPEN) openBrowser(`http://localhost:${PORT}/`); setTimeout(() => process.exit(0), 1500); return; } } catch {}
+    try { const r = await fetch(`http://127.0.0.1:${PORT}/api/ping`, { signal:AbortSignal.timeout(1500) }); if ((await r.json()).app === "jbs-workshop") { if (!process.env.JBS_NO_OPEN) openApp(`http://localhost:${PORT}/`, true); setTimeout(() => process.exit(0), 1500); return; } } catch {}
     PORT++; setTimeout(() => server.listen(PORT, "0.0.0.0"), 50); return;
   }
   console.error("启动失败：", e.message); process.exitCode = 1;
@@ -397,6 +446,6 @@ server.on("listening", () => {
   l.urls.forEach(u => console.log("  玩家（同一 Wi-Fi）：" + u));
   console.log("\n  数据保存在：" + DATA);
   console.log("  关闭这个窗口即可退出。\n");
-  if (!process.env.JBS_NO_OPEN) openBrowser(local);
+  if (!process.env.JBS_NO_OPEN) openApp(local);
 });
 server.listen(PORT, "0.0.0.0");

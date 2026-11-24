@@ -154,6 +154,14 @@ main { position: relative; z-index: 1; max-width: 760px; margin: 0 auto; display
 .choose .op.is-mine { background: var(--ink); color: #fff; }
 .choose .op:disabled:not(.is-mine) { opacity: .45; }
 .choose .done { margin: 0; font-size: 14px; font-weight: 800; color: #2f8f5b; }
+.rq { justify-self: center; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--chip); color: var(--ink); font-size: 14px; font-weight: 800; transition: transform .2s, background .2s, color .2s; }
+.rq::before { content: '↺'; font-size: 16px; }
+.rq:active { transform: scale(.95); }
+.rq.is-arm { background: var(--violet); color: #fff; }
+.rq.is-wait { background: rgba(255,186,73,.22); color: #9a5b00; }
+.rq.is-wait::before { content: '…'; }
+@media (hover: hover) { .rq:not(:disabled):hover { background: var(--ink); color: #fff; transform: translateY(-2px); } }
+.rolecard .rq { margin-top: 4px; }
 .anote { font-size: 12px; font-weight: 700; color: var(--violet); }
 .rolecard { display: grid; gap: 10px; }
 .rolecard .rc__h { display: flex; align-items: center; gap: 10px; }
@@ -264,7 +272,7 @@ const SCREEN = new URLSearchParams(location.search).has('screen');
 const store = { get: k => { try { return localStorage.getItem(k) || ''; } catch (_) { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} } };
 let name = store.get('jbs.name'), pid = store.get('jbs.pid');
 if (!pid) { pid = Math.random().toString(36).slice(2, 12); store.set('jbs.pid', pid); }
-let es = null, posts = [], table = null, seats = {}, role = '', skipped = false, prevMe = null, rolls = [], view = '', openId = '', mine = {};
+let es = null, posts = [], table = null, seats = {}, role = '', skipped = false, prevMe = null, rolls = [], view = '', openId = '', mine = {}, pend = new Set(), hold = null;
 const KIND = { image: '图片', text: '文字', answer: '回答', reveal: '揭晓' };
 const hue = s => [...(s || '')].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % 360;
 const rollName = () => role ? `${name}（${role}）`.slice(0, 16) : name;
@@ -285,7 +293,17 @@ function confirmTap(b, label, fn) { const keep = [...b.childNodes];
   b.addEventListener('click', () => { if (b.classList.contains('is-arm')) { reset(b); fn(); return; }
     $$('.is-arm').forEach(reset); b.classList.add('is-arm'); b.replaceChildren(el('span', '', label)); navigator.vibrate?.(10); b._t = setTimeout(() => reset(b), 3500); }); }
 
-/* 画面：入座 → 大厅 → 开场展示 → 选角色 → 游戏中 */
+/* 申请退回：发给主持人，同意后才生效 */
+const pkey = (kind, ask) => kind === 'seat' ? 'seat' : 'answer:' + ask;
+async function request(kind, ask) {
+  try { const r = await fetch('/api/request', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: pid, kind, ask }) });
+    if (!r.ok) { toast(r.status === 400 ? '这道题已经不用申请了' : '没发出去，再试一次'); return; }
+    pend.add(pkey(kind, ask)); toast('已发给主持人，等主持人同意'); fzAt(innerWidth / 2, innerHeight * .5, 24); navigator.vibrate?.(15); refresh(); } catch (_) { toast('连不上工坊'); } }
+function reqBtn(kind, ask, label) { const wait = pend.has(pkey(kind, ask)), b = el('button', 'rq' + (wait ? ' is-wait' : '')); b.type = 'button';
+  b.append(el('span', '', wait ? '已申请，等主持人同意' : label)); if (wait) b.disabled = true; else confirmTap(b, '再点一次：发给主持人', () => request(kind, ask)); return b; }
+const setPend = list => { pend = new Set((Array.isArray(list) ? list : []).map(x => pkey(x.kind, x.ask))); };
+
+/* 画面：入座 → 开场展示 → 选角色 → 游戏中 */
 const VIEWS = ['join', 'lobby', 'intro', 'pick', 'mycard', 'room'];
 function show(v, force) { if (v === view && !force) { refresh(); return; } view = v;
   VIEWS.forEach(k => { $('#v-' + k).hidden = k !== v; });
@@ -339,7 +357,8 @@ function openSheet(r) { $$('.sheet').forEach(x => x.remove());
   const x = el('button', 'x', '✕'); x.type = 'button'; x.setAttribute('aria-label', '关闭'); h.append(bb, tt, x);
   inn.append(h, el('p', '', r.detail || r.intro || '')); if (r.brief) inn.append(el('div', 'br', '初始：' + r.brief));
   const go = el('button', 'go', mineR ? '这是你的角色' : taker ? `${taker} 已经选了` : `确认选择 · ${r.name}`); go.type = 'button'; if (mineR || taker || role) go.disabled = true;
-  inn.append(go, el('div', 'warn', role && !mineR ? `你已经是 ${role}，不能再换` : '选定后不能更改，需要换请找主持人'));
+  inn.append(go); if (mineR && !SCREEN) inn.append(reqBtn('seat', '', '申请换角色'));
+  inn.append(el('div', 'warn', mineR ? '换角色要主持人同意' : role ? `你已经是 ${role}，要换请先在自己的角色卡里申请` : '选定后要换，需要主持人同意'));
   sh.append(inn); document.body.append(sh);
   const close = () => gsap.to(inn, { y: 60, opacity: 0, duration: .25, onComplete: () => sh.remove() });
   x.addEventListener('click', close); sh.addEventListener('click', e => { if (e.target === sh) close(); });
@@ -355,7 +374,7 @@ async function pick(r, done) {
 function renderMyCard() { const r = (table?.roles || []).find(x => x.name === role), box = $('#v-mycard'); if (!r) { box.replaceChildren(); return; }
   const others = Object.entries(seats).filter(([k]) => k !== role).map(([k, v]) => `${v} → ${k}`);
   const c = vcard(r, { view: true }); c.addEventListener('click', () => openSheet(r));
-  box.replaceChildren(el('div', 'hint', '你的角色'), c, el('p', 'hint', others.length ? '其他人：' + others.join('，') : '等其他人选角色'), el('p', 'hint', '等主持人开始游戏')); }
+  box.replaceChildren(el('div', 'hint', '你的角色'), c, reqBtn('seat', '', '申请换角色'), el('p', 'hint', others.length ? '其他人：' + others.join('，') : '等其他人选角色'), el('p', 'hint', '等主持人开始游戏')); }
 
 /* 实时连接 */
 function connect() {
@@ -364,12 +383,15 @@ function connect() {
   es.onopen = () => document.body.classList.remove('is-off');
   es.onerror = () => document.body.classList.add('is-off');
   es.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (_) { return; }
-    if (m.type === 'init') { posts = Array.isArray(m.posts) ? m.posts : []; rolls = Array.isArray(m.rolls) ? m.rolls : []; mine = m.mine || {}; setTable(m, true); route(); }
-    else if (m.type === 'table') { setTable(m); route(); }
+    if (m.type === 'init') { posts = Array.isArray(m.posts) ? m.posts : []; rolls = Array.isArray(m.rolls) ? m.rolls : []; mine = m.mine || {}; setPend(m.pending); setTable(m, true); route(); }
+    else if (m.type === 'table') { if (Array.isArray(m.posts)) { posts = m.posts; mine = m.mine || {}; setPend(m.pending); openId = ''; $('#stage').dataset.id = ''; } setTable(m); route(); if (Array.isArray(m.posts)) refresh(); }
+    else if (m.type === 'reqres') { pend.delete(pkey(m.kind, m.ask));
+      const say = m.ok ? (m.kind === 'seat' ? '主持人同意了，重新选角色吧' : '主持人同意了，重新选吧') : '主持人没有同意'; hold = { text: say, until: Date.now() + 2500 }; toast(say); navigator.vibrate?.(m.ok ? [20, 30, 20] : 40);
+      if (m.ok) fzAt(innerWidth / 2, innerHeight * .4, 40); refresh(); }
     else if (m.type === 'post' && m.post) { posts.push(m.post); if (view === 'room') { renderRoom(false, m.post); if (m.post.ask && role) { gsap.fromTo('#choose', { scale: .9, y: -10 }, { scale: 1, y: 0, duration: .9, ease: 'elastic.out(1,.5)' }); navigator.vibrate?.([20, 30, 20]); } } if (m.post.to !== 'all') { toast('收到一条私人消息'); navigator.vibrate?.([30, 40, 30]); } }
     else if (m.type === 'retract') { const ids = new Set(m.ids || []); posts = posts.filter(p => !ids.has(p.id)); if (ids.has(openId)) openId = ''; if (view === 'room') renderRoom(); }
     else if (m.type === 'myanswer') { if (m.choice == null) delete mine[m.ask]; else mine[m.ask] = m.choice; $('#stage').dataset.id = ''; if (view === 'room') renderRoom(); }
-    else if (m.type === 'reset') { posts = []; role = ''; skipped = false; prevMe = null; openId = ''; mine = {}; route(); }
+    else if (m.type === 'reset') { posts = []; role = ''; skipped = false; prevMe = null; openId = ''; mine = {}; pend = new Set(); route(); }
     else if (m.type === 'roll' && m.entry) { rolls.push(m.entry); renderRolls(); if (SCREEN || m.entry.who !== rollName() || m.entry.host) popRoll(m.entry, true); } };
 }
 function setTable(m, first) {
@@ -379,7 +401,7 @@ function setTable(m, first) {
     (me.stats || []).forEach(s => { const o = (prevMe.stats || []).find(x => x.name === s.name); if (o && o.value !== s.value) { const d = Math.round((s.value - o.value) * 10) / 10; diffs.push(`${s.name} ${d > 0 ? '+' : ''}${d}`); } });
     if (me.rank && prevMe.rank && me.rank !== prevMe.rank) diffs.push(`位分：${me.rank}`);
     if (me.dead && !prevMe.dead) diffs.push('你死亡了');
-    if (diffs.length) { toast(diffs.join(' · ')); navigator.vibrate?.(20); } }
+    if (diffs.length) { toast((hold && Date.now() < hold.until ? hold.text + ' · ' : '') + diffs.join(' · ')); navigator.vibrate?.(20); } }
   prevMe = me; }
 
 /* 游戏中：我的数值、私人消息（小气泡）、公共消息 */
@@ -410,7 +432,7 @@ function renderChoose() { const box = $('#choose'); if (SCREEN || !role) { box.h
   box.replaceChildren(h, el('p', 'q', `${p.title ? p.title + '\n' : ''}${qText(p)}`));
   p.ask.options.forEach((lab, i) => { const b = el('button', 'op' + (my === i ? ' is-mine' : '')); b.type = 'button'; b.append(el('span', 'ix', String.fromCharCode(65 + i)), el('span', '', lab.replace(/^[A-Za-z0-9]+[.、．]\s*/, '')));
     if (my != null) b.disabled = true; else confirmTap(b, `再点一次确认：${lab}`, () => answer(p.ask.id, i)); box.append(b); });
-  if (my != null) box.append(el('p', 'done', `你选了：${p.ask.options[my]}，等主持人结算`)); }
+  if (my != null) box.append(el('p', 'done', `你选了：${p.ask.options[my]}，等主持人结算`), reqBtn('answer', p.ask.id, '申请重选')); }
 function askEl(p) { const box = el('div', 'ask'), my = mine[p.ask.id];
   if (!role && !SCREEN) box.append(el('p', 'muted', '选好角色后才能作答'));
   p.ask.options.forEach((lab, i) => { const b = el('button', 'op' + (my === i ? ' is-mine' : ''), lab); b.type = 'button';
@@ -430,6 +452,7 @@ function roleCardEl() { const r = (table?.roles || []).find(x => x.name === role
   const h = el('div', 'rc__h'), bb = el('span', 'bub'); bb.append(el('b', '', [...r.name][0])); const t = el('div'); t.append(el('h3', '', r.name), el('span', 'tg', r.tag || '')); h.append(bb, t);
   c.append(h, el('p', '', r.detail || r.intro || '')); if (r.brief) c.append(el('div', 'br', '初始：' + r.brief));
   if (me?.stats?.length) c.append(el('div', 'br', '现在：' + me.stats.map(x => `${x.name} ${fmtN(x.value)}`).join(' · ') + (me.rank ? ` · ${me.rank}` : '')));
+  if (!SCREEN) c.append(reqBtn('seat', '', '申请换角色'));
   return c; }
 function renderPriv(fresh) {
   const box = $('#privbox'), priv = posts.filter(p => p.to && p.to !== 'all'); box.hidden = SCREEN || (!role && !priv.length);
