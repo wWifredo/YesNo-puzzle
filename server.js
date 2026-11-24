@@ -15,6 +15,18 @@ const BLOBS = path.join(DATA, "blobs");
 fs.mkdirSync(BLOBS, { recursive: true });
 const CFG_F = path.join(DATA, "config.json"), DB_F = path.join(DATA, "table.json"), STATE_F = path.join(DATA, "scripts.json");
 const readJSON = (f, d) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return d; } };
+// 打包成 Windows exe 时没有黑窗口：日志写进数据目录
+const IS_GUI = !!process.pkg && process.platform === "win32";
+if (IS_GUI) {
+  const LOG_F = path.join(DATA, "workshop.log");
+  const w = (...a) => { try { fs.appendFileSync(LOG_F, new Date().toISOString() + " " + a.map(x => typeof x === "string" ? x : (x && x.stack) || JSON.stringify(x)).join(" ") + "\n"); } catch {} };
+  console.log = console.info = console.warn = console.error = w;
+  process.on("uncaughtException", e => w("[uncaught]", e));
+}
+const openBrowser = url => {
+  const cmd = process.platform === "win32" ? `cmd /c start "" "${url}"` : process.platform === "darwin" ? `open "${url}"` : `xdg-open "${url}"`;
+  exec(cmd, { windowsHide:true }, () => {});
+};
 let cfg = readJSON(CFG_F, {});
 const docs = readJSON(DB_F, {});
 let saveTimer = 0;
@@ -28,10 +40,10 @@ const readBody = (req, limit) => new Promise((ok, bad) => { const parts = []; le
   req.on("end", () => ok(Buffer.concat(parts))); req.on("error", bad); });
 
 let PORT = Number(process.env.PORT) || 8848;
-function lan(){
+function lan(suffix = "/#play"){
   const rank = a => a.startsWith("192.168.") ? 0 : a.startsWith("10.") ? 1 : /^172\.(1[6-9]|2\d|3[01])\./.test(a) ? 2 : 3;
   const ips = Object.values(os.networkInterfaces()).flat().filter(i => i && (i.family === "IPv4" || i.family === 4) && !i.internal && !i.address.startsWith("169.254.")).map(i => i.address).sort((a, b) => rank(a) - rank(b));
-  const urls = ips.map(ip => `http://${ip}:${PORT}/#play`);
+  const urls = ips.map(ip => `http://${ip}:${PORT}${suffix}`);
   let qr = "";
   if (urls[0]) { const q = qrcode(0, "M"); q.addData(urls[0]); q.make(); qr = "data:image/svg+xml;base64," + Buffer.from(q.createSvgTag({ cellSize:4, margin:2, scalable:true })).toString("base64"); }
   return { urls, qr };
@@ -51,9 +63,109 @@ function serveIndex(req, res){
 let homeTpl = null;
 function serveHome(req, res){
   homeTpl ||= fs.readFileSync(path.join(PUB, "home.html"), "utf8");
-  const boot = { host: true, lan: lan() };
+  const boot = { host: true, lan: lan("/p"), gui: IS_GUI };
   const html = homeTpl.replace("<!--BOOT-->", `<script>window.__JBS_BOOT__=${JSON.stringify(boot).replace(/</g, "\\u003c")}</script>`);
   res.writeHead(200, { "content-type":MIME[".html"], "cache-control":"no-store" }); res.end(html);
+}
+function servePlayer(req, res){
+  fs.readFile(path.join(PUB, "p.html"), (e, buf) => { if (e) return json(res, 404, { code:"not_found" }); res.writeHead(200, { "content-type":MIME[".html"], "cache-control":"no-store" }); res.end(buf); });
+}
+
+/* ---------------- 牌桌直播：主持人推送内容、所有人掷骰 ---------------- */
+const live = { stage:null, log:[], hosts:new Set(), players:new Map(), screens:new Set() };
+const sendTo = (res, m) => res.write("data: " + JSON.stringify(m) + "\n\n");
+const roster = () => [...new Map([...live.players.values()].map(p => [p.id, p.name])).entries()].map(([id, name]) => ({ id, name }));
+const toAll = (m, hostOnly) => { for (const r of live.hosts) sendTo(r, m); if (!hostOnly) { for (const r of live.players.keys()) sendTo(r, m); for (const r of live.screens) sendTo(r, m); } };
+function liveEvents(req, res, url){
+  const role = url.searchParams.get("role"), host = role === "host" && isLocal(req);
+  res.writeHead(200, { "content-type":"text/event-stream; charset=utf-8", "cache-control":"no-store", connection:"keep-alive", "x-accel-buffering":"no" });
+  res.write("retry: 2000\n\n");
+  sendTo(res, { type:"init", stage:live.stage, log:live.log.filter(e => host || !e.hidden), players:roster() });
+  if (host) live.hosts.add(res);
+  else if (role === "screen") live.screens.add(res);
+  else {
+    const id = String(url.searchParams.get("id") || "").replace(/[^\w-]/g, "").slice(0, 40) || crypto.randomBytes(6).toString("hex");
+    const name = String(url.searchParams.get("name") || "").trim().slice(0, 16) || "玩家";
+    live.players.set(res, { id, name }); toAll({ type:"players", players:roster() });
+  }
+  const beat = setInterval(() => res.write(": k\n\n"), 20000);
+  res.on("close", () => { clearInterval(beat); live.hosts.delete(res); live.screens.delete(res); if (live.players.delete(res)) toAll({ type:"players", players:roster() }); });
+}
+const pushLog = e => { e.t = Date.now(); e.id = crypto.randomBytes(4).toString("hex"); live.log.push(e); if (live.log.length > 300) live.log.shift(); toAll({ type:"log", entry:e }, e.hidden); };
+const coc = (r, s) => r === 1 ? "大成功" : (r === 100 || (s < 50 && r >= 96)) ? "大失败" : r <= Math.floor(s / 5) ? "极难成功" : r <= Math.floor(s / 2) ? "困难成功" : r <= s ? "成功" : "失败";
+const lastRoll = new Map();
+async function roll(req, res){
+  const ip = req.socket.remoteAddress || "", now = Date.now();
+  if (now - (lastRoll.get(ip) || 0) < 200) return json(res, 429, { code:"slow" }); lastRoll.set(ip, now);
+  let b; try { b = JSON.parse(await readBody(req, 4096)); } catch { return json(res, 400, { code:"bad_json" }); }
+  const m = /^\s*(\d{0,2})d(\d{1,3})\s*([+-]\s*\d{1,3})?\s*$/i.exec(String(b.expr || ""));
+  const n = m ? Math.min(Math.max(+(m[1] || 1), 1), 20) : 0, f = m ? +m[2] : 0, mod = m && m[3] ? +m[3].replace(/\s/g, "") : 0;
+  if (!m || ![2, 3, 4, 6, 8, 10, 12, 20, 100].includes(f)) return json(res, 400, { code:"bad_dice" });
+  const host = isLocal(req) && b.host === true;
+  const rolls = Array.from({ length:n }, () => crypto.randomInt(1, f + 1));
+  const e = { kind:"roll", who:host ? "主持人" : (String(b.name || "").trim().slice(0, 16) || "玩家"), host, expr:`${n}d${f}${mod ? (mod > 0 ? "+" : "") + mod : ""}`, rolls, total:rolls.reduce((a, c) => a + c, 0) + mod, hidden:host && b.hidden === true };
+  const skill = Math.floor(Number(b.skill)); if (n === 1 && f === 100 && !mod && skill >= 1 && skill <= 999) { e.skill = skill; e.level = coc(e.total, skill); }
+  pushLog(e); json(res, 200, { ok:true, entry:e });
+}
+async function stage(req, res){
+  let b; try { b = JSON.parse(await readBody(req, 512 * 1024)); } catch { return json(res, 400, { code:"bad_json" }); }
+  const s = b.stage;
+  if (s === null) live.stage = null;
+  else {
+    if (!["image", "text", "answer", "reveal"].includes(s?.kind)) return json(res, 400, { code:"bad_stage" });
+    const src = typeof s.src === "string" && /^\/_blob\/[a-f0-9]{24}\.(jpg|png|webp|gif)$/.test(s.src) ? s.src : "";
+    live.stage = { kind:s.kind, src, text:String(s.text || "").slice(0, 20000), title:String(s.title || "").slice(0, 100), n:Math.floor(Number(s.n)) || 0, t:Date.now() };
+  }
+  toAll({ type:"stage", stage:live.stage });
+  if (b.log && typeof b.log.text === "string") pushLog({ kind:"note", who:"主持人", text:b.log.text.slice(0, 200) });
+  json(res, 200, { ok:true });
+}
+
+/* ---------------- 剧本库与网址抓取（只有主持人） ---------------- */
+const LIB_F = path.join(DATA, "library.json");
+async function library(req, res){
+  if (req.method === "GET") return json(res, 200, { items:readJSON(LIB_F, []) });
+  if (req.method !== "PUT") return json(res, 405, { code:"method" });
+  let buf; try { buf = await readBody(req, 50 * 1024 * 1024); if (!Array.isArray(JSON.parse(buf))) throw 0; } catch { return json(res, 400, { code:"bad_json" }); }
+  fs.writeFile(LIB_F + ".tmp", buf, e => { if (e) return json(res, 500, { code:"write" }); fs.rename(LIB_F + ".tmp", LIB_F, e2 => json(res, e2 ? 500 : 200, { ok:!e2 })); });
+}
+const ENT = { amp:"&", lt:"<", gt:">", quot:'"', apos:"'", nbsp:" ", middot:"·", hellip:"…", mdash:"—", ldquo:"“", rdquo:"”", lsquo:"‘", rsquo:"’" };
+const unent = s => s.replace(/&(#x[\da-f]+|#\d+|\w+);/gi, (m, e) => { if (e[0] !== "#") return ENT[e.toLowerCase()] ?? m; try { return String.fromCodePoint(e[1].toLowerCase() === "x" ? parseInt(e.slice(2), 16) : +e.slice(1)); } catch { return m; } });
+const decodeHtml = (buf, type) => {
+  let cs = (/charset=["']?([\w-]+)/i.exec(type) || [])[1] || (/<meta[^>]+charset=["']?([\w-]+)/i.exec(buf.subarray(0, 4096).toString("latin1")) || [])[1] || "utf-8";
+  cs = cs.toLowerCase(); if (cs === "gb2312") cs = "gbk";
+  try { return new TextDecoder(cs).decode(buf); } catch { return buf.toString("utf8"); }
+};
+const sniff = b => b[0] === 0xff && b[1] === 0xd8 ? ".jpg" : b[0] === 0x89 && b[1] === 0x50 ? ".png" : b.subarray(0, 4).toString() === "RIFF" && b.subarray(8, 12).toString() === "WEBP" ? ".webp" : b.subarray(0, 3).toString() === "GIF" ? ".gif" : null;
+const saveImg = buf => new Promise(ok => { const ext = sniff(buf); if (!ext) return ok(null); const id = crypto.randomBytes(12).toString("hex") + ext; fs.writeFile(path.join(BLOBS, id), buf, e => ok(e ? null : id)); });
+async function grab(url, ref, limit, accept){
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), 20000);
+  try {
+    const r = await fetch(url, { signal:ac.signal, redirect:"follow", headers:{ "user-agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36", accept, "accept-language":"zh-CN,zh;q=0.9", ...(ref ? { referer:ref } : {}) } });
+    if (!r.ok) throw Object.assign(new Error("http " + r.status), { code:"http_" + r.status });
+    if ((+r.headers.get("content-length") || 0) > limit) throw Object.assign(new Error("too large"), { code:"too_large" });
+    const buf = Buffer.from(await r.arrayBuffer()); if (buf.length > limit) throw Object.assign(new Error("too large"), { code:"too_large" });
+    return { buf, type:(r.headers.get("content-type") || "").toLowerCase(), url:r.url || url };
+  } finally { clearTimeout(t); }
+}
+async function fetchPage(req, res){
+  let b; try { b = JSON.parse(await readBody(req, 8192)); } catch { return json(res, 400, { code:"bad_json" }); }
+  let u; try { u = new URL(String(b.url || "").trim()); if (!/^https?:$/.test(u.protocol)) throw 0; } catch { return json(res, 400, { code:"bad_url" }); }
+  let page; try { page = await grab(u.href, "", 8 * 1024 * 1024, "text/html,application/xhtml+xml,*/*;q=0.8"); } catch (e) { console.error("[fetch]", u.href, e.message); return json(res, 502, { code:e.code || "fetch" }); }
+  if (page.type.startsWith("image/")) { const id = await saveImg(page.buf); return json(res, 200, { title:decodeURIComponent(u.pathname.split("/").pop() || u.hostname).slice(0, 80), text:"", images:id ? ["/_blob/" + id] : [], url:u.href }); }
+  const html = decodeHtml(page.buf, page.type), base = page.url;
+  const meta = p => (new RegExp(`<meta[^>]+(?:property|name)=["']${p}["'][^>]*content=["']([^"']+)`, "i").exec(html) || [])[1];
+  const title = unent(meta("og:title") || (/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html) || [])[1] || "").replace(/\s+/g, " ").trim().slice(0, 80) || u.hostname;
+  const body = html.replace(/<(script|style|noscript|svg|template|iframe|head)\b[\s\S]*?<\/\1>/gi, " ").replace(/<!--[\s\S]*?-->/g, " ");
+  const imgs = [], seen = new Set(), add = s => { if (!s || s.startsWith("data:")) return; let a; try { a = new URL(unent(s.trim()), base).href; } catch { return; } if (/\.svg(\?|#|$)/i.test(a) || seen.has(a)) return; seen.add(a); imgs.push(a); };
+  add(meta("og:image"));
+  for (const m of body.matchAll(/<img\b[^>]*>/gi)) { if (imgs.length >= 40) break; const tag = m[0]; add((/\sdata-(?:src|original|lazy-src|actualsrc)=["']([^"']+)/i.exec(tag) || /\ssrc=["']([^"']+)/i.exec(tag) || [])[1]); }
+  const text = unent(body.replace(/<br\s*\/?>/gi, "\n").replace(/<\/(p|div|h[1-6]|li|tr|section|article|blockquote|pre|dd|dt)>/gi, "\n").replace(/<[^>]+>/g, " "))
+    .replace(/[ \t\u00a0\u3000]+/g, " ").split("\n").map(s => s.trim()).filter(Boolean).join("\n").slice(0, 200000);
+  const got = []; let i = 0;
+  await Promise.all(Array.from({ length:4 }, async () => { while (i < imgs.length) { const k = i++; try { const g = await grab(imgs[k], base, 15 * 1024 * 1024, "image/avif,image/webp,image/*,*/*;q=0.8"); if (g.buf.length >= 6000) { const id = await saveImg(g.buf); if (id) got.push({ k, id }); } } catch {} } }));
+  got.sort((a, c) => a.k - c.k);
+  json(res, 200, { title, text, images:got.map(x => "/_blob/" + x.id), url:u.href });
 }
 function serveStatic(req, res, pathname){
   const file = path.normalize(path.join(PUB, decodeURIComponent(pathname)));
@@ -156,6 +268,10 @@ const server = http.createServer(async (req, res) => {
     if (p === "/" || p === "/index.html") return isLocal(req) ? serveHome(req, res) : serveIndex(req, res);
     if (p === "/console") return serveIndex(req, res);
     if (p === "/home.html") return json(res, 404, { code:"not_found" });
+    if (p === "/p") return servePlayer(req, res);
+    if (p === "/api/ping") return json(res, 200, { app:"jbs-workshop" });
+    if (p === "/api/live") return liveEvents(req, res, url);
+    if (p === "/api/roll" && req.method === "POST") return roll(req, res);
     if (p === "/api/db/events") return events(req, res);
     if (p === "/api/db") return dbDoc(req, res, url);
     if (p === "/api/db/col") return dbCol(req, res, url);
@@ -166,6 +282,10 @@ const server = http.createServer(async (req, res) => {
       if (p === "/api/config" && req.method === "POST") return config(req, res);
       if (p === "/api/assets" && req.method === "POST") return upload(req, res);
       if (p === "/api/state" && req.method === "POST") return saveState(req, res);
+      if (p === "/api/stage" && req.method === "POST") return stage(req, res);
+      if (p === "/api/library") return library(req, res);
+      if (p === "/api/fetch" && req.method === "POST") return fetchPage(req, res);
+      if (p === "/api/quit" && req.method === "POST") { json(res, 200, { ok:true }); setTimeout(() => process.exit(0), 300); return; }
       return json(res, 404, { code:"not_found" });
     }
     if (req.method !== "GET" && req.method !== "HEAD") return json(res, 405, { code:"method" });
@@ -175,8 +295,12 @@ const server = http.createServer(async (req, res) => {
 server.requestTimeout = 0; // 长剧本整理可能持续十几分钟
 
 let tries = 0;
-server.on("error", e => {
-  if (e.code === "EADDRINUSE" && tries++ < 10) { PORT++; setTimeout(() => server.listen(PORT, "0.0.0.0"), 50); return; }
+server.on("error", async e => {
+  if (e.code === "EADDRINUSE" && tries++ < 10) {
+    // 已经开着一个工坊：直接打开它，不再起第二个
+    try { const r = await fetch(`http://127.0.0.1:${PORT}/api/ping`, { signal:AbortSignal.timeout(1500) }); if ((await r.json()).app === "jbs-workshop") { if (!process.env.JBS_NO_OPEN) openBrowser(`http://localhost:${PORT}/`); setTimeout(() => process.exit(0), 1500); return; } } catch {}
+    PORT++; setTimeout(() => server.listen(PORT, "0.0.0.0"), 50); return;
+  }
   console.error("启动失败：", e.message); process.exitCode = 1;
 });
 server.on("listening", () => {
@@ -186,9 +310,6 @@ server.on("listening", () => {
   l.urls.forEach(u => console.log("  玩家（同一 Wi-Fi）：" + u));
   console.log("\n  数据保存在：" + DATA);
   console.log("  关闭这个窗口即可退出。\n");
-  if (!process.env.JBS_NO_OPEN) {
-    const cmd = process.platform === "win32" ? `cmd /c start "" "${local}"` : process.platform === "darwin" ? `open "${local}"` : `xdg-open "${local}"`;
-    exec(cmd, () => {});
-  }
+  if (!process.env.JBS_NO_OPEN) openBrowser(local);
 });
 server.listen(PORT, "0.0.0.0");

@@ -8,7 +8,7 @@
   "scripts": {
     "start": "node server.js",
     "build": "python3 tools/assemble.py src .page.html && python3 tools/build_sa.py .page.html public/index.html && python3 tools/build_home.py",
-    "exe": "npx -y @yao-pkg/pkg@6.25.0 . --targets node22-win-x64 --no-bytecode --public-packages \"*\" --public --compress GZip --output dist/GameTable.exe"
+    "exe": "npx -y @yao-pkg/pkg@6.25.0 . --targets node22-win-x64 --no-bytecode --public-packages \"*\" --public --compress GZip --output dist/GameTable.exe && python3 tools/gui_exe.py dist/GameTable.exe"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.11.0",

@@ -16,6 +16,7 @@ def copy(src, dst):
     shutil.copyfile(src, dst)
 
 copy(os.path.join(HOME, "index.html"), os.path.join(PUB, "home.html"))
+copy(os.path.join(HOME, "p.html"), os.path.join(PUB, "p.html"))
 copy(os.path.join(HOME, "favicon.svg"), os.path.join(PUB, "favicon.svg"))
 for a in ASSETS:
     copy(os.path.join(HOME, a), os.path.join(PUB, a))
