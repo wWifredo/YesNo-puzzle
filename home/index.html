@@ -2,22 +2,16 @@
 <html lang="zh-CN" data-type="software" data-radius="soft" data-ground="sage" data-buttons="pill" data-motion>
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>剧本杀工坊：给剧本杀主持人的开局工具</title>
 <meta name="description" content="把剧本整理成剧本包导入工坊，主持人拿手册控场，玩家用手机扫码入座，大屏投到电视。">
-<meta property="og:type" content="website">
-<meta property="og:title" content="剧本杀工坊：给剧本杀主持人的开局工具">
-<meta property="og:description" content="导入一本剧本就能开局：主持人、玩家、大屏各看各的。">
-<meta property="og:image" content="share.jpg">
-<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#0f1f10">
-<!-- <link rel="canonical" href="https://[the client's domain]/"> -->
+<meta name="theme-color" content="#ffffff">
 <meta name="site-kind" content="software">
 <meta name="page-type" content="software">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&family=DM+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&family=DM+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/system.css">
 <link rel="stylesheet" href="assets/ui/cards.css">
 <link rel="stylesheet" href="assets/motion/motion.css">
@@ -26,18 +20,14 @@
 <link rel="stylesheet" href="assets/icons/icon.css">
 <style>
 :root {
-  --p-bg: #0f1f10; --p-surface: #162a17; --p-ink: #ffffff; --p-muted: #9aa39a;
-  --p-accent: #c6f19d; --p-accent-ink: #0f1f10; --p-action: #c6f19d; --p-action-ink: #0f1f10;
-  --p-inv-bg: #ffffff; --p-inv-surface: #ecedec; --p-inv-ink: #0f1f10; --p-inv-muted: #606c60;
-  --p-inv-accent: #0f1f10; --p-inv-accent-ink: #ffffff; --p-inv-action: #0f1f10; --p-inv-action-ink: #ffffff;
+  --p-bg: #ffffff; --p-surface: #f4f7fb; --p-ink: #13201a; --p-muted: #5f6b66;
+  --p-accent: #2f8f5b; --p-accent-ink: #ffffff; --p-action: #13201a; --p-action-ink: #ffffff;
+  --p-inv-bg: #13201a; --p-inv-surface: #1d2c24; --p-inv-ink: #ffffff; --p-inv-muted: #a9b3ae;
+  --p-inv-accent: #c6f19d; --p-inv-accent-ink: #13201a; --p-inv-action: #ffffff; --p-inv-action-ink: #13201a;
   --font-display: "Instrument Sans", "Noto Sans SC", system-ui, sans-serif;
   --font-text: "Instrument Sans", "Noto Sans SC", system-ui, sans-serif;
   --font-mono: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  --display-weight: 500;
-  --display-tracking: -0.028em;
-  --display-tracking-xl: -0.036em;
-  --display-stretch: 96%;
-  --ly-scale: 1.04;
+  --display-weight: 500; --display-tracking: -0.028em; --display-tracking-xl: -0.036em; --display-stretch: 96%; --ly-scale: 1.04;
 }
 </style>
 <link rel="stylesheet" href="assets/ui/base.css">
@@ -46,233 +36,311 @@
 <link rel="stylesheet" href="assets/ui/checklist/fragment.css">
 <link rel="stylesheet" href="assets/ui/notify/fragment.css">
 <link rel="stylesheet" href="assets/ui/toggles/fragment.css">
-<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
 <script src="assets/backgrounds/backgrounds.js"></script>
 <script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
 <link rel="modulepreload" href="assets/moments/moments.js">
 <link rel="modulepreload" href="assets/moments/lib.js">
-<link rel="modulepreload" href="assets/moments/iris-opens/moment.js">
-<!-- page CSS: only what sits inside a visual (the empty library window, the drop zone, the join code), and one --p-h per card group -->
 <style>
-  #import .panel, #roles .panel { --p-h: 336px; }
-  #join-panel { --p-h: min(640px, calc(100svh - 240px)); }
-  /* 1024 to 1279: the three steps go two plus one, so the section takes two screens; the 2x2 panels lower to keep each row on its screen */
-  @media (min-width: 1024px) and (max-width: 1279px) { #import { --h: 2; } #import .panel { --p-h: 340px; } #roles .panel { --p-h: 280px; } }
-  /* the upright tablet: every card takes the full row */
-  @media (min-width: 640px) and (max-width: 1023px) { #import { --h: 2; } #import .panel { --p-h: 400px; } #roles .panel { --p-h: 220px; } #join-panel { --p-h: 560px; } }
-  /* the name set across the footer: five Chinese characters are wider than the kit's sizes assume */
-  .close__word { font-size: clamp(64px, 14.5vw, 216px); line-height: 1.12; }
-  @media (max-width: 639px) { .close__word { font-size: 62px; } }
-  /* the hero's window: the library with nothing in it yet */
-  .hero__media > .ui-win { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: var(--r-lg); display: grid; grid-template-rows: auto minmax(0, 1fr); }
-  .hero__media > .ui-win .ui-win__body { min-height: 0; }
-  .lib-empty { display: grid; align-content: center; justify-items: center; gap: var(--s-4); padding: var(--s-7) var(--s-6); text-align: center; height: 100%; }
-  .lib-empty__drop { display: grid; justify-items: center; gap: var(--s-3); width: 100%; max-width: 360px; padding: var(--s-7) var(--s-5); border: 1.5px dashed var(--u-line, rgba(255,255,255,.2)); border-radius: var(--r-md); }
-  .lib-empty__drop svg { width: 44px; height: 44px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; opacity: .8; }
-  .lib-empty__title { font-size: var(--t-card); font-weight: 500; }
-  .lib-empty__line { font-size: var(--t-small); color: var(--u-muted, var(--muted)); max-width: 26ch; }
-  .lib-empty__count { font-size: var(--t-label); color: var(--u-muted, var(--muted)); }
-  /* step 3: the real drop zone, the place the main action goes */
-  .drop { color: var(--ground-ink); border-color: color-mix(in oklab, var(--ground-ink) 40%, transparent) !important; display: grid; justify-items: center; align-content: center; gap: var(--s-3); height: 100%; padding: var(--s-6); text-align: center; border: 1.5px dashed rgba(255,255,255,.28); border-radius: var(--r-md); transition: border-color .2s, background-color .2s; }
-  .drop.is-over { border-color: var(--ground-ink) !important; background: color-mix(in oklab, var(--ground-ink) 8%, transparent); }
-  .drop svg { width: 40px; height: 40px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
-  .drop p { font-size: var(--t-body); }
-  .drop .drop__file { font-size: var(--t-small); color: var(--ground-muted); min-height: 1.5em; }
-  .drop input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-  /* the big screen: a television showing what the whole room may see */
-  .tv { position: absolute; inset: 32px; display: grid; align-content: center; gap: var(--s-3); padding: var(--s-6); background: #0b150c; color: #f2f7ec; border-radius: var(--r-md); box-shadow: 0 0 0 6px #1d2a1e, 0 18px 40px rgba(0,0,0,.35); }
-  .tv__stage { font-size: var(--t-small); color: #b9c4b5; }
-  .tv__big { font: var(--display-weight) clamp(26px, 2.6vw, 36px)/1.2 var(--font-display); }
-  .tv__row { display: flex; justify-content: space-between; gap: var(--s-4); font-size: var(--t-small); color: #b9c4b5; padding-top: var(--s-3); border-top: 1px solid rgba(242,247,236,.18); }
-  /* the join panel beside the statement: the code a phone scans */
-  .join { color: var(--ground-ink); display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s-6); align-items: center; padding: var(--s-7); height: 100%; }
-  .join__qr { width: 200px; height: 200px; padding: 12px; background: #fff; border-radius: var(--r-sm); }
-  .join__qr svg { width: 100%; height: 100%; display: block; }
-  .join__rows { display: grid; gap: var(--s-4); }
-  .join__rows dt { font-size: var(--t-label); color: var(--ground-ink); opacity: .85; }
-  .join__rows dd { margin: 0; font-size: var(--t-body); }
-  .join__rows code { font-family: var(--font-mono); font-size: var(--t-body); color: var(--ground-ink); }
-  @media (max-width: 1023px) { .hero .ly-float { display: none; } }
-  @media (max-width: 639px) {
-    .faq__item--desk { display: none; }
-    #import .panel { --p-h: 250px; } #roles .panel { --p-h: 170px; } #join-panel { --p-h: 340px; }
-    .join { grid-template-columns: 1fr; justify-items: start; padding: var(--s-5); }
-    .join__qr { width: 160px; height: 160px; }
-  }
+/* PC 版：白底气泡。页面骨架、按钮、卡片和 UI 片段来自组件库，下面是叠在上面的气泡与炫光层。 */
+:root {
+  --ink: #13201a; --green: #2f8f5b;
+  --irid: linear-gradient(100deg, #2f8f5b 0%, #3bb3b0 22%, #6f8cff 44%, #a77bf0 62%, #e27bb7 80%, #2f8f5b 100%);
+  --soft: 0 30px 70px -30px rgba(96,120,210,.38);
+}
+body { cursor: none; background: #fff; }
+a, button, label { cursor: none; }
+/* 漂浮的气泡层、鼠标气泡尾迹 */
+#bubbles { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
+#trail { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 9998; }
+.cur-dot, .cur-ring { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 9999; border-radius: 50%; opacity: 0; }
+.cur-dot { width: 8px; height: 8px; margin: -4px 0 0 -4px; background: var(--ink); }
+.cur-ring { width: 46px; height: 46px; margin: -23px 0 0 -23px;
+  background: radial-gradient(circle at 32% 28%, rgba(255,255,255,.95) 0 8%, rgba(255,255,255,0) 18%), radial-gradient(circle, rgba(255,255,255,0) 58%, rgba(150,200,255,.35) 78%, rgba(200,160,255,.55) 92%, rgba(130,230,200,.7) 100%);
+  box-shadow: 0 6px 18px -6px rgba(96,120,210,.5); }
+.progress { position: fixed; left: 0; top: 0; height: 4px; width: 100%; background: var(--irid); transform-origin: 0 50%; transform: scaleX(0); z-index: 10001; }
+main, footer { position: relative; z-index: 2; }
+/* 一颗颗玻璃气泡：高光、彩虹边、会晃 */
+.bb { position: absolute; width: var(--s); height: var(--s); z-index: 2; pointer-events: none; }
+.bb > i { position: absolute; inset: 0; border-radius: 50%;
+  background: radial-gradient(circle at 30% 26%, rgba(255,255,255,.98) 0 5%, rgba(255,255,255,0) 13%),
+              radial-gradient(circle at 70% 78%, rgba(255,255,255,.7) 0 2.5%, rgba(255,255,255,0) 7%),
+              radial-gradient(circle, rgba(255,255,255,0) 52%, rgba(160,215,255,.22) 68%, rgba(205,170,255,.38) 84%, rgba(140,235,200,.55) 100%);
+  box-shadow: inset 0 0 34px rgba(255,255,255,.75), inset 10px -16px 44px rgba(255,160,215,.22), inset -12px 12px 44px rgba(130,210,255,.25), var(--soft);
+}
+.bb > i::after { content: ""; position: absolute; inset: 0; border-radius: 50%; padding: 2px;
+  background: conic-gradient(#9fe7ff, #c9a8ff, #ffb3d9, #fff0a8, #9ff0c8, #9fe7ff);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  opacity: .8; animation: spin 7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+/* 首屏 */
+.hero { position: relative; isolation: isolate; overflow: hidden; }
+.hero::after { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: radial-gradient(55% 70% at 22% 45%, rgba(255,255,255,.75), transparent 70%); }
+.hero .wrap { position: relative; z-index: 1; }
+.hero h1 { font-weight: 900; font-size: 86px; line-height: 1.06; letter-spacing: -.02em; white-space: nowrap; max-width: none; filter: drop-shadow(0 14px 30px rgba(111,140,255,.25)); perspective: 900px; }
+.hero h1 .ch, .irid { display: inline-block; background: var(--irid) fixed; background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: sheen 7s linear infinite; }
+.hero h1 .ch { transform-origin: 50% 100% -30px; }
+@keyframes sheen { to { background-position: -220% 0; } }
+.hero__kicker { font-family: var(--font-mono); letter-spacing: .04em; }
+.btn { position: relative; overflow: hidden; will-change: transform; }
+.btn::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.6) 50%, transparent 70%); transform: translateX(-130%); transition: transform .8s cubic-bezier(.16,1,.3,1); pointer-events: none; }
+.btn:hover::after { transform: translateX(130%); }
+.btn.btn--primary { animation: pulse 2.6s ease-out infinite; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(167,123,240,.45), 0 14px 34px -12px rgba(96,120,210,.6); } 70% { box-shadow: 0 0 0 18px rgba(167,123,240,0), 0 14px 34px -12px rgba(96,120,210,.6); } 100% { box-shadow: 0 0 0 0 rgba(167,123,240,0), 0 14px 34px -12px rgba(96,120,210,.6); } }
+/* 首屏窗口：3D 倾斜、扫光、绕着飞的来源标签 */
+.hero__media { overflow: visible !important; background: none !important; perspective: 1400px; }
+.hero__media > .tiltbox { position: absolute; inset: 0; transform-style: preserve-3d; will-change: transform; }
+.hero__media .ui-win { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: var(--r-lg); display: grid; grid-template-rows: auto minmax(0,1fr); background: rgba(255,255,255,.93); box-shadow: 0 50px 120px -40px rgba(80,100,200,.45), 0 0 0 1px rgba(255,255,255,.9), inset 0 1px 0 #fff; }
+.hero__media .ui-win .ui-win__body { min-height: 0; }
+.glare { position: absolute; inset: 0; border-radius: var(--r-lg); pointer-events: none; background: radial-gradient(circle at var(--gx,50%) var(--gy,30%), rgba(255,255,255,.7), transparent 45%); mix-blend-mode: soft-light; z-index: 3; }
+.lib-empty { display: grid; align-content: center; justify-items: center; gap: var(--s-4); padding: var(--s-7) var(--s-6); text-align: center; height: 100%; }
+.lib-empty__drop { position: relative; display: grid; justify-items: center; gap: var(--s-3); width: 100%; max-width: 360px; padding: var(--s-7) var(--s-5); border-radius: var(--r-md); }
+.ants { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.ants rect { fill: rgba(111,140,255,.05); stroke: url(#irid-s); stroke-width: 2; stroke-dasharray: 8 8; animation: ants 1s linear infinite; }
+@keyframes ants { to { stroke-dashoffset: -16; } }
+.lib-empty__drop svg.ic, .drop svg.ic { width: 48px; height: 48px; fill: none; stroke: #6f8cff; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.lib-empty__drop svg.ic { animation: bob 1.8s ease-in-out infinite; }
+.lib-empty__title { font-size: var(--t-card); font-weight: 600; }
+.lib-empty__line { font-size: var(--t-small); color: var(--muted); }
+.lib-empty__count { font-size: var(--t-label); color: var(--muted); font-family: var(--font-mono); }
+.chip-orbit { position: absolute; left: 0; top: 0; z-index: 4; padding: 9px 16px; border-radius: 999px; font-size: 14px; font-weight: 500; color: var(--ink); background: rgba(255,255,255,.9); border: 1px solid rgba(255,255,255,.95); box-shadow: 0 12px 30px -10px rgba(96,120,210,.45), inset 0 1px 0 #fff; white-space: nowrap; pointer-events: none; }
+.chip-orbit i { display: inline-block; width: 9px; height: 9px; margin-right: 8px; border-radius: 50%; background: conic-gradient(#9fe7ff, #c9a8ff, #ffb3d9, #9ff0c8, #9fe7ff); }
+#orbit { position: absolute; inset: -40px; width: calc(100% + 80px); height: calc(100% + 80px); overflow: visible; pointer-events: none; z-index: 4; }
+#orbit path { fill: none; stroke: rgba(111,140,255,.3); stroke-width: 1; stroke-dasharray: 2 6; }
+.section h2 .ch { display: inline-block; }
+/* 跑马灯：大字，描边和彩虹实心交替 */
+main > section[aria-label="能放进来的东西"] { height: auto !important; min-height: 0 !important; overflow: hidden; padding-block: 56px; }
+[data-moment="marquee-row"] .mo-mq__track li { font: 900 88px/1.15 var(--font-display); letter-spacing: -.01em; color: transparent; -webkit-text-stroke: 1.5px var(--ink); }
+[data-moment="marquee-row"] .mo-mq__track li:nth-child(even) { -webkit-text-stroke: 0; background: var(--irid); -webkit-background-clip: text; background-clip: text; }
+/* 三步：钉住画面横向走 */
+#import { height: auto !important; overflow: hidden; }
+#import .hs { position: relative; margin-top: var(--s-7); }
+#import .track { display: flex; gap: 48px; width: max-content; padding-right: 30vw; }
+#import .track > article { width: 560px; flex: none; }
+#import .panel { --p-h: 400px; }
+#import .step-num { width: 56px; height: 56px; font-size: 22px; background: #fff; color: var(--ink); box-shadow: 0 0 0 1px rgba(19,32,26,.06), 0 12px 30px -8px rgba(111,140,255,.55); }
+#import .card { transform-style: preserve-3d; }
+#steps-line { position: absolute; left: 0; top: 28px; height: 40px; overflow: visible; pointer-events: none; }
+#steps-line path { fill: none; stroke: url(#irid-s); stroke-width: 3; stroke-linecap: round; }
+.panel:has(> .drop) { background: radial-gradient(70% 80% at 25% 20%, #efe6ff, transparent 70%), radial-gradient(70% 80% at 85% 90%, #dff6ec, transparent 70%), #f5f8ff; box-shadow: var(--soft); }
+.drop { position: relative; display: grid; justify-items: center; align-content: center; gap: var(--s-3); height: 100%; padding: var(--s-6); text-align: center; color: var(--ink); border-radius: var(--r-md); }
+.drop .ants { inset: 14px; width: calc(100% - 28px); height: calc(100% - 28px); }
+.drop.is-over .ants rect { stroke-width: 3.5; }
+.drop svg.ic { animation: bob 1.8s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(-8px); } }
+.drop p { font-size: 22px; font-weight: 600; position: relative; }
+.drop .drop__file { font-size: var(--t-small); min-height: 1.5em; position: relative; }
+.drop input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+/* 效果面板：粉彩底，玻璃 UI 浮在上面 */
+.panel[data-fx] { box-shadow: var(--soft), 0 0 0 1px rgba(255,255,255,.9); }
+.panel .ui.ui-panel { box-shadow: 0 24px 60px -24px rgba(80,100,200,.45); }
+main > section#roles, main > section#numbers, main > section[data-moment="letters-assemble"] { height: auto !important; min-height: 0 !important; padding-block: 160px; }
+#roles .wrap > .group { margin-bottom: 24px; }
+#roles .panel { --p-h: 336px; }
+#roles .card { transform-style: preserve-3d; will-change: transform; }
+.tv { position: absolute; inset: 32px; display: grid; align-content: center; gap: var(--s-3); padding: var(--s-6); background: #0b150c; color: #f2f7ec; border-radius: var(--r-md); box-shadow: 0 0 0 6px #1d2a1e, 0 30px 60px -20px rgba(40,50,120,.55); overflow: hidden; }
+.tv::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(255,255,255,.04) 0 1px, transparent 1px 3px); pointer-events: none; }
+.tv__stage { font-size: var(--t-small); color: #b9c4b5; }
+.tv__big { font: 900 clamp(28px, 2.8vw, 40px)/1.2 var(--font-display); color: #c6f19d; text-shadow: 0 0 24px rgba(198,241,157,.55); }
+.tv__row { display: flex; justify-content: space-between; gap: var(--s-4); font-size: var(--t-small); color: #b9c4b5; padding-top: var(--s-3); border-top: 1px solid rgba(242,247,236,.18); font-family: var(--font-mono); }
+/* 数字 */
+#numbers .stats { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 24px; margin-top: var(--s-7); }
+#numbers .stat { display: flex; flex-direction: column; align-items: center; text-align: center; }
+#numbers .t-stat { order: 0; font-size: 200px; line-height: 1; font-weight: 900; background: var(--irid) fixed; background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: sheen 7s linear infinite; }
+#numbers .stat__u { order: 1; font-size: 28px; font-weight: 500; color: var(--ink); margin-top: 8px; }
+/* 开桌：二维码一格格亮起，彩虹波纹 */
+.join { position: relative; color: var(--ink); display: grid; grid-template-columns: auto minmax(0,1fr); gap: var(--s-6); align-items: center; padding: var(--s-7); height: 100%; }
+.join__qr { position: relative; width: 220px; height: 220px; padding: 12px; background: #fff; border-radius: var(--r-sm); box-shadow: var(--soft); }
+.join__qr svg { width: 100%; height: 100%; display: block; position: relative; z-index: 1; }
+.join__qr .ring { position: absolute; left: 50%; top: 50%; width: 220px; height: 220px; margin: -110px 0 0 -110px; border-radius: 50%; border: 2px solid #a77bf0; animation: radar 2.4s cubic-bezier(.2,.6,.3,1) infinite; z-index: 0; }
+.join__qr .ring:nth-child(2) { animation-delay: .8s; border-color: #3bb3b0; } .join__qr .ring:nth-child(3) { animation-delay: 1.6s; border-color: #e27bb7; }
+@keyframes radar { from { transform: scale(.7); opacity: .9; } to { transform: scale(2.4); opacity: 0; } }
+.join__rows { display: grid; gap: var(--s-4); }
+.join__rows dt { font-size: var(--t-label); color: var(--muted); }
+.join__rows dd { margin: 0; font-size: var(--t-body); font-weight: 600; }
+.join__rows code { font-family: var(--font-mono); font-size: 18px; color: var(--ink); }
+/* 页尾 */
+.close--word .close__word { font-weight: 900; font-size: clamp(120px, 15vw, 230px); line-height: 1.12; background: var(--irid); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: sheen 8s linear infinite; }
+/* 背景里的海：滚到下一节时水面从下往上漫过，像沉进水里；只画在背景，内容浮在上面 */
+html { scroll-behavior: auto !important; }
+#sea { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+#confetti { position: fixed; inset: 0; pointer-events: none; z-index: 10000; }
+#confetti i { position: absolute; left: 0; top: 0; width: 12px; height: 12px; border-radius: 50%; }
 </style>
 </head>
 <body>
-<!-- type: software (kind software)
-     deal: hero split, nav nav-centre, close close-word, footer footer-dark, rhythm space (one ground; the iris section on the surface ground),
-     buttons pill, mark dots, palette forest-pale-lime (night-garden green with a lantern-lime accent: the table lit in the dark), type instrument + Noto Sans SC for the Chinese
-     moments: iris-opens in #table -->
+<canvas id="sea" aria-hidden="true"></canvas>
+<canvas id="bubbles" aria-hidden="true"></canvas>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="irid-s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3bb3b0"/><stop offset=".35" stop-color="#6f8cff"/><stop offset=".7" stop-color="#a77bf0"/><stop offset="1" stop-color="#e27bb7"/></linearGradient></defs></svg>
+<canvas id="trail" aria-hidden="true"></canvas>
+<div class="cur-dot" aria-hidden="true"></div><div class="cur-ring" aria-hidden="true"></div>
+<div class="progress" aria-hidden="true"></div>
+<div id="confetti" aria-hidden="true"></div>
 <header class="nav nav--centre">
   <div class="wrap nav__bar">
     <a class="skip-link" href="#top">跳到正文</a>
     <a class="nav__logo" href="#top"><span class="mark" data-mark="dots" aria-hidden="true"></span>剧本杀工坊</a>
     <nav class="nav__links" aria-label="主导航">
       <div class="nav__item"><a class="nav__link" href="#import">导入</a></div>
-      <div class="nav__item">
-        <a class="nav__link" href="#roles">视角 <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-        <div class="nav__menu">
-          <div class="wrap grid">
-            <div class="menu-col span-4">
-              <p class="t-label">一本剧本，三块屏</p>
-              <a href="#role-host">主持人<span>手册、流程、发线索、揭结局</span></a>
-              <a href="#role-player">玩家<span>手机扫码，只看自己的身份卡</span></a>
-              <a href="#role-screen">大屏<span>投到电视，显示公开的内容</span></a>
-            </div>
-          </div>
-        </div>
-      </div>
+      <div class="nav__item"><a class="nav__link" href="#roles">视角</a></div>
       <div class="nav__item"><a class="nav__link" href="#table">开桌</a></div>
-      <div class="nav__item"><a class="nav__link" href="#faq">问答</a></div>
     </nav>
-    <div class="nav__actions">
-      <a class="btn btn--primary" href="#import">导入剧本</a>
-    </div>
-    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="菜单">
-      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-    </button>
+    <div class="nav__actions"><a class="btn btn--primary magnet" href="#import">导入剧本</a></div>
   </div>
 </header>
 
 <main id="top">
-  <section class="hero hero--split" data-enter aria-labelledby="hero-h">
+  <section class="hero hero--split" data-fx="aurora-curtains" data-fx-seed="11" data-fx-palette='{"bg":"#ffffff","surface":"#f6f9ff","ink":"#a9e6cf","muted":"#e6edf8","accent":"#c7b3ff","accentInk":"#13201a"}' data-fx-params='{"calmX":0.22,"calmY":0.45}' aria-labelledby="hero-h">
+    <span class="bb" style="--s:300px;left:37%;top:6%" data-d="1.2"><i></i></span>
+    <span class="bb" style="--s:150px;left:45%;top:64%" data-d="2"><i></i></span>
+    <span class="bb" style="--s:110px;right:3%;top:5%" data-d="1.6"><i></i></span>
+    <span class="bb" style="--s:84px;left:5%;bottom:9%" data-d="2.4"><i></i></span>
+    <span class="bb" style="--s:56px;left:30%;bottom:18%" data-d="3"><i></i></span>
+    <span class="bb" style="--s:220px;right:-50px;bottom:-70px" data-d="1"><i></i></span>
     <div class="wrap"><div class="hero-text grid hero__grid">
-      <div class="hero__text span-5">
-        <p class="hero__kicker"><span class="dot" aria-hidden="true"></span>剧本库里还没有剧本</p>
-        <h1 id="hero-h">剧本杀主持人的开局工具</h1>
-        <p class="hero__lead">把网页链接、文字或截图发给 Claude，它整理成一个剧本包；拖进工坊，主持人拿手册控场，玩家用手机扫码入座。剧本只存在这台电脑上。</p>
-        <div class="btn-row"><a class="btn btn--primary" href="#import">导入剧本<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="btn btn--secondary" href="#roles">看三种视角</a></div>
+      <div class="hero__text span-6">
+        <p class="hero__kicker"><span class="dot" aria-hidden="true"></span><span id="kicker">剧本库里还没有剧本</span></p>
+        <h1 id="hero-h">剧本杀主持人的<br>开局工具</h1>
+        <div class="btn-row"><a class="btn btn--primary magnet" href="#import">导入剧本<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="btn btn--secondary magnet" href="#roles">看三种视角</a></div>
       </div>
       <div class="hero__media span-6 start-7">
-        <div class="ui ui-panel ui-win" role="img" aria-label="剧本库窗口：还没有剧本，中间是拖入剧本包的区域">
-          <div class="ui-win__bar">
-            <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-            <span class="ui-win__crumb">剧本杀工坊 <i>/</i> <b>剧本库</b></span>
-            <span class="ui-spacer"></span>
-            <span class="ui-win__search" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg><span class="ui-win__ph">搜索剧本</span><span class="ui-kbd">/</span></span>
-          </div>
-          <div class="ui-win__body">
-            <nav class="ui-win__side" aria-hidden="true">
-              <span class="ui-win__nav is-on"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M3 2.5h7l3 3v8H3z"/><path d="M10 2.5v3h3"/></svg>全部剧本<em>0</em></span>
-              <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3l2 1.5"/></svg>开局中<em>0</em></span>
-              <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg>已复盘<em>0</em></span>
-              <span class="ui-win__label">来源</span>
-              <span class="ui-win__nav"><span class="ui-win__hash">#</span>网页链接</span>
-              <span class="ui-win__nav"><span class="ui-win__hash">#</span>文字</span>
-              <span class="ui-win__nav"><span class="ui-win__hash">#</span>截图</span>
-            </nav>
-            <div class="ui-win__main lib-empty">
-              <div class="lib-empty__drop">
-                <svg viewBox="0 0 44 44" aria-hidden="true"><path d="M12 6h14l8 8v24H12z"/><path d="M26 6v8h8"/><path d="M23 20v12M17 26h12"/></svg>
-                <span class="lib-empty__title">还没有剧本</span>
-                <span class="lib-empty__line">把 Claude 给你的 .jbs 剧本包拖到这里</span>
+        <div class="tiltbox" id="tiltbox">
+          <div class="ui ui-panel ui-win" role="img" aria-label="剧本库窗口：还没有剧本，中间是拖入剧本包的区域">
+            <div class="ui-win__bar">
+              <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="ui-win__crumb">剧本杀工坊 <i>/</i> <b>剧本库</b></span>
+              <span class="ui-spacer"></span>
+              <span class="ui-win__search" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg><span class="ui-win__ph">搜索剧本</span><span class="ui-kbd">/</span></span>
+            </div>
+            <div class="ui-win__body">
+              <nav class="ui-win__side" aria-hidden="true">
+                <span class="ui-win__nav is-on"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M3 2.5h7l3 3v8H3z"/><path d="M10 2.5v3h3"/></svg>全部剧本<em>0</em></span>
+                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3l2 1.5"/></svg>开局中<em>0</em></span>
+                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg>已复盘<em>0</em></span>
+                <span class="ui-win__label">来源</span>
+                <span class="ui-win__nav"><span class="ui-win__hash">#</span>网页链接</span>
+                <span class="ui-win__nav"><span class="ui-win__hash">#</span>文字</span>
+                <span class="ui-win__nav"><span class="ui-win__hash">#</span>截图</span>
+              </nav>
+              <div class="ui-win__main lib-empty">
+                <div class="lib-empty__drop">
+                  <svg class="ants" preserveAspectRatio="none" aria-hidden="true"><rect x="1" y="1" width="99%" height="99%" rx="12" ry="12" style="width:calc(100% - 2px);height:calc(100% - 2px)"/></svg>
+                  <svg class="ic" viewBox="0 0 44 44" aria-hidden="true"><path d="M12 6h14l8 8v24H12z"/><path d="M26 6v8h8"/><path d="M23 20v12M17 26h12"/></svg>
+                  <span class="lib-empty__title">还没有剧本</span>
+                  <span class="lib-empty__line">拖入 .jbs 剧本包</span>
+                </div>
+                <span class="lib-empty__count" id="libcount">0 本剧本 · 0 场对局</span>
               </div>
-              <span class="lib-empty__count">0 本剧本 · 0 场对局</span>
             </div>
           </div>
+          <div class="glare" aria-hidden="true"></div>
         </div>
-        <div class="ly-float">
-          <div class="ly-float__row"><span class="ly-live">剧本库</span><span>0 本</span></div>
-          <div class="ly-float__title">导入第一本后就能开桌</div>
-        </div>
+        <svg id="orbit" aria-hidden="true"><path id="orbit-path"/></svg>
+        <span class="chip-orbit" aria-hidden="true"><i></i>网页链接</span>
+        <span class="chip-orbit" aria-hidden="true"><i></i>整段文字</span>
+        <span class="chip-orbit" aria-hidden="true"><i></i>手机截图</span>
+        <span class="chip-orbit" aria-hidden="true"><i></i>剧本包.jbs</span>
       </div>
     </div></div>
   </section>
 
-  <section class="section" id="import" style="--hm: 2" aria-labelledby="import-h">
+  <section class="section" style="--h:1;height:auto;padding-block:48px" aria-label="能放进来的东西">
     <div class="wrap">
-      <div class="section-head">
-        <h2 id="import-h">三步放进第一本剧本 <span class="muted">工坊里没有内置 AI，整理在你和 Claude 的对话里完成。</span></h2>
-      </div>
-      <div class="grid">
-        <article class="card card--row card--open span-4">
-          <span class="step-num">1</span>
-          <h3>把剧本发给 Claude</h3>
-          <p>网页链接、整段文字、手机截图都行，混着发也可以。</p>
-          <div class="panel">
-            <div class="stage stage--fade-b"><div class="at-rise to-edge fit" style="--fit-max:400px;--ax:max(24px, 50% - 200px);--ay:40px;--ay-sm:24px" data-ui-loop>
-              <div class="ui ui-panel ui-chat" data-ui="chat">
-                <div class="ui-head"><span class="ui-agent" aria-hidden="true"></span><div class="ui-title">Claude</div><span class="ui-spacer"></span></div>
-                <div class="ui-chat__body">
-                  <div class="ui-msg ui-msg--me" data-chat-q><span class="ui-msg__text">这是剧本的网页链接，还有 12 张主持人手册截图</span></div>
-                  <div class="ui-msg ui-msg--bot" data-chat-a>
-                    <span class="ui-agent ui-msg__av" aria-hidden="true"></span>
-                    <span class="ui-msg__col">
-                      <span class="ui-chat__typing" aria-hidden="true"><i></i><i></i><i></i></span>
-                      <span class="ui-chat__answer">全部读完了。流程、身份卡、线索和结局已经分开，<b>玩家只拿得到自己那一份</b>。</span>
-                      <span class="ui-chat__srcs"><span class="ui-chat__src"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M4 2.5h5l3 3v8H4z"/><path d="M9 2.5v3h3"/></svg>剧本包.jbs</span></span>
-                    </span>
-                  </div>
-                </div>
-                <div class="ui-chat__input"><span class="ui-chat__ph">发消息给 Claude</span><span class="ui-chat__send" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M8 13V3.5M3.8 7.5 8 3.3l4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
-              </div>
-            </div></div>
-          </div>
-        </article>
-        <article class="card card--row card--open span-4">
-          <span class="step-num">2</span>
-          <h3>拿到一个剧本包</h3>
-          <p>一个 .jbs 文件，五样东西都在里面，可以存着反复开局。</p>
-          <div class="panel">
-            <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:340px;--ax:max(24px, 50% - 170px);--ay:40px;--ay-sm:24px">
-              <div class="ui ui-panel ui-checks" data-ui="checklist">
-                <div class="ui-checks__head"><div class="ui-title">剧本包里有什么</div><span class="ui-spacer"></span><div class="ui-meta" data-checks-count>5 / 5</div></div>
-                <div class="ui-checks__bar"><i data-checks-bar style="--k:1"></i></div>
-                <ul class="ui-checks__list">
-                  <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">游戏流程和主持词</span></li>
-                  <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">每个角色的身份卡，按幕解锁</span></li>
-                  <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">线索和它们的位置</span></li>
-                  <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">转折和结局分支</span></li>
-                  <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">每一幕的场景和配乐</span></li>
-                </ul>
-              </div>
-            </div></div>
-          </div>
-        </article>
-        <article class="card card--row card--open span-4">
-          <span class="step-num">3</span>
-          <h3>拖进剧本库</h3>
-          <p>导入后手册和开局控制台就建好了，几秒钟的事。</p>
-          <div class="panel">
-            <label class="drop" id="drop" for="pkg">
-              <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 26V8M13 15l7-7 7 7"/><path d="M8 26v6h24v-6"/></svg>
-              <p>把剧本包拖到这里，或点这里选择文件</p>
-              <span class="drop__file" id="drop-file" role="status"></span>
-              <input type="file" id="pkg" accept=".jbs,.json,application/json">
-            </label>
-          </div>
-        </article>
+      <div data-moment="marquee-row" data-moment-opts='{"speed": 60}'>
+        <ul class="mo-mq__track"><li>网页链接</li><li>整段文字</li><li>手机截图</li><li>主持人手册</li><li>身份卡</li><li>线索</li><li>转折</li><li>结局分支</li><li>场景配乐</li><li>扫码入座</li><li>大屏投屏</li></ul>
       </div>
     </div>
   </section>
 
-  <section class="section g2" id="roles" style="--hm: 2" aria-labelledby="roles-h">
+  <section class="section" id="import" aria-labelledby="import-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="import-h" class="split-h">三步放进第一本剧本</h2>
+      </div>
+      <div class="hs">
+        <svg id="steps-line" aria-hidden="true"><path/></svg>
+        <div class="track" id="track">
+          <article class="card card--row card--open">
+            <span class="step-num">1</span>
+            <h3>把剧本发给 Claude</h3>
+            <div class="panel" data-fx-palette='{"bg":"#eaf8f1","surface":"#ffffff","ink":"#7ad7ae","muted":"#cfeee0","accent":"#9fd8ff","accentInk":"#13201a"}' data-fx="caustics" data-fx-seed="31">
+              <div class="stage stage--fade-b"><div class="at-rise to-edge fit" style="--fit-max:400px;--ax:max(24px, 50% - 200px);--ay:40px" data-ui-loop>
+                <div class="ui ui-panel ui-chat" data-ui="chat">
+                  <div class="ui-head"><span class="ui-agent" aria-hidden="true"></span><div class="ui-title">Claude</div><span class="ui-spacer"></span></div>
+                  <div class="ui-chat__body">
+                    <div class="ui-msg ui-msg--me" data-chat-q><span class="ui-msg__text">这是剧本的网页链接，还有 12 张主持人手册截图</span></div>
+                    <div class="ui-msg ui-msg--bot" data-chat-a>
+                      <span class="ui-agent ui-msg__av" aria-hidden="true"></span>
+                      <span class="ui-msg__col">
+                        <span class="ui-chat__typing" aria-hidden="true"><i></i><i></i><i></i></span>
+                        <span class="ui-chat__answer">全部读完了。流程、身份卡、线索和结局已经分开，<b>玩家只拿得到自己那一份</b>。</span>
+                        <span class="ui-chat__srcs"><span class="ui-chat__src"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M4 2.5h5l3 3v8H4z"/><path d="M9 2.5v3h3"/></svg>剧本包.jbs</span></span>
+                      </span>
+                    </div>
+                  </div>
+                  <div class="ui-chat__input"><span class="ui-chat__ph">发消息给 Claude</span><span class="ui-chat__send" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M8 13V3.5M3.8 7.5 8 3.3l4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+                </div>
+              </div></div>
+            </div>
+          </article>
+          <article class="card card--row card--open">
+            <span class="step-num">2</span>
+            <h3>拿到一个剧本包</h3>
+            <div class="panel" data-fx-palette='{"bg":"#edf3ff","surface":"#ffffff","ink":"#8db6ff","muted":"#d3e2fb","accent":"#c3a9ff","accentInk":"#13201a"}' data-fx="silk-folds" data-fx-seed="32">
+              <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:340px;--ax:max(24px, 50% - 170px);--ay:40px" data-ui-loop>
+                <div class="ui ui-panel ui-checks" data-ui="checklist">
+                  <div class="ui-checks__head"><div class="ui-title">剧本包里有什么</div><span class="ui-spacer"></span><div class="ui-meta" data-checks-count>2 / 5</div></div>
+                  <div class="ui-checks__bar"><i data-checks-bar style="--k:.4"></i></div>
+                  <ul class="ui-checks__list">
+                    <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">游戏流程和主持词</span></li>
+                    <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">每个角色的身份卡，按幕解锁</span></li>
+                    <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">线索和它们的位置</span></li>
+                    <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">转折和结局分支</span></li>
+                    <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">每一幕的场景和配乐</span></li>
+                  </ul>
+                </div>
+              </div></div>
+            </div>
+          </article>
+          <article class="card card--row card--open">
+            <span class="step-num">3</span>
+            <h3>拖进剧本库</h3>
+            <div class="panel">
+              <label class="drop" id="drop" for="pkg">
+                <svg class="ants" preserveAspectRatio="none" aria-hidden="true"><rect x="1" y="1" rx="14" ry="14" style="width:calc(100% - 2px);height:calc(100% - 2px)"/></svg>
+                <svg class="ic" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 26V8M13 15l7-7 7 7"/><path d="M8 26v6h24v-6"/></svg>
+                <p>拖入剧本包</p>
+                <span class="drop__file" id="drop-file" role="status"></span>
+                <input type="file" id="pkg" accept=".jbs,.json,application/json">
+              </label>
+            </div>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" data-moment="letters-assemble" aria-label="三块屏，一局戏">
+    <div class="wrap">
+      <h2 class="mo-la__type">三块屏，一局戏</h2>
+    </div>
+  </section>
+
+  <section class="section g2" id="roles" aria-labelledby="roles-h">
     <div class="wrap">
       <div class="group">
-        <div class="section-head">
-          <h2 id="roles-h">一本剧本，三块屏各看各的 <span class="muted">主持人、玩家和大屏在同一局里，看到的东西不一样。</span></h2>
-        </div>
+        <div class="section-head"><h2 id="roles-h" class="split-h">一本剧本，三块屏各看各的</h2></div>
         <div class="grid">
-          <article class="card card--row card--open span-6" id="role-host">
+          <article class="card card--row card--open span-6 tilt">
             <h3>主持人掌握整局</h3>
-            <p>完整手册和真相，一步步推进流程，什么时候发线索由你决定。</p>
-            <div class="panel">
-              <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:560px;--ax:max(24px, 50% - 280px);--ay:40px;--ay-sm:24px" data-ui-loop>
+            <div class="panel" data-fx-palette='{"bg":"#f4efff","surface":"#ffffff","ink":"#b49cff","muted":"#e4dafb","accent":"#ffb0d6","accentInk":"#13201a"}' data-fx="gradient-mesh" data-fx-seed="41">
+              <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:560px;--ax:max(24px, 50% - 280px);--ay:40px" data-ui-loop>
                 <div class="ui ui-panel ui-win" data-ui="window" data-open="待开始" data-work="进行中" data-done="完成">
-                  <div class="ui-win__bar">
-                    <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-                    <span class="ui-win__crumb">开局控制台 <i>/</i> <b>流程</b></span>
-                    <span class="ui-spacer"></span>
-                  </div>
+                  <div class="ui-win__bar"><span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="ui-win__crumb">开局控制台 <i>/</i> <b>流程</b></span><span class="ui-spacer"></span></div>
                   <div class="ui-win__body">
                     <nav class="ui-win__side" aria-hidden="true">
                       <span class="ui-win__nav is-on"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M3 4h10M3 8h10M3 12h6"/></svg>流程<em>12</em></span>
                       <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M4 2.5h5l3 3v8H4z"/></svg>线索<em>18</em></span>
                       <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="8" cy="6" r="2.5"/><path d="M3.5 13.5c.6-2.3 2.4-3.5 4.5-3.5s3.9 1.2 4.5 3.5"/></svg>玩家<em>5</em></span>
-                      <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg>结局</span>
                     </nav>
                     <div class="ui-win__main">
                       <div class="ui-win__cols" aria-hidden="true"><span>环节</span><span>做什么</span><span>状态</span><span>时长</span></div>
@@ -280,9 +348,8 @@
                         <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="1">1</span><span class="ui-win__who">序幕</span><span class="ui-win__sub">主持人朗读开场</span><span class="ui-win__st" data-st>待开始</span><span class="ui-win__age">8分</span></li>
                         <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="3">2</span><span class="ui-win__who">选角</span><span class="ui-win__sub">玩家扫码挑角色</span><span class="ui-win__st" data-st>待开始</span><span class="ui-win__age">5分</span></li>
                         <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="4">3</span><span class="ui-win__who">第一幕</span><span class="ui-win__sub">各自读身份卡</span><span class="ui-win__st" data-st>待开始</span><span class="ui-win__age">20分</span></li>
-                        <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="2">4</span><span class="ui-win__who">第一轮搜证</span><span class="ui-win__sub">公开 6 条线索</span><span class="ui-win__st" data-st>待开始</span><span class="ui-win__age">25分</span></li>
+                        <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="2">4</span><span class="ui-win__who">搜证</span><span class="ui-win__sub">公开 6 条线索</span><span class="ui-win__st" data-st>待开始</span><span class="ui-win__age">25分</span></li>
                         <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="5">5</span><span class="ui-win__who">转折</span><span class="ui-win__sub">向全场揭示</span><span class="ui-win__st" data-st>待开始</span><span class="ui-win__age">5分</span></li>
-                        <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="3">6</span><span class="ui-win__who">投票</span><span class="ui-win__sub">指认凶手</span><span class="ui-win__st" data-st>待开始</span><span class="ui-win__age">10分</span></li>
                       </ul>
                     </div>
                   </div>
@@ -290,16 +357,15 @@
               </div></div>
             </div>
           </article>
-          <article class="card card--row card--open span-6" id="role-player">
+          <article class="card card--row card--open span-6 tilt">
             <h3>玩家只看自己</h3>
-            <p>手机上是自己的身份卡和公开线索。</p>
-            <div class="panel">
-              <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:380px;--ax:24px;--ay:calc(100% - 180px);--ay-sm:calc(100% - 180px)">
+            <div class="panel" data-fx-palette='{"bg":"#eaf8f1","surface":"#ffffff","ink":"#7ad7ae","muted":"#cfeee0","accent":"#9fd8ff","accentInk":"#13201a"}' data-fx="silk-folds" data-fx-seed="42">
+              <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:380px;--ax:max(24px, 50% - 190px);--ay:calc(100% - 180px)" data-ui-loop>
                 <div class="ui ui-notify" data-ui="notify">
                   <ul class="ui-notify__list" data-notify-list>
                     <li class="ui-note"><span class="ui-agent ui-note__av" aria-hidden="true"></span><span class="ui-note__text"><span class="ui-note__title">主持人公开了一条线索<time>刚刚</time></span><span class="ui-note__body">甲一，在书房找到</span></span><span class="ui-btn ui-btn--sm ui-note__btn">查看</span></li>
-                    <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M4 2.5h5l3 3v8H4z"/></svg></span><span class="ui-note__text"><span class="ui-note__title">第二幕已解锁<time>3 分</time></span><span class="ui-note__body">只有你能看到</span></span></li>
-                    <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg></span><span class="ui-note__text"><span class="ui-note__title">你已入座<time>12 分</time></span><span class="ui-note__body">身份卡已发到这台手机</span></span></li>
+                    <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M4 2.5h5l3 3v8H4z"/></svg></span><span class="ui-note__text"><span class="ui-note__title">第二幕已解锁<time>3分</time></span><span class="ui-note__body">只有你能看到</span></span></li>
+                    <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg></span><span class="ui-note__text"><span class="ui-note__title">你已入座<time>12分</time></span><span class="ui-note__body">身份卡已发到这台手机</span></span></li>
                   </ul>
                 </div>
               </div></div>
@@ -308,11 +374,10 @@
         </div>
       </div>
       <div class="grid">
-        <article class="card card--row card--open span-6">
+        <article class="card card--row card--open span-6 tilt">
           <h3>一键公开线索</h3>
-          <p>开关一拨，所有玩家同时收到。</p>
-          <div class="panel">
-            <div class="stage stage--fade-b"><div class="at-right to-edge" style="--ax:32px;--ay:40px">
+          <div class="panel" data-fx-palette='{"bg":"#edf3ff","surface":"#ffffff","ink":"#8db6ff","muted":"#d3e2fb","accent":"#c3a9ff","accentInk":"#13201a"}' data-fx="caustics" data-fx-seed="43">
+            <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:380px;--ax:max(24px, 50% - 190px);--ay:40px" data-ui-loop>
               <div class="ui ui-panel ui-toggles" data-ui="toggles">
                 <div class="ui-head"><svg class="ui-icon ui-toggles__ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5h5l3 3v8H4z"/></svg><div class="ui-title">第一轮搜证 · 书房</div><span class="ui-spacer"></span><div class="ui-meta" data-tg-count>2 / 3 已公开</div></div>
                 <ul class="ui-toggles__list">
@@ -324,56 +389,43 @@
             </div></div>
           </div>
         </article>
-        <article class="card card--row card--open span-6" id="role-screen">
+        <article class="card card--row card--open span-6 tilt">
           <h3>大屏投到电视</h3>
-          <p>结局由主持人点一下，才在大屏上揭晓。</p>
-          <div class="panel">
+          <div class="panel" data-fx-palette='{"bg":"#f4efff","surface":"#ffffff","ink":"#b49cff","muted":"#e4dafb","accent":"#ffb0d6","accentInk":"#13201a"}' data-fx="gradient-mesh" data-fx-seed="44">
             <div class="tv" role="img" aria-label="大屏上显示当前环节、公开线索和倒计时">
               <span class="tv__stage">第一轮搜证 · 书房</span>
-              <span class="tv__big">公开线索 2 / 6</span>
-              <span class="tv__row"><span>剩余 18:42</span><span>入座 5 / 5</span></span>
+              <span class="tv__big" id="tvbig">公开线索 2 / 6</span>
+              <span class="tv__row"><span id="tvclock">剩余 18:42</span><span>入座 5 / 5</span></span>
             </div>
           </div>
         </article>
-              </div>
-    </div>
-  </section>
-
-  <section class="section" id="faq" aria-labelledby="faq-h">
-    <div class="wrap">
-      <div class="grid">
-        <div class="section-head span-5">
-          <h2 id="faq-h">常见问题</h2>
-          <p class="muted">导入、开桌、投屏，最常被问到的几件事。</p>
-          <a class="link" href="#import">先导入一本试试</a>
-        </div>
-        <div class="faq span-6 start-7">
-          <div class="faq__item"><h3>剧本存在哪里？</h3><p>只存在运行工坊的这台电脑上，不上传到任何服务器。</p></div>
-          <div class="faq__item"><h3>工坊里有内置 AI 吗？</h3><p>没有。整理剧本在你和 Claude 的对话里完成，工坊只负责导入和开局。</p></div>
-          <div class="faq__item faq__item--desk"><h3>能导入哪些剧本？</h3><p>Claude 整理好的 .jbs 剧本包。网页、文字、截图都先发给 Claude。</p></div>
-          <div class="faq__item faq__item--desk"><h3>网上的复盘页能用吗？</h3><p>能整理，但复盘页通常只有真相和问答，没有玩家的身份卡，只适合复盘时看。</p></div>
-          <div class="faq__item"><h3>开桌要准备什么？</h3><p>一台开着工坊的电脑，玩家连同一个 Wi-Fi；要大屏就接上电视。</p></div>
-          <div class="faq__item"><h3>玩家要装 App 吗？</h3><p>不用。用手机浏览器扫码就能入座。</p></div>
-        </div>
       </div>
     </div>
   </section>
 
-  <section class="section ground-surface" id="table" data-moment="iris-opens" data-moment-opts='{"from": "base"}' aria-labelledby="table-h">
+  <section class="section" id="numbers" aria-labelledby="numbers-h">
+    <div class="wrap">
+      <div class="section-head"><h2 id="numbers-h" class="split-h">开一局，只要这些</h2></div>
+      <div class="stats">
+        <div class="stat"><p class="t-stat" data-n="3">3</p><p class="stat__u">步导入</p></div>
+        <div class="stat"><p class="t-stat" data-n="0">0</p><p class="stat__u">个账号</p></div>
+        <div class="stat"><p class="t-stat" data-n="1">1</p><p class="stat__u">台电脑</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="table" aria-labelledby="table-h">
     <div class="wrap">
       <div class="grid">
         <div class="section-head span-5">
           <h2 id="table-h">同一个 Wi-Fi，玩家扫码就入座</h2>
-          <p>不用装 App，也不用注册。主持人在电脑上开桌，屏幕上出现二维码和地址。玩家用手机打开，挑角色、读自己的身份卡；电视接上电脑就是大屏。</p>
-          <a class="link" href="#faq">开桌前要准备什么</a>
         </div>
-        <div class="panel span-6 start-7" id="join-panel">
+        <div class="panel span-6 start-7" data-fx-palette='{"bg":"#eaf8f1","surface":"#ffffff","ink":"#7ad7ae","muted":"#cfeee0","accent":"#9fd8ff","accentInk":"#13201a"}' data-fx="caustics" data-fx-seed="51" style="--p-h: 600px">
           <div class="join" role="img" aria-label="开桌后显示的二维码和局域网地址">
-            <div class="join__qr"><svg viewBox="0 0 29 29" shape-rendering="crispEdges" aria-hidden="true" id="qr"></svg></div>
+            <div class="join__qr"><span class="ring"></span><span class="ring"></span><span class="ring"></span><svg viewBox="0 0 29 29" shape-rendering="crispEdges" aria-hidden="true" id="qr"></svg></div>
             <dl class="join__rows">
-              <div><dt>同一个 Wi-Fi 下打开</dt><dd><code>http://192.168.1.20:8848</code></dd></div>
-              <div><dt>入座</dt><dd>0 / 5</dd></div>
-              <div><dt>大屏</dt><dd>在接电视的电脑上选“大屏”</dd></div>
+              <div><dt>地址</dt><dd><code id="addr">http://192.168.1.20:8848</code></dd></div>
+              <div><dt>入座</dt><dd id="seated">0 / 5</dd></div>
             </dl>
           </div>
         </div>
@@ -383,53 +435,222 @@
 
 </main>
 
-<footer class="footer closing footer--dark ground-inverse g2m" id="contact" aria-labelledby="close-h">
+<footer class="footer closing" id="contact" data-fx="god-rays" data-fx-seed="61" data-fx-palette='{"bg":"#c9e3f1","surface":"#ffffff","ink":"#ffffff","muted":"#e3f1f8","accent":"#eaf7ff","accentInk":"#13201a"}' aria-labelledby="close-h">
   <div class="wrap">
     <div class="closing__cta close--word">
       <div class="section-head--split">
-        <div><h2 id="close-h">放进第一本剧本</h2><p class="t-lead">Claude 整理好剧本包，导入只要几秒。</p></div>
-        <a class="btn btn--primary" href="#import">导入剧本<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+        <div><h2 id="close-h">放进第一本剧本</h2></div>
+        <a class="btn btn--primary magnet" id="final-cta" href="#import">导入剧本<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
       </div>
-      <p class="close__word" aria-hidden="true">剧本杀工坊</p>
+      <div data-moment="liquid-type"><p class="close__word mo-lt__type" aria-hidden="true">剧本杀工坊</p></div>
     </div>
-    <div class="closing__links">
-      <div class="grid">
-        <div class="span-4 stack-4">
-          <a class="nav__logo" href="#top"><span class="mark" data-mark="dots" aria-hidden="true"></span>剧本杀工坊</a>
-          <p class="footer__lede">给剧本杀主持人的开局工具，剧本只存在你自己的电脑上。</p>
-        </div>
-        <div class="span-2 footer__col"><h3>导入</h3><ul><li><a href="#import">三步导入</a></li><li><a href="#faq">支持的格式</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>视角</h3><ul><li><a href="#roles">主持人</a></li><li><a href="#roles">玩家与大屏</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>开桌</h3><ul><li><a href="#table">扫码入座</a></li><li><a href="#role-screen">投到大屏</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>工坊</h3><ul><li><a href="#top">回到顶部</a></li><li><a href="#faq">常见问题</a></li></ul></div>
-      </div>
-      <div class="footer__legal">
-        <span>&copy; 2026 剧本杀工坊</span>
-        <div class="socials"></div>
-      </div>
-    </div>
+    <div class="footer__legal"><span>&copy; 2026 剧本杀工坊</span></div>
   </div>
 </footer>
 
 <script type="module" src="assets/system.js"></script>
 <script type="module" src="assets/motion/motion.js"></script>
 <script type="module" src="assets/layout/layout.js"></script>
+<script src="assets/gsap/gsap.min.js"></script>
+<script src="assets/gsap/CustomEase.min.js"></script>
+<script src="assets/gsap/CustomWiggle.min.js"></script>
+<script src="assets/gsap/SplitText.min.js"></script>
+<script src="assets/gsap/ScrambleTextPlugin.min.js"></script>
+<script src="assets/gsap/DrawSVGPlugin.min.js"></script>
+<script src="assets/gsap/MotionPathPlugin.min.js"></script>
+<script src="assets/gsap/Physics2DPlugin.min.js"></script>
+<script src="assets/gsap/ScrollTrigger.min.js"></script>
+<script src="assets/gsap/ScrollToPlugin.min.js"></script>
 <script>
-// 第 3 步的拖放区：选中或拖入剧本包后显示文件名（真正的导入由工坊程序完成）
-(() => {
-  const drop = document.getElementById('drop'), input = document.getElementById('pkg'), out = document.getElementById('drop-file');
-  const show = f => { if (f) out.textContent = '已选择：' + f.name; };
+gsap.registerPlugin(CustomEase, CustomWiggle, SplitText, ScrambleTextPlugin, DrawSVGPlugin, MotionPathPlugin, Physics2DPlugin, ScrollTrigger, ScrollToPlugin);
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], R = gsap.utils.random;
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- 光标：亮点、跟随圈、彗星光尾 ---------- */
+const dot = $('.cur-dot'), ring = $('.cur-ring');
+const dx = gsap.quickTo(dot, 'x', { duration: .1 }), dy = gsap.quickTo(dot, 'y', { duration: .1 });
+const rx = gsap.quickTo(ring, 'x', { duration: .45, ease: 'power3' }), ry = gsap.quickTo(ring, 'y', { duration: .45, ease: 'power3' });
+const tc = $('#trail'), tx = tc.getContext('2d'); let tw, th, trail = [], mouse = { x: -999, y: -999 }, lastMove = 0;
+const sizeT = () => { tw = tc.width = innerWidth; th = tc.height = innerHeight; }; sizeT(); addEventListener('resize', sizeT);
+addEventListener('pointermove', () => gsap.to([dot, ring], { opacity: 1, duration: .3 }), { once: true });
+addEventListener('pointermove', e => { mouse.x = e.clientX; mouse.y = e.clientY; lastMove = performance.now(); dx(e.clientX); dy(e.clientY); rx(e.clientX); ry(e.clientY);
+  if (Math.random() < .55) trail.push({ x: e.clientX + R(-6, 6), y: e.clientY + R(-6, 6), vx: R(-.6, .6), vy: R(-1.4, -.4), life: 1, r: R(2, 6), h: (performance.now() / 8) % 360 }); });
+document.addEventListener('pointerover', e => { const hot = e.target.closest('a,button,label,.tilt'); gsap.to(ring, { scale: hot ? 1.9 : 1, duration: .4, ease: 'back.out(2)', overwrite: 'auto' }); gsap.to(dot, { scale: hot ? .4 : 1, duration: .3, overwrite: 'auto' }); });
+gsap.ticker.add(() => { tx.clearRect(0, 0, tw, th); trail = trail.filter(p => (p.life -= .022) > 0);
+  for (const p of trail) { p.x += p.vx; p.y += p.vy; tx.strokeStyle = `hsla(${p.h},90%,66%,${p.life})`; tx.lineWidth = 1.3; tx.beginPath(); tx.arc(p.x, p.y, p.r * (1.8 - p.life * .8), 0, 7); tx.stroke();
+    tx.fillStyle = `rgba(255,255,255,${p.life * .9})`; tx.beginPath(); tx.arc(p.x - p.r * .35, p.y - p.r * .35, p.r * .22, 0, 7); tx.fill(); } });
+
+/* ---------- 全页气泡：慢慢往上飘，鼠标碰到就啪地破掉，点一下吹出一串新的 ---------- */
+const bc = $('#bubbles'), bx = bc.getContext('2d'); let bw, bh, bubs = [], drops = [], heroA = 1;
+ScrollTrigger.create({ trigger: '.hero', start: 'top top', end: 'bottom 25%', onUpdate: st => { heroA = 1 - st.progress; bc.style.opacity = heroA; } });
+const N = 30, nb = (x, y, r, o = {}) => ({ x, y, r, vy: R(.3, .9), ph: R(0, 6.28), hue: R(0, 360), s: 1, born: 0, ...o });
+const sizeB = () => { bw = bc.width = innerWidth; bh = bc.height = innerHeight; if (!bubs.length) bubs = Array.from({ length: N }, () => nb(R(0, bw), R(0, bh), R(6, 44))); }; sizeB(); addEventListener('resize', sizeB);
+const drawBub = (b, t) => { const r = b.r * b.s, h = (b.hue + t * 50) % 360, x = b.cx = b.x + Math.sin(t * 1.1 + b.ph) * 8, y = b.y;
+  const g = bx.createRadialGradient(x, y, r * .5, x, y, r);
+  g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.7, `hsla(${h},95%,82%,.16)`); g.addColorStop(.9, `hsla(${h + 70},95%,74%,.42)`); g.addColorStop(1, `hsla(${h + 140},95%,70%,.7)`);
+  bx.fillStyle = g; bx.beginPath(); bx.arc(x, y, r, 0, 7); bx.fill();
+  bx.fillStyle = 'rgba(255,255,255,.95)'; bx.beginPath(); bx.ellipse(x - r * .38, y - r * .42, r * .22, r * .1, -.7, 0, 7); bx.fill(); };
+const burst = (x, y, r, hue) => { for (let i = 0; i < 12; i++) { const a = i / 12 * 6.28; drops.push({ x, y, vx: Math.cos(a) * R(1.5, 4.5), vy: Math.sin(a) * R(1.5, 4.5), life: 1, hue: hue + i * 30 }); } drops.push({ ring: 1, x, y, r, life: 1, hue }); };
+gsap.ticker.add(t => { bx.clearRect(0, 0, bw, bh); if (heroA < .01) { drops.length = 0; return; } const now = performance.now(), live = now - lastMove < 500;
+  for (const b of bubs) { b.y -= b.vy; if (b.s < 1) b.s = Math.min(1, b.s + .035); drawBub(b, t);
+    if (b.y < -60) b.dead = 1; else if (live && now - b.born > 1200 && Math.hypot(mouse.x - b.cx, mouse.y - b.y) < b.r * b.s + 4) { b.dead = 1; burst(b.cx, b.y, b.r * b.s, b.hue); } }
+  bubs = bubs.filter(b => !b.dead); while (bubs.length < N) bubs.push(nb(R(0, bw), bh + R(20, 240), R(6, 44)));
+  drops = drops.filter(d => (d.life -= d.ring ? .05 : .03) > 0);
+  for (const d of drops) { if (d.ring) { bx.strokeStyle = `hsla(${d.hue},90%,66%,${d.life})`; bx.lineWidth = 2; bx.beginPath(); bx.arc(d.x, d.y, d.r * (1.7 - d.life * .7), 0, 7); bx.stroke(); }
+    else { d.x += d.vx; d.y += d.vy; d.vy += .09; bx.fillStyle = `hsla(${d.hue},90%,64%,${d.life})`; bx.beginPath(); bx.arc(d.x, d.y, 2.6 * d.life, 0, 7); bx.fill(); } } });
+addEventListener('pointerdown', e => { gsap.fromTo(ring, { scale: 2.4 }, { scale: 1, duration: .7, ease: 'elastic.out(1,.4)' });
+  if (e.target.closest('a,button,label')) return;
+  if (heroA < .3) { fizzAt(e.clientX, e.clientY, 18); return; }
+  for (let i = 0; i < 6; i++) bubs.push(nb(e.clientX + R(-24, 24), e.clientY + R(-24, 24), R(10, 40), { s: 0, vy: R(1, 2.4), born: performance.now() })); });
+
+/* ---------- 大气泡：漂、晃、跟鼠标视差，碰到会破，过一会儿再鼓起来 ---------- */
+$$('.bb').forEach((b, i) => { const d = +b.dataset.d || 1, inner = b.firstElementChild;
+  gsap.to(b, { y: R(-40, -18), x: R(-14, 14), duration: R(3, 5), ease: 'sine.inOut', yoyo: true, repeat: -1, delay: i * .3 });
+  gsap.to(inner, { scaleX: 1.06, scaleY: .95, duration: R(1.1, 1.6), ease: 'sine.inOut', yoyo: true, repeat: -1 });
+  gsap.from(b, { scale: 0, opacity: 0, duration: 1.4, ease: 'elastic.out(1,.45)', delay: .6 + i * .15 });
+  b._px = gsap.quickTo(b, 'xPercent', { duration: 1, ease: 'power3' }); b._py = gsap.quickTo(b, 'yPercent', { duration: 1, ease: 'power3' }); b._d = d; });
+addEventListener('pointermove', e => { const px = e.clientX / innerWidth - .5, py = e.clientY / innerHeight - .5;
+  $$('.bb').forEach(b => { b._px(-px * 14 * b._d); b._py(-py * 14 * b._d);
+    if (b._pop) return; const r = b.getBoundingClientRect(), rr = r.width / 2;
+    if (Math.hypot(e.clientX - (r.left + rr), e.clientY - (r.top + rr)) < rr * .8) { b._pop = 1; burst(r.left + rr, r.top + rr, rr, R(0, 360));
+      gsap.to(b.firstElementChild, { opacity: 0, scale: 1.35, duration: .22, ease: 'power2.out' });
+      gsap.to(b.firstElementChild, { opacity: 1, scale: 1, duration: 1.4, ease: 'elastic.out(1,.4)', delay: 2.4, onStart: () => gsap.set(b.firstElementChild, { scale: 0 }), onComplete: () => { b._pop = 0; } }); } }); });
+
+/* ---------- 滚动进度条 ---------- */
+gsap.to('.progress', { scaleX: 1, ease: 'none', scrollTrigger: { start: 0, end: 'max', scrub: .3 } });
+
+/* ---------- 首屏开场 ---------- */
+const chars = SplitText.create('#hero-h', { type: 'chars', charsClass: 'ch' }).chars;
+const intro = gsap.timeline({ delay: .2 });
+intro.from(chars, { yPercent: 120, rotationX: -110, z: -200, opacity: 0, filter: 'blur(14px)', duration: 1.3, ease: 'expo.out', stagger: .06, clearProps: 'filter' })
+  .from('#kicker', { duration: 1.2, scrambleText: { text: '', chars: '剧本线索真相凶手密室证词0123456789', speed: .6 } }, 0)
+  .from('.hero .btn-row .btn', { opacity: 0, y: 40, scale: .8, duration: .9, ease: 'back.out(2)', stagger: .12 }, .9)
+  .from('#tiltbox', { rotationY: -35, rotationX: 18, z: -400, opacity: 0, duration: 1.6, ease: 'expo.out' }, .3)
+  .from('.chip-orbit', { scale: 0, opacity: 0, duration: .6, ease: 'back.out(3)', stagger: .15 }, 1.2);
+// 标题字母一直轻轻浮动
+chars.forEach((c, i) => gsap.to(c, { y: i % 2 ? -8 : -3, rotation: i % 2 ? 1.5 : -1.5, duration: 2 + i * .2, ease: 'sine.inOut', yoyo: true, repeat: -1, delay: 2 + i * .05 }));
+// 首屏滚走时：标题散开变虚，窗口后仰
+gsap.to('.hero__text', { y: -120, opacity: 0, filter: 'blur(10px)', ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom 30%', scrub: true } });
+gsap.to('#tiltbox', { rotationX: 25, y: 80, scale: .85, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
+
+/* ---------- 首屏窗口：跟鼠标 3D 倾斜 + 扫光 ---------- */
+const tb = $('#tiltbox'), glare = $('.glare');
+const try_ = gsap.quickTo(tb, 'rotationY', { duration: .8, ease: 'power3' }), trx = gsap.quickTo(tb, 'rotationX', { duration: .8, ease: 'power3' });
+addEventListener('pointermove', e => { const px = e.clientX / innerWidth - .5, py = e.clientY / innerHeight - .5; try_(px * 16); trx(-py * 12);
+  const r = tb.getBoundingClientRect(); glare.style.setProperty('--gx', ((e.clientX - r.left) / r.width * 100) + '%'); glare.style.setProperty('--gy', ((e.clientY - r.top) / r.height * 100) + '%'); });
+
+/* ---------- 来源标签绕着窗口飞 ---------- */
+const media = $('.hero__media'), op = $('#orbit-path');
+const buildOrbit = () => { const w = media.offsetWidth + 80, h = media.offsetHeight + 80, cx = w / 2, cy = h / 2, a = w / 2 + 10, b = h / 2 + 4;
+  op.setAttribute('d', `M ${cx - a} ${cy} A ${a} ${b} 0 1 1 ${cx + a} ${cy} A ${a} ${b} 0 1 1 ${cx - a} ${cy}`); };
+buildOrbit();
+$$('.chip-orbit').forEach((c, i) => gsap.to(c, { motionPath: { path: op, align: op, alignOrigin: [.5, .5], start: i / 4, end: i / 4 + 1 }, duration: 22, ease: 'none', repeat: -1, delay: 1.4 }));
+// 空库的计数偶尔“刷新”一下
+gsap.to('#libcount', { duration: 1.4, scrambleText: { text: '0 本剧本 · 0 场对局', chars: '0123456789', speed: .5 }, repeat: -1, repeatDelay: 4, delay: 3 });
+
+/* ---------- 磁吸按钮 ---------- */
+$$('.magnet').forEach(b => { const qx = gsap.quickTo(b, 'x', { duration: .5, ease: 'power3' }), qy = gsap.quickTo(b, 'y', { duration: .5, ease: 'power3' });
+  b.addEventListener('pointermove', e => { const r = b.getBoundingClientRect(); qx((e.clientX - r.left - r.width / 2) * .4); qy((e.clientY - r.top - r.height / 2) * .5); });
+  b.addEventListener('pointerleave', () => { qx(0); qy(0); }); });
+
+/* ---------- 分区标题：逐字从下往上翻出来 ---------- */
+$$('.split-h').forEach(h => { const cs = SplitText.create(h, { type: 'chars', charsClass: 'ch' }).chars;
+  gsap.from(cs, { yPercent: 110, rotationX: -80, opacity: 0, duration: .9, ease: 'back.out(1.6)', stagger: .04, scrollTrigger: { trigger: h, start: 'top 85%' } }); });
+
+/* ---------- 三步：钉住画面，卡片横向走过，连线一路画过去 ---------- */
+const track = $('#track'), line = $('#steps-line'), lp = $('#steps-line path');
+const drawLine = () => { const nums = $$('#track .step-num'), base = track.getBoundingClientRect(); const pts = nums.map(n => { const r = n.getBoundingClientRect(); return [r.left - base.left + r.width / 2, 0]; });
+  const w = track.scrollWidth; line.setAttribute('width', w); line.setAttribute('viewBox', `0 0 ${w} 40`);
+  let d = `M ${pts[0][0]} 20`; for (let i = 1; i < pts.length; i++) { const mx = (pts[i - 1][0] + pts[i][0]) / 2; d += ` C ${mx} ${i % 2 ? -10 : 50} ${mx} ${i % 2 ? -10 : 50} ${pts[i][0]} 20`; } lp.setAttribute('d', d); };
+drawLine();
+const dist = () => track.scrollWidth - $('#import .wrap').clientWidth + 80;
+const hsTl = gsap.timeline({ scrollTrigger: { trigger: '#import', start: 'top top', end: () => '+=' + dist() * 1.2, pin: true, scrub: 1, invalidateOnRefresh: true } });
+hsTl.to(track, { x: () => -dist(), ease: 'none' }, 0).fromTo(lp, { drawSVG: '0%' }, { drawSVG: '100%', ease: 'none' }, 0);
+$$('#track > article').forEach((a, i) => gsap.from(a, { rotationY: 40, z: -300, opacity: .2, scale: .85, ease: 'none', scrollTrigger: { trigger: a, containerAnimation: hsTl, start: 'left 95%', end: 'left 55%', scrub: true } }));
+
+/* ---------- 三块屏：卡片从深处翻转飞入，鼠标悬停 3D 倾斜 ---------- */
+gsap.from('#roles .card', { rotationY: -60, rotationX: 15, z: -500, opacity: 0, duration: 1.4, ease: 'expo.out', stagger: .15, scrollTrigger: { trigger: '#roles', start: 'top 70%' } });
+$$('.tilt').forEach(c => { gsap.set(c, { transformPerspective: 1100 }); const qy = gsap.quickTo(c, 'rotationY', { duration: .6, ease: 'power3' }), qx = gsap.quickTo(c, 'rotationX', { duration: .6, ease: 'power3' });
+  c.addEventListener('pointermove', e => { const r = c.getBoundingClientRect(); qy(((e.clientX - r.left) / r.width - .5) * 14); qx(-((e.clientY - r.top) / r.height - .5) * 10); });
+  c.addEventListener('pointerleave', () => { qy(0); qx(0); }); });
+// 大屏的倒计时真的在走
+let left = 18 * 60 + 42; setInterval(() => { left = Math.max(0, left - 1); $('#tvclock').textContent = `剩余 ${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`; }, 1000);
+gsap.to('#tvbig', { duration: 1.2, scrambleText: { text: '公开线索 2 / 6', chars: '0123456789/', speed: .4 }, repeat: -1, repeatDelay: 5, delay: 2 });
+
+/* ---------- 数字：滚入时放大弹出 ---------- */
+$$('#numbers .stat').forEach((st, i) => { const n = st.querySelector('.t-stat'), to = +n.dataset.n, o = { v: 99 };
+  const tl = gsap.timeline({ scrollTrigger: { trigger: '#numbers', start: 'top 70%' }, delay: i * .18 });
+  tl.from(st, { y: 120, rotationX: -70, scale: .5, opacity: 0, duration: 1.2, ease: 'back.out(1.8)', transformPerspective: 800 })
+    .to(o, { v: to, duration: 1.6, ease: 'expo.out', onUpdate: () => { n.textContent = Math.round(o.v); } }, 0)
+    .to(n, { scale: 1.12, duration: .25, yoyo: true, repeat: 1, ease: 'power2.out' }, 1.3); });
+
+/* ---------- 开桌：二维码一格一格亮起，入座人数跳动 ---------- */
+(() => { const q = $('#qr'); let s = 7, d = ''; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const finder = (x, y) => `M${x} ${y}h7v7h-7zM${x + 1} ${y + 1}v5h5v-5zM${x + 2} ${y + 2}h3v3h-3z`; const mods = [];
+  for (let y = 0; y < 29; y++) for (let x = 0; x < 29; x++) { const inF = (x < 8 && y < 8) || (x > 20 && y < 8) || (x < 8 && y > 20); if (!inF && rnd() > .55) mods.push(`<rect class="m" x="${x}" y="${y}" width="1" height="1"/>`); }
+  q.innerHTML = `<path fill="#0f1f10" fill-rule="evenodd" d="${finder(0, 0)}${finder(22, 0)}${finder(0, 22)}"/><g fill="#0f1f10">${mods.join('')}</g>`;
+  gsap.from('#qr .m', { opacity: 0, scale: 0, transformOrigin: '50% 50%', duration: .4, stagger: { each: .004, from: 'random' }, scrollTrigger: { trigger: '#table', start: 'top 60%' } });
+  const seat = { n: 0 }; gsap.to(seat, { n: 5, duration: 6, ease: 'steps(5)', repeat: -1, repeatDelay: 2, onUpdate: () => { $('#seated').textContent = `${Math.round(seat.n)} / 5`; } });
+  gsap.to('#addr', { duration: 1.6, scrambleText: { text: 'http://192.168.1.20:8848', chars: '0123456789.:/', speed: .5 }, scrollTrigger: { trigger: '#table', start: 'top 60%' } }); })();
+
+
+/* ---------- 页尾：大字压上来，按钮一碰就炸彩纸 ---------- */
+gsap.from('.close__word', { yPercent: 60, scale: .8, opacity: 0, duration: 1.4, ease: 'expo.out', scrollTrigger: { trigger: '#contact', start: 'top 70%' } });
+const boom = (x, y, n = 70) => { const box = $('#confetti'), cols = ['#9fe7ff', '#c9a8ff', '#ffb3d9', '#fff0a8', '#9ff0c8', '#6f8cff'];
+  for (let i = 0; i < n; i++) { const p = document.createElement('i'); p.style.background = cols[i % cols.length]; box.appendChild(p); gsap.set(p, { x, y, rotation: R(0, 360) });
+    gsap.to(p, { duration: R(1.4, 2.4), physics2D: { velocity: R(350, 900), angle: R(200, 340), gravity: 900 }, rotation: '+=' + R(-720, 720), ease: 'none', onComplete: () => p.remove() });
+    gsap.to(p, { opacity: 0, duration: .5, delay: 1.2 }); } };
+$$('.btn--primary').forEach(b => b.addEventListener('click', () => { const r = b.getBoundingClientRect(); boom(r.left + r.width / 2, r.top + r.height / 2); }));
+let lastBoom = 0; $('#final-cta').addEventListener('pointerenter', e => { if (Date.now() - lastBoom > 1500) { lastBoom = Date.now(); boom(e.clientX, e.clientY, 40); } });
+
+/* ---------- 拖放区 ---------- */
+(() => { const drop = $('#drop'), input = $('#pkg'), out = $('#drop-file'); const show = f => { if (!f) return; out.textContent = '已选择：' + f.name; const r = drop.getBoundingClientRect(); boom(r.left + r.width / 2, r.top + r.height / 2, 90); };
   input.addEventListener('change', () => show(input.files[0]));
   ['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('is-over'); }));
   ['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('is-over'); }));
-  drop.addEventListener('drop', e => show(e.dataTransfer.files[0]));
-  // 开桌面板里的示意二维码：一个固定的点阵，只画一次
-  const q = document.getElementById('qr'); let s = 7, d = '';
-  const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  const finder = (x, y) => `M${x} ${y}h7v7h-7zM${x + 1} ${y + 1}v5h5v-5zM${x + 2} ${y + 2}h3v3h-3z`;
-  for (let y = 0; y < 29; y++) for (let x = 0; x < 29; x++) { const inF = (x < 8 && y < 8) || (x > 20 && y < 8) || (x < 8 && y > 20); if (!inF && rnd() > .55) d += `M${x} ${y}h1v1h-1z`; }
-  q.innerHTML = `<path fill="#0f1f10" fill-rule="evenodd" d="${finder(0, 0)}${finder(22, 0)}${finder(0, 22)}"/><path fill="#0f1f10" d="${d}"/>`;
-})();
+  drop.addEventListener('drop', e => show(e.dataTransfer.files[0])); })();
+
+
+/* ---------- 海：背景从白到浅海，每进一节，水面从屏幕下方漫上来 ---------- */
+const sea = $('#sea'), sx = sea.getContext('2d'); let SW, SH, fizz = [];
+const sizeSea = () => { SW = sea.width = innerWidth; SH = sea.height = innerHeight; }; sizeSea(); addEventListener('resize', sizeSea);
+const DEPTH = ['#ffffff', '#eff8fc', '#e5f3fa', '#dbeef8', '#d1e9f5', '#c9e3f1'];
+const STOPS = ['#import', '#roles', '#numbers', '#table', '#contact'];
+let tops = [];
+const measure = () => { tops = STOPS.map(q => { let e = $(q); if (e.parentElement.classList.contains('pin-spacer')) e = e.parentElement; return e.getBoundingClientRect().top + scrollY; }); };
+ScrollTrigger.addEventListener('refresh', measure); measure();
+const ease = gsap.parseEase('power2.inOut');
+const fizzAt = (x, y, n) => { for (let i = 0; i < n; i++) fizz.push({ x: x + R(-30, 30), y: y + R(-10, 30), r: R(1.5, 5), vy: R(.8, 2.2), ph: R(0, 6.28), life: 1 }); };
+const wave = (t, x, k) => Math.sin(x * .006 + t * 1.6 + k) * 10 + Math.sin(x * .013 - t * 2.3 + k * 2) * 5 + Math.sin(x * .0021 + t * .7) * 8;
+gsap.ticker.add(t => {
+  const y = scrollY; let base = DEPTH[0], fill = null, L = null;
+  tops.forEach((top, i) => { const a = top - SH, b = top - SH * .15;
+    if (y >= b) base = DEPTH[i + 1]; else if (y > a) { fill = DEPTH[i + 1]; L = gsap.utils.interpolate(SH * 1.08, -SH * .14, ease((y - a) / (b - a))); } });
+  sx.fillStyle = base; sx.fillRect(0, 0, SW, SH);
+  if (base !== DEPTH[0]) { const g = sx.createLinearGradient(0, 0, 0, SH * .55); g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); sx.fillStyle = g; sx.fillRect(0, 0, SW, SH * .55); }
+  if (L !== null) {
+    const surf = (k, off) => { sx.beginPath(); sx.moveTo(0, SH + 20); for (let x = 0; x <= SW + 20; x += 20) sx.lineTo(x, L + off + wave(t, x, k)); sx.lineTo(SW + 20, SH + 20); sx.closePath(); };
+    sx.globalAlpha = .45; sx.fillStyle = fill; surf(2.1, -16); sx.fill(); sx.globalAlpha = 1;
+    surf(0, 0); sx.fillStyle = fill; sx.fill();
+    const lg = sx.createLinearGradient(0, L - 10, 0, L + 140); lg.addColorStop(0, 'rgba(255,255,255,.75)'); lg.addColorStop(1, 'rgba(255,255,255,0)'); sx.fillStyle = lg; surf(0, 0); sx.fill();
+    sx.beginPath(); for (let x = 0; x <= SW + 20; x += 20) sx[x ? 'lineTo' : 'moveTo'](x, L + wave(t, x, 0)); sx.strokeStyle = 'rgba(255,255,255,.95)'; sx.lineWidth = 2.5; sx.stroke();
+    sx.beginPath(); for (let x = 0; x <= SW + 20; x += 20) sx[x ? 'lineTo' : 'moveTo'](x, L + 7 + wave(t, x, .6)); sx.strokeStyle = 'rgba(120,190,230,.35)'; sx.lineWidth = 1.5; sx.stroke();
+    if (L > -20 && L < SH + 20) for (let k = 0; k < 3; k++) { const fx = R(0, SW); fizz.push({ x: fx, y: L + wave(t, fx, 0) + R(4, 50), r: R(1.5, 4.5), vy: R(.6, 1.8), ph: R(0, 6.28), life: 1 }); }
+  }
+  if (base !== DEPTH[0] && Math.random() < .12) fizz.push({ x: R(0, SW), y: SH + 10, r: R(1.5, 4), vy: R(.5, 1.3), ph: R(0, 6.28), life: 1 });
+  fizz = fizz.filter(f => f.y > -10 && (f.life -= .004) > 0).slice(-260);
+  for (const f of fizz) { f.y -= f.vy; const fx = f.x + Math.sin(t * 2 + f.ph) * 3;
+    sx.beginPath(); sx.arc(fx, f.y, f.r, 0, 7); sx.fillStyle = `rgba(255,255,255,${.35 * f.life})`; sx.fill(); sx.strokeStyle = `rgba(110,170,215,${.55 * f.life})`; sx.lineWidth = 1; sx.stroke();
+    sx.beginPath(); sx.arc(fx - f.r * .35, f.y - f.r * .35, f.r * .3, 0, 7); sx.fillStyle = `rgba(255,255,255,${f.life})`; sx.fill(); }
+});
+
+/* ---------- 跳转：点导航平滑滚过去，背景一路往下沉 ---------- */
+$$('a[href^="#"]').forEach(a => a.addEventListener('click', e => { const id = a.getAttribute('href'); const el = id === '#top' ? 0 : $(id); if (el === null) return;
+  e.preventDefault(); fizzAt(e.clientX, e.clientY, 24);
+  gsap.to(window, { scrollTo: { y: el, autoKill: false }, duration: 1.8, ease: 'power3.inOut' }); }));
+
+addEventListener('load', () => { drawLine(); buildOrbit(); ScrollTrigger.refresh(); measure(); });
+if (RM) gsap.globalTimeline.timeScale(20);
 </script>
 </body>
 </html>
