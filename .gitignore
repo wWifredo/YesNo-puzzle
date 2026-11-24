@@ -5,3 +5,4 @@ dist/
 home/.taste-skill/
 home/shots/
 demos/
+!download/*.exe
