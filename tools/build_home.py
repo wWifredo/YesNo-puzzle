@@ -1,0 +1,22 @@
+"""Copy the main interface (home/index.html) and the kit files it loads into public/ for the exe.
+usage: python3 tools/build_home.py"""
+import os, shutil
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+HOME, PUB = os.path.join(ROOT, "home"), os.path.join(ROOT, "public")
+ASSETS = [
+    "assets/system.css", "assets/ui/base.css",
+    "assets/effects/fx.js", "assets/effects/aurora-curtains/effect.js",
+    "assets/gsap/gsap.min.js", "assets/gsap/CustomEase.min.js", "assets/gsap/CustomWiggle.min.js",
+    "assets/gsap/SplitText.min.js", "assets/gsap/ScrambleTextPlugin.min.js", "assets/gsap/MotionPathPlugin.min.js",
+]
+
+def copy(src, dst):
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    shutil.copyfile(src, dst)
+
+copy(os.path.join(HOME, "index.html"), os.path.join(PUB, "home.html"))
+copy(os.path.join(HOME, "favicon.svg"), os.path.join(PUB, "favicon.svg"))
+for a in ASSETS:
+    copy(os.path.join(HOME, a), os.path.join(PUB, a))
+print("home.html +", len(ASSETS), "assets -> public/")

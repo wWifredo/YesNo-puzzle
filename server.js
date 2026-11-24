@@ -47,6 +47,14 @@ function serveIndex(req, res){
   const html = indexTpl.replace("<!--BOOT-->", `<script>window.__JBS_BOOT__=${JSON.stringify(boot).replace(/</g, "\\u003c")}</script>`);
   res.writeHead(200, { "content-type":MIME[".html"], "cache-control":"no-store" }); res.end(html);
 }
+// 主持人这台电脑打开 / 是剧本库主界面；地址和二维码由这里注入
+let homeTpl = null;
+function serveHome(req, res){
+  homeTpl ||= fs.readFileSync(path.join(PUB, "home.html"), "utf8");
+  const boot = { host: true, lan: lan() };
+  const html = homeTpl.replace("<!--BOOT-->", `<script>window.__JBS_BOOT__=${JSON.stringify(boot).replace(/</g, "\\u003c")}</script>`);
+  res.writeHead(200, { "content-type":MIME[".html"], "cache-control":"no-store" }); res.end(html);
+}
 function serveStatic(req, res, pathname){
   const file = path.normalize(path.join(PUB, decodeURIComponent(pathname)));
   if (!file.startsWith(PUB + path.sep)) return json(res, 403, { code:"forbidden" });
@@ -145,7 +153,9 @@ async function config(req, res){
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, "http://x"), p = url.pathname;
-    if (p === "/" || p === "/index.html") return serveIndex(req, res);
+    if (p === "/" || p === "/index.html") return isLocal(req) ? serveHome(req, res) : serveIndex(req, res);
+    if (p === "/console") return serveIndex(req, res);
+    if (p === "/home.html") return json(res, 404, { code:"not_found" });
     if (p === "/api/db/events") return events(req, res);
     if (p === "/api/db") return dbDoc(req, res, url);
     if (p === "/api/db/col") return dbCol(req, res, url);

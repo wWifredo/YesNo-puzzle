@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="zh-CN" data-type="software" data-radius="soft" data-buttons="pill">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>剧本杀工坊</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#ffffff">
+<!--BOOT-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&family=DM+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/base.css">
+<style>
+/* 剧本杀工坊 · 主界面（PC）。白底气泡；切到「开桌」时背景沉到水下，界面浮在上面。 */
+:root {
+  --p-bg: #ffffff; --p-surface: #f4f7fb; --p-ink: #13201a; --p-muted: #5f6b66;
+  --p-accent: #2f8f5b; --p-accent-ink: #ffffff; --p-action: #13201a; --p-action-ink: #ffffff;
+  --p-inv-bg: #13201a; --p-inv-surface: #1d2c24; --p-inv-ink: #ffffff; --p-inv-muted: #a9b3ae;
+  --p-inv-accent: #c6f19d; --p-inv-accent-ink: #13201a; --p-inv-action: #ffffff; --p-inv-action-ink: #13201a;
+  --font-display: "Instrument Sans", "Noto Sans SC", system-ui, sans-serif;
+  --font-text: "Instrument Sans", "Noto Sans SC", system-ui, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, Menlo, Consolas, monospace;
+  --ink: #13201a; --muted: #5f6b66; --chip: #eef3fa;
+  --irid: linear-gradient(100deg, #2f8f5b 0%, #3bb3b0 22%, #6f8cff 44%, #a77bf0 62%, #e27bb7 80%, #2f8f5b 100%);
+  --soft: 0 30px 70px -30px rgba(96,120,210,.38);
+  --glass: rgba(255,255,255,.8);
+}
+html, body { height: 100%; margin: 0; overflow: hidden; background: #fff; color: var(--ink); }
+body { cursor: none; font-family: var(--font-text); }
+a, button, label, input { cursor: none; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid #6f8cff; outline-offset: 3px; }
+
+/* 背景层：极光（组件库 shader）→ 海 → 飘的气泡 */
+.sky { position: fixed; inset: 0; z-index: 0; }
+#sea { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+#bubbles { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 6; pointer-events: none; }
+#trail { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 9998; pointer-events: none; }
+.cur-dot, .cur-ring { position: fixed; left: 0; top: 0; z-index: 9999; border-radius: 50%; pointer-events: none; opacity: 0; }
+.cur-dot { width: 8px; height: 8px; margin: -4px 0 0 -4px; background: var(--ink); }
+.cur-ring { width: 46px; height: 46px; margin: -23px 0 0 -23px;
+  background: radial-gradient(circle at 32% 28%, rgba(255,255,255,.95) 0 8%, rgba(255,255,255,0) 18%), radial-gradient(circle, rgba(255,255,255,0) 58%, rgba(150,200,255,.35) 78%, rgba(200,160,255,.55) 92%, rgba(130,230,200,.7) 100%);
+  box-shadow: 0 6px 18px -6px rgba(96,120,210,.5); }
+
+/* 一颗玻璃气泡：高光、彩虹边、柔影 */
+.bub { position: relative; border-radius: 50%;
+  background: radial-gradient(circle at var(--hx,30%) var(--hy,26%), rgba(255,255,255,.98) 0 5%, rgba(255,255,255,0) 13%),
+              radial-gradient(circle at 70% 78%, rgba(255,255,255,.7) 0 2.5%, rgba(255,255,255,0) 7%),
+              radial-gradient(circle, rgba(255,255,255,0) 52%, rgba(160,215,255,.22) 68%, rgba(205,170,255,.38) 84%, rgba(140,235,200,.55) 100%);
+  box-shadow: inset 0 0 34px rgba(255,255,255,.75), inset 10px -16px 44px rgba(255,160,215,.22), inset -12px 12px 44px rgba(130,210,255,.25), var(--soft); }
+.bub::after { content: ""; position: absolute; inset: 0; border-radius: 50%; padding: 2px;
+  background: conic-gradient(#9fe7ff, #c9a8ff, #ffb3d9, #fff0a8, #9ff0c8, #9fe7ff);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  opacity: .8; animation: spin 7s linear infinite; pointer-events: none; }
+.bub--s { box-shadow: inset 0 0 10px rgba(255,255,255,.8), inset 3px -5px 12px rgba(255,160,215,.25), inset -4px 4px 12px rgba(130,210,255,.3), 0 10px 20px -10px rgba(96,120,210,.4); }
+@keyframes spin { to { transform: rotate(360deg); } }
+.irid, .irid .ch { background: var(--irid) fixed; background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: sheen 7s linear infinite; }
+.irid .ch { display: inline-block; }
+@keyframes sheen { to { background-position: -220% 0; } }
+
+/* 顶栏 */
+.bar { position: fixed; top: 0; left: 0; right: 0; height: 76px; z-index: 20; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 40px; }
+.logo { display: flex; align-items: center; gap: 12px; font: 700 20px var(--font-display); color: var(--ink); text-decoration: none; justify-self: start; }
+.logo .bub { width: 30px; height: 30px; }
+.vtabs { position: relative; display: flex; gap: 4px; padding: 5px; border-radius: 999px; background: var(--glass); box-shadow: var(--soft), inset 0 0 0 1px #fff; }
+.vtab { position: relative; z-index: 1; border: 0; background: none; padding: 11px 28px; border-radius: 999px; font-weight: 600; font-size: 15px; color: var(--muted); transition: color .3s; }
+.vtab.is-on { color: #fff; }
+.vtab__pill { position: absolute; z-index: 0; top: 5px; left: 5px; height: calc(100% - 10px); width: 0; border-radius: 999px; background: var(--ink); box-shadow: 0 10px 24px -10px rgba(19,32,26,.6); }
+.bar__right { justify-self: end; }
+.btn { position: relative; overflow: hidden; will-change: transform; }
+.btn::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.6) 50%, transparent 70%); transform: translateX(-130%); transition: transform .8s cubic-bezier(.16,1,.3,1); pointer-events: none; }
+.btn:hover::after { transform: translateX(130%); }
+.btn--primary.glow { animation: pulse 2.6s ease-out infinite; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(167,123,240,.45), 0 14px 34px -12px rgba(96,120,210,.6); } 70% { box-shadow: 0 0 0 18px rgba(167,123,240,0), 0 14px 34px -12px rgba(96,120,210,.6); } 100% { box-shadow: 0 0 0 0 rgba(167,123,240,0), 0 14px 34px -12px rgba(96,120,210,.6); } }
+
+/* 视图 */
+.app { position: fixed; inset: 76px 0 0 0; z-index: 5; }
+.view { position: absolute; inset: 0; }
+#view-table { visibility: hidden; opacity: 0; }
+
+/* 剧本库 */
+.side { position: absolute; left: 40px; top: 20px; bottom: 40px; width: 236px; padding: 16px; border-radius: 26px; background: var(--glass); box-shadow: var(--soft), inset 0 0 0 1px #fff; display: flex; flex-direction: column; gap: 6px; z-index: 2; }
+.search { display: flex; align-items: center; gap: 8px; padding: 0 12px; height: 44px; border-radius: 14px; background: #fff; box-shadow: inset 0 0 0 1px rgba(19,32,26,.08); margin-bottom: 10px; }
+.search svg { width: 16px; height: 16px; flex: none; fill: none; stroke: var(--muted); stroke-width: 1.6; stroke-linecap: round; }
+.search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: 500 14px var(--font-text); color: var(--ink); }
+.search input::placeholder { color: #8a948f; }
+.side__item { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 14px; border: 0; border-radius: 14px; background: none; font-weight: 500; font-size: 15px; color: var(--muted); text-align: left; transition: background .25s, color .25s; }
+.side__item:hover { background: rgba(255,255,255,.7); }
+.side__item.is-on { background: #fff; color: var(--ink); box-shadow: 0 8px 20px -12px rgba(96,120,210,.6); }
+.side__item em { margin-left: auto; font: 500 13px var(--font-mono); font-style: normal; display: inline-block; }
+.side__item .dot { width: 10px; height: 10px; border-radius: 50%; background: conic-gradient(#9fe7ff, #c9a8ff, #ffb3d9, #9ff0c8, #9fe7ff); }
+.side__item .dot--live { background: #3bb3b0; box-shadow: 0 0 0 3px rgba(59,179,176,.2); }
+.side__item .dot--done { background: #c9cfd8; }
+.lib { position: absolute; left: 316px; right: 40px; top: 20px; bottom: 40px; }
+.lib__empty { position: absolute; inset: 0; display: grid; place-items: center; }
+.orbwrap { position: relative; display: grid; justify-items: center; gap: 26px; }
+.orb { position: relative; width: min(340px, 44vh); aspect-ratio: 1; border: 0; padding: 0; background: none; border-radius: 50%; }
+.orb__body { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 16px; }
+.orb__body .bub { position: absolute; inset: 0; }
+.orb__body > :not(.bub) { position: relative; }
+.orb__ic { width: 46px; height: 46px; fill: none; stroke: #6f8cff; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.orb__t { font: 900 28px/1.1 "Noto Sans SC", var(--font-display); letter-spacing: .02em; }
+.orb__btn { display: inline-flex; align-items: center; height: 42px; padding: 0 22px; border-radius: 999px; background: var(--ink); color: #fff; font-weight: 600; font-size: 15px; box-shadow: 0 14px 30px -12px rgba(19,32,26,.6); }
+.orb:hover .bub::after { animation-duration: 2.2s; }
+.ripple { position: absolute; inset: 0; border-radius: 50%; border: 2px solid rgba(111,140,255,.55); pointer-events: none; }
+.libcount { font: 500 14px var(--font-mono); color: var(--muted); }
+#orbit { position: absolute; left: 50%; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
+#orbit path { fill: none; stroke: rgba(111,140,255,.28); stroke-dasharray: 2 7; }
+.mini { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 3; }
+.shelf { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 28px; align-content: start; overflow: auto; padding: 6px 6px 40px; }
+.shelf[hidden] { display: none !important; }
+.jcard { position: relative; display: flex; flex-direction: column; gap: 12px; padding: 14px 14px 16px; border-radius: 26px; background: var(--glass); box-shadow: var(--soft), inset 0 0 0 1px #fff; transform-style: preserve-3d; will-change: transform; }
+.jcard__cover { position: relative; height: 150px; border-radius: 18px; overflow: hidden;
+  background: radial-gradient(70% 90% at 20% 15%, hsl(var(--h) 90% 90%), transparent 70%), radial-gradient(60% 80% at 90% 90%, hsl(calc(var(--h) + 70) 85% 88%), transparent 70%), hsl(calc(var(--h) + 30) 70% 96%); }
+.jcard__cover b { position: absolute; right: 12px; bottom: -22px; font: 900 128px/1 "Noto Sans SC", sans-serif; color: rgba(255,255,255,.85); text-shadow: 0 10px 30px hsl(var(--h) 60% 70% / .5); }
+.jcard__cover .bub { position: absolute; width: var(--s); height: var(--s); }
+.jcard h3 { margin: 4px 4px 0; font: 800 22px/1.25 "Noto Sans SC", var(--font-display); text-wrap: balance; }
+.jcard__tag { margin: 0 4px; font-size: 14px; line-height: 1.5; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 4px; }
+.chips span { font: 500 12px var(--font-mono); padding: 5px 10px; border-radius: 999px; background: var(--chip); color: var(--ink); }
+.jcard__foot { display: flex; align-items: center; justify-content: space-between; margin: auto 4px 0; padding-top: 4px; }
+.live { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: #2b8f8c; }
+.live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #3bb3b0; box-shadow: 0 0 0 4px rgba(59,179,176,.18); }
+.live[hidden] { display: none; }
+.jcard__x { position: absolute; top: 22px; right: 22px; z-index: 2; width: 32px; height: 32px; border: 0; border-radius: 50%; background: rgba(255,255,255,.88); display: grid; place-items: center; box-shadow: 0 8px 18px -8px rgba(19,32,26,.45); opacity: 0; transform: scale(.6); transition: opacity .25s, transform .25s; }
+.jcard:hover .jcard__x, .jcard__x:focus-visible { opacity: 1; transform: scale(1); }
+.jcard__x svg { width: 14px; height: 14px; fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; }
+.jcard__go { margin-left: auto; }
+.addtile { display: grid; place-items: center; min-height: 330px; border: 2px dashed rgba(111,140,255,.35); border-radius: 26px; background: rgba(255,255,255,.35); transition: background .3s, border-color .3s; }
+.addtile.is-over { background: rgba(255,255,255,.7); border-color: #a77bf0; }
+.addtile .bub { width: 84px; height: 84px; display: grid; place-items: center; }
+.addtile svg { width: 30px; height: 30px; fill: none; stroke: #6f8cff; stroke-width: 1.6; stroke-linecap: round; position: relative; }
+.bb { position: absolute; width: var(--s); height: var(--s); z-index: 4; pointer-events: none; }
+.bb > .bub { position: absolute; inset: 0; }
+.fchip { position: fixed; left: 0; top: 0; z-index: 30; display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 999px; background: #fff; box-shadow: var(--soft), inset 0 0 0 1px #fff; font-weight: 600; font-size: 14px; white-space: nowrap; pointer-events: none; }
+.fchip i { width: 10px; height: 10px; border-radius: 50%; background: conic-gradient(#9fe7ff, #c9a8ff, #ffb3d9, #9ff0c8, #9fe7ff); }
+
+/* 开桌（水下） */
+.tbl { position: absolute; inset: 20px 64px 48px; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 56px; align-items: center; }
+.back { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px 0 12px; border: 0; border-radius: 999px; background: var(--glass); box-shadow: var(--soft), inset 0 0 0 1px #fff; font-weight: 600; font-size: 14px; }
+.back svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.tbl__left { display: grid; gap: 22px; justify-items: start; }
+.tbl__title { margin: 0; font: 900 clamp(56px, 5.4vw, 84px)/1.08 "Noto Sans SC", var(--font-display); letter-spacing: -.01em; perspective: 900px; text-wrap: balance; filter: drop-shadow(0 14px 30px rgba(111,140,255,.22)); }
+.tbl__left .chips { margin: 0; }
+.tbl__left .chips span { background: rgba(255,255,255,.75); font-size: 13px; padding: 6px 12px; }
+.seats { display: flex; flex-wrap: wrap; gap: 18px; max-width: 720px; }
+.seat { display: grid; justify-items: center; gap: 8px; width: 92px; }
+.seat .bub { width: 60px; height: 60px; display: grid; place-items: center; }
+.seat .bub b { position: relative; font: 800 20px "Noto Sans SC", sans-serif; color: rgba(19,32,26,.28); }
+.seat span { font-size: 13px; font-weight: 600; max-width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seatcount { font: 500 15px var(--font-mono); color: var(--muted); }
+.seatcount b { font-size: 22px; color: var(--ink); }
+.start { height: 56px; padding: 0 34px; font-size: 17px; }
+.tbl__right { display: grid; justify-items: center; gap: 26px; perspective: 1200px; }
+.qr { position: relative; width: 300px; height: 300px; padding: 18px; border-radius: 28px; background: #fff; box-shadow: 0 40px 90px -30px rgba(40,90,150,.45), inset 0 0 0 1px #fff; }
+.qr svg { position: relative; z-index: 1; width: 100%; height: 100%; display: block; }
+.qr .ring { position: absolute; left: 50%; top: 50%; width: 300px; height: 300px; margin: -150px 0 0 -150px; border-radius: 50%; border: 2px solid #a77bf0; animation: radar 2.6s cubic-bezier(.2,.6,.3,1) infinite; }
+.qr .ring:nth-child(2) { animation-delay: .87s; border-color: #3bb3b0; } .qr .ring:nth-child(3) { animation-delay: 1.73s; border-color: #e27bb7; }
+@keyframes radar { from { transform: scale(.7); opacity: .9; } to { transform: scale(2.1); opacity: 0; } }
+.addr { display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 18px; border-radius: 999px; background: var(--glass); box-shadow: var(--soft), inset 0 0 0 1px #fff; }
+.addr code { font: 500 17px var(--font-mono); color: var(--ink); }
+.copy { height: 38px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--ink); color: #fff; font-weight: 600; font-size: 14px; }
+.tbl-empty { grid-column: 1 / -1; display: grid; justify-items: center; gap: 22px; }
+.tbl-empty .bub { width: 110px; height: 110px; }
+.tbl-empty p { margin: 0; font: 700 22px "Noto Sans SC", sans-serif; }
+
+.toast { position: fixed; left: 50%; bottom: 36px; z-index: 40; transform: translateX(-50%); padding: 12px 22px; border-radius: 999px; background: var(--ink); color: #fff; font-weight: 600; font-size: 14px; box-shadow: 0 20px 40px -16px rgba(19,32,26,.6); opacity: 0; pointer-events: none; white-space: nowrap; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="sky" id="sky" aria-hidden="true"></div>
+<canvas id="sea" aria-hidden="true"></canvas>
+<canvas id="bubbles" aria-hidden="true"></canvas>
+<canvas id="trail" aria-hidden="true"></canvas>
+<div class="cur-dot" aria-hidden="true"></div><div class="cur-ring" aria-hidden="true"></div>
+
+<header class="bar">
+  <a class="logo" href="#" id="home"><span class="bub bub--s" aria-hidden="true"></span>剧本杀工坊</a>
+  <nav class="vtabs" role="tablist" aria-label="视图">
+    <span class="vtab__pill" aria-hidden="true"></span>
+    <button class="vtab is-on" type="button" role="tab" aria-selected="true" data-view="lib">剧本库</button>
+    <button class="vtab" type="button" role="tab" aria-selected="false" data-view="table">开桌</button>
+  </nav>
+  <div class="bar__right"><button class="btn btn--primary magnet" type="button" id="pick">导入剧本</button></div>
+</header>
+
+<main class="app">
+  <div class="view" id="view-lib">
+    <aside class="side" aria-label="筛选">
+      <label class="search"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg><span class="vh">搜索剧本</span><input id="q" type="search" placeholder="搜索剧本" autocomplete="off"><span class="ui-kbd">/</span></label>
+      <button class="side__item is-on" type="button" data-f="all"><span class="dot"></span>全部剧本<em id="n-all">0</em></button>
+      <button class="side__item" type="button" data-f="live"><span class="dot dot--live"></span>进行中<em id="n-live">0</em></button>
+      <button class="side__item" type="button" data-f="done"><span class="dot dot--done"></span>已复盘<em id="n-done">0</em></button>
+    </aside>
+    <div class="lib">
+      <div class="lib__empty" id="empty">
+        <div class="orbwrap" id="orbwrap">
+          <svg id="orbit" aria-hidden="true"><path id="orbit-path"/></svg>
+          <button class="orb" type="button" id="orb" aria-label="导入剧本包">
+            <span class="orb__body" id="orbbody">
+              <span class="bub" id="orbskin"></span>
+              <svg class="orb__ic" viewBox="0 0 44 44" aria-hidden="true"><path d="M12 6h14l8 8v24H12z"/><path d="M26 6v8h8"/><path d="M23 20v12M17 26h12"/></svg>
+              <span class="orb__t irid" id="orbt">拖入剧本包</span>
+              <span class="orb__btn">选择文件</span>
+            </span>
+          </button>
+          <span class="libcount" id="libcount">0 本剧本</span>
+          <span class="mini bub bub--s" style="width:22px;height:22px" aria-hidden="true"></span>
+          <span class="mini bub bub--s" style="width:12px;height:12px" aria-hidden="true"></span>
+          <span class="mini bub bub--s" style="width:16px;height:16px" aria-hidden="true"></span>
+        </div>
+      </div>
+      <div class="shelf" id="grid" hidden>
+        <button class="addtile" type="button" id="addtile" aria-label="再导入一本"><span class="bub"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 9v22M9 20h22"/></svg></span></button>
+      </div>
+    </div>
+    <span class="bb" style="--s:110px;right:6%;top:6%" data-d="1.4"><span class="bub"></span></span>
+    <span class="bb" style="--s:54px;left:25%;bottom:9%" data-d="2.4"><span class="bub"></span></span>
+    <span class="bb" style="--s:34px;right:30%;bottom:12%" data-d="3"><span class="bub"></span></span>
+  </div>
+  <div class="view" id="view-table"><div class="tbl" id="tbl"></div></div>
+</main>
+<input class="vh" type="file" id="file" accept=".jbs,.json,application/json" multiple tabindex="-1" aria-hidden="true">
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="assets/gsap/gsap.min.js"></script>
+<script src="assets/gsap/CustomEase.min.js"></script>
+<script src="assets/gsap/CustomWiggle.min.js"></script>
+<script src="assets/gsap/SplitText.min.js"></script>
+<script src="assets/gsap/ScrambleTextPlugin.min.js"></script>
+<script src="assets/gsap/MotionPathPlugin.min.js"></script>
+<script type="module">
+import { mount } from './assets/effects/fx.js';
+mount(document.getElementById('sky'), 'aurora-curtains', { palette: { bg: '#ffffff', surface: '#f6f9ff', ink: '#a9e6cf', muted: '#e6edf8', accent: '#c7b3ff', accentInk: '#13201a' }, params: { calmX: .5, calmY: .5 }, seed: 11 })
+  .then(c => { window.__sky = c; }).catch(() => {});
+</script>
+<script>
+gsap.registerPlugin(CustomEase, CustomWiggle, SplitText, ScrambleTextPlugin, MotionPathPlugin);
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], R = gsap.utils.random;
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const loop = (t, v) => RM ? null : gsap.to(t, { yoyo: true, repeat: -1, ease: 'sine.inOut', ...v });
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+const mid = n => { const r = n.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2 }; };
+const S = { lvl: 0, view: 'lib', scripts: [], cur: null, busy: false, f: 'all', q: '' };
+const BOOT = window.__JBS_BOOT__ || null;
+const ADDR = BOOT ? (BOOT.lan?.urls?.[0] || location.origin + '/#play') : 'http://192.168.1.20:8848';
+const QR = typeof BOOT?.lan?.qr === 'string' && BOOT.lan.qr.startsWith('data:image/svg+xml;base64,') ? atob(BOOT.lan.qr.split(',')[1]) : '';
+
+/* ---------- 画布尺寸 ---------- */
+const canv = ['#sea', '#bubbles', '#trail'].map(s => $(s));
+const fit = () => canv.forEach(c => { c.width = innerWidth; c.height = innerHeight; }); fit();
+
+/* ---------- 光标：气泡圈 + 一串小气泡尾迹；破裂的水珠也画在这层 ---------- */
+const dot = $('.cur-dot'), ring = $('.cur-ring'), mouse = { x: -999, y: -999, t: 0 };
+const dx = gsap.quickTo(dot, 'x', { duration: .1 }), dy = gsap.quickTo(dot, 'y', { duration: .1 });
+const rx = gsap.quickTo(ring, 'x', { duration: .45, ease: 'power3' }), ry = gsap.quickTo(ring, 'y', { duration: .45, ease: 'power3' });
+const tc = $('#trail'), tx = tc.getContext('2d'); let trail = [], drops = [];
+addEventListener('pointermove', () => gsap.to([dot, ring], { opacity: 1, duration: .3 }), { once: true });
+addEventListener('pointermove', e => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.t = performance.now(); dx(e.clientX); dy(e.clientY); rx(e.clientX); ry(e.clientY);
+  if (Math.random() < .3) trail.push({ x: e.clientX + R(-6, 6), y: e.clientY + R(-6, 6), vx: R(-.6, .6), vy: R(-1.4, -.4), life: 1, r: R(1.5, 4), h: (performance.now() / 8) % 360 }); });
+document.addEventListener('pointerover', e => { const hot = e.target.closest('a,button,label,input,.jcard'); gsap.to(ring, { scale: hot ? 1.9 : 1, duration: .4, ease: 'back.out(2)', overwrite: 'auto' }); gsap.to(dot, { scale: hot ? .4 : 1, duration: .3, overwrite: 'auto' }); });
+const burst = (x, y, r, n = 14) => { const h0 = R(0, 360); for (let i = 0; i < n; i++) { const a = i / n * 6.28 + R(-.2, .2), v = R(1.5, 5); drops.push({ x: x + Math.cos(a) * r * .9, y: y + Math.sin(a) * r * .9, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, h: h0 + i * 25, s: R(2, 4) }); } drops.push({ ring: 1, x, y, r, life: 1, h: h0 }); };
+gsap.ticker.add(() => { tx.clearRect(0, 0, tc.width, tc.height);
+  trail = trail.filter(p => (p.life -= .022) > 0);
+  for (const p of trail) { p.x += p.vx; p.y += p.vy; tx.strokeStyle = `hsla(${p.h},90%,66%,${p.life})`; tx.lineWidth = 1.3; tx.beginPath(); tx.arc(p.x, p.y, p.r * (1.8 - p.life * .8), 0, 7); tx.stroke();
+    tx.fillStyle = `rgba(255,255,255,${p.life * .9})`; tx.beginPath(); tx.arc(p.x - p.r * .35, p.y - p.r * .35, p.r * .22, 0, 7); tx.fill(); }
+  drops = drops.filter(d => (d.life -= d.ring ? .045 : .024) > 0);
+  for (const d of drops) { if (d.ring) { tx.strokeStyle = `hsla(${d.h},90%,66%,${d.life})`; tx.lineWidth = 2.5; tx.beginPath(); tx.arc(d.x, d.y, d.r * (1.7 - d.life * .7), 0, 7); tx.stroke(); }
+    else { d.x += d.vx; d.y += d.vy; d.vy += .1; tx.fillStyle = `hsla(${d.h},90%,64%,${d.life})`; tx.beginPath(); tx.arc(d.x, d.y, d.s * d.life, 0, 7); tx.fill(); } } });
+
+/* ---------- 剧本库里飘的气泡：碰到就破，点空白处吹出一串 ---------- */
+const bc = $('#bubbles'), bx = bc.getContext('2d'); let bubs = [];
+const N = 12, nb = (x, y, r, o = {}) => ({ x, y, r, vy: R(.3, .9), ph: R(0, 6.28), hue: R(0, 360), s: 1, born: 0, ...o });
+bubs = Array.from({ length: N }, () => nb(R(0, innerWidth), R(0, innerHeight), R(4, 18)));
+const drawBub = (b, t) => { const r = b.r * b.s, h = (b.hue + t * 50) % 360, x = b.cx = b.x + Math.sin(t * 1.1 + b.ph) * 8, y = b.y;
+  const g = bx.createRadialGradient(x, y, r * .5, x, y, r);
+  g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.7, `hsla(${h},95%,82%,.16)`); g.addColorStop(.9, `hsla(${h + 70},95%,74%,.42)`); g.addColorStop(1, `hsla(${h + 140},95%,70%,.7)`);
+  bx.fillStyle = g; bx.beginPath(); bx.arc(x, y, r, 0, 7); bx.fill();
+  bx.fillStyle = 'rgba(255,255,255,.95)'; bx.beginPath(); bx.ellipse(x - r * .38, y - r * .42, r * .22, r * .1, -.7, 0, 7); bx.fill(); };
+gsap.ticker.add(t => { bx.clearRect(0, 0, bc.width, bc.height); bc.style.opacity = 1 - S.lvl; if (S.lvl > .99) return;
+  const now = performance.now(), live = now - mouse.t < 500;
+  for (const b of bubs) { b.y -= b.vy; if (b.s < 1) b.s = Math.min(1, b.s + .035); drawBub(b, t);
+    if (b.y < -60) b.dead = 1; else if (live && now - b.born > 1200 && Math.hypot(mouse.x - b.cx, mouse.y - b.y) < b.r * b.s + 4) { b.dead = 1; burst(b.cx, b.y, b.r * b.s); } }
+  bubs = bubs.filter(b => !b.dead); while (bubs.length < N) bubs.push(nb(R(0, bc.width), bc.height + R(20, 240), R(4, 18))); });
+addEventListener('pointerdown', e => { gsap.fromTo(ring, { scale: 2.4 }, { scale: 1, duration: .7, ease: 'elastic.out(1,.4)' });
+  if (e.target.closest('a,button,label,input,.jcard,.side')) return;
+  if (S.view === 'table') { fizzAt(e.clientX, e.clientY, 22); return; }
+  for (let i = 0; i < 4; i++) bubs.push(nb(e.clientX + R(-20, 20), e.clientY + R(-20, 20), R(6, 20), { s: 0, vy: R(1, 2.4), born: performance.now() })); });
+
+/* ---------- 海：S.lvl 0 → 1，水面从下往上漫过整个背景 ---------- */
+const sea = $('#sea'), sx = sea.getContext('2d'); let fizz = [];
+const fizzAt = (x, y, n) => { for (let i = 0; i < n; i++) fizz.push({ x: x + R(-30, 30), y: y + R(-10, 30), r: R(1, 3.5), vy: R(.8, 2.2), ph: R(0, 6.28), life: 1 }); };
+const wave = (t, x, k) => Math.sin(x * .006 + t * 1.6 + k) * 11 + Math.sin(x * .013 - t * 2.3 + k * 2) * 5 + Math.sin(x * .0021 + t * .7) * 9;
+gsap.ticker.add(t => { const W = sea.width, H = sea.height; sx.clearRect(0, 0, W, H); if (S.lvl < .001 && !fizz.length) return;
+  const L = gsap.utils.interpolate(H * 1.1, -H * .16, S.lvl), top = Math.max(L - 30, 0);
+  const surf = (k, off) => { sx.beginPath(); sx.moveTo(-20, H + 20); for (let x = -20; x <= W + 40; x += 20) sx.lineTo(x, L + off + wave(t, x, k)); sx.lineTo(W + 40, H + 20); sx.closePath(); };
+  if (S.lvl > .001) {
+    sx.globalAlpha = .45; sx.fillStyle = '#cfe9f6'; surf(2.1, -18); sx.fill(); sx.globalAlpha = 1;
+    sx.save(); surf(0, 0); sx.clip();
+    const g = sx.createLinearGradient(0, top, 0, H); g.addColorStop(0, '#e9f6fc'); g.addColorStop(1, '#c4e1f2'); sx.fillStyle = g; sx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 6; i++) { const x0 = W * (i / 5) + Math.sin(t * .35 + i * 1.7) * 70; sx.beginPath(); sx.moveTo(x0 - 30, top); sx.lineTo(x0 + 50, top); sx.lineTo(x0 + 260, H); sx.lineTo(x0 + 60, H); sx.closePath();
+      const rg = sx.createLinearGradient(0, top, 0, H); rg.addColorStop(0, 'rgba(255,255,255,.5)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); sx.fillStyle = rg; sx.fill(); }
+    sx.strokeStyle = 'rgba(255,255,255,.4)'; sx.lineWidth = 1.5;
+    for (let j = 0; j < 9; j++) { const y0 = top + 50 + j * 80; if (y0 > H) break; sx.beginPath(); for (let x = 0; x <= W; x += 24) sx[x ? 'lineTo' : 'moveTo'](x, y0 + Math.sin(x * .012 + t * 1.3 + j) * 9 + Math.sin(x * .031 - t * 2 + j * 2) * 4); sx.stroke(); }
+    const lg = sx.createLinearGradient(0, L - 10, 0, L + 150); lg.addColorStop(0, 'rgba(255,255,255,.8)'); lg.addColorStop(1, 'rgba(255,255,255,0)'); sx.fillStyle = lg; sx.fillRect(0, L - 30, W, 190);
+    sx.restore();
+    if (L > -40 && L < H + 40) {
+      sx.beginPath(); for (let x = -20; x <= W + 40; x += 20) sx[x > -20 ? 'lineTo' : 'moveTo'](x, L + wave(t, x, 0)); sx.strokeStyle = 'rgba(255,255,255,.95)'; sx.lineWidth = 3; sx.stroke();
+      sx.beginPath(); for (let x = -20; x <= W + 40; x += 20) sx[x > -20 ? 'lineTo' : 'moveTo'](x, L + 8 + wave(t, x, .6)); sx.strokeStyle = 'rgba(110,180,225,.4)'; sx.lineWidth = 1.5; sx.stroke();
+      for (let k = 0; k < 2; k++) { const fx = R(0, W); fizz.push({ x: fx, y: L + wave(t, fx, 0) + R(6, 60), r: R(1, 3.5), vy: R(.6, 1.9), ph: R(0, 6.28), life: 1 }); } }
+    if (S.lvl > .6 && Math.random() < .07) fizz.push({ x: R(0, W), y: H + 10, r: R(1, 3), vy: R(.5, 1.4), ph: R(0, 6.28), life: 1 });
+  }
+  fizz = fizz.filter(f => f.y > Math.max(L, -20) && (f.life -= .004) > 0).slice(-300);
+  for (const f of fizz) { f.y -= f.vy; const fx = f.x + Math.sin(t * 2 + f.ph) * 3;
+    sx.beginPath(); sx.arc(fx, f.y, f.r, 0, 7); sx.fillStyle = `rgba(255,255,255,${.4 * f.life})`; sx.fill(); sx.strokeStyle = `rgba(100,165,215,${.55 * f.life})`; sx.lineWidth = 1; sx.stroke();
+    sx.beginPath(); sx.arc(fx - f.r * .35, f.y - f.r * .35, f.r * .3, 0, 7); sx.fillStyle = `rgba(255,255,255,${f.life})`; sx.fill(); } });
+
+/* ---------- 顶栏：切换视图，背景沉下去 / 浮上来 ---------- */
+const pill = $('.vtab__pill');
+const movePill = (v, instant) => { const t = $(`.vtab[data-view="${v}"]`); $$('.vtab').forEach(b => { b.classList.toggle('is-on', b === t); b.setAttribute('aria-selected', b === t); });
+  gsap.to(pill, { x: t.offsetLeft - 5, width: t.offsetWidth, duration: instant ? 0 : .7, ease: 'back.out(1.7)' }); };
+function go(v) { if (v === S.view || S.busy) return; S.busy = true;
+  const down = v === 'table', from = $('#view-' + S.view), to = $('#view-' + v);
+  S.view = v; movePill(v); if (down) renderTable(); else window.__sky?.resume?.();
+  fizzAt(innerWidth / 2, innerHeight * .8, 20);
+  gsap.timeline({ onComplete: () => { S.busy = false; if (down) window.__sky?.pause?.(); } })
+    .to(S, { lvl: down ? 1 : 0, duration: 1.7, ease: 'power2.inOut' }, 0)
+    .to(from, { y: down ? -80 : 80, autoAlpha: 0, filter: 'blur(12px)', duration: .7, ease: 'power2.in' }, 0)
+    .fromTo(to, { y: down ? 100 : -100, autoAlpha: 0, filter: 'blur(12px)' }, { y: 0, autoAlpha: 1, filter: 'blur(0px)', duration: 1.1, ease: 'expo.out', clearProps: 'filter' }, .75)
+    .add(() => enter(v), .8); }
+$$('.vtab').forEach(b => b.addEventListener('click', () => go(b.dataset.view)));
+$('#home').addEventListener('click', e => { e.preventDefault(); go('lib'); });
+
+/* ---------- 磁吸按钮 ---------- */
+const magnet = b => { const qx = gsap.quickTo(b, 'x', { duration: .5, ease: 'power3' }), qy = gsap.quickTo(b, 'y', { duration: .5, ease: 'power3' });
+  b.addEventListener('pointermove', e => { const r = b.getBoundingClientRect(); qx((e.clientX - r.left - r.width / 2) * .35); qy((e.clientY - r.top - r.height / 2) * .45); });
+  b.addEventListener('pointerleave', () => { qx(0); qy(0); }); };
+$$('.magnet').forEach(magnet);
+
+/* ---------- 大气泡（导入口） ---------- */
+const orb = $('#orb'), body = $('#orbbody'), skin = $('#orbskin'), empty = $('#empty');
+const oqx = gsap.quickTo(orb, 'x', { duration: 1, ease: 'power3' }), oqy = gsap.quickTo(orb, 'y', { duration: 1, ease: 'power3' });
+loop(skin, { scaleX: 1.035, scaleY: .965, duration: 1.7 });
+addEventListener('pointermove', e => { if (S.view !== 'lib' || S.scripts.length) return; const c = mid(orb), kx = (e.clientX - c.x) / innerWidth, ky = (e.clientY - c.y) / innerHeight;
+  skin.style.setProperty('--hx', 30 + kx * 30 + '%'); skin.style.setProperty('--hy', 26 + ky * 30 + '%'); oqx(kx * 50); oqy(ky * 50); });
+const op = $('#orbit-path'), minis = $$('.mini');
+const buildOrbit = () => { const r = orb.offsetWidth / 2, cy = r, a = r * 1.3, b = r * 1.08; op.setAttribute('d', `M ${-a} ${cy} A ${a} ${b} 0 1 1 ${a} ${cy} A ${a} ${b} 0 1 1 ${-a} ${cy}`); };
+buildOrbit();
+minis.forEach((m, i) => gsap.to(m, { motionPath: { path: op, align: op, alignOrigin: [.5, .5], start: i / minis.length, end: i / minis.length + (i % 2 ? -1 : 1) }, duration: 16 + i * 3, ease: 'none', repeat: -1 }));
+let ripT = null;
+const ripple = () => { const r = el('span', 'ripple'); orb.appendChild(r); gsap.fromTo(r, { scale: .95, opacity: .9 }, { scale: 1.9, opacity: 0, duration: 1.4, ease: 'power2.out', onComplete: () => r.remove() }); };
+const swell = on => { if (!S.scripts.length) { gsap.to(orb, { scale: on ? 1.14 : 1, duration: .7, ease: on ? 'elastic.out(1,.4)' : 'power3.out', overwrite: 'auto' }); clearInterval(ripT); if (on) { ripple(); ripT = setInterval(ripple, 450); } }
+  else { const a = $('#addtile'); a.classList.toggle('is-over', on); gsap.to(a, { scale: on ? 1.05 : 1, duration: .5, ease: 'back.out(2)' }); } };
+
+/* ---------- 读剧本包（文件内容只当数据，用 textContent 显示） ---------- */
+const hash = s => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+const txt = v => typeof v === 'string' ? v.trim() : '';
+const toScript = (d, file) => { const base = file.replace(/\.(jbs|json)$/i, '');
+  const chars = Array.isArray(d?.characters) ? d.characters.map(c => txt(c?.name)).filter(Boolean).slice(0, 12) : [];
+  const title = txt(d?.title) || base;
+  return { id: Math.random().toString(36).slice(2), file, title, tagline: txt(d?.tagline), genre: txt(d?.genre), duration: txt(d?.duration), chars, clues: Array.isArray(d?.clues) ? d.clues.length : 0, hue: hash(title) % 360, live: false, t0: 0 }; };
+const readFile = f => new Promise(res => { const r = new FileReader(); r.onload = () => { let d = null; try { d = JSON.parse(r.result); } catch (_) {} res(toScript(d, f.name)); }; r.onerror = () => res(toScript(null, f.name)); r.readAsText(f); });
+
+const fly = (items, from, to) => new Promise(done => { const tl = gsap.timeline({ onComplete: done });
+  items.forEach((it, i) => { const c = el('div', 'fchip'); c.append(el('i'), document.createTextNode(it.file)); document.body.appendChild(c);
+    const w = c.offsetWidth, h = c.offsetHeight, x0 = from.x + R(-30, 30) - w / 2, y0 = from.y + R(-20, 20) - h / 2, x1 = to.x - w / 2, y1 = to.y - h / 2;
+    gsap.set(c, { x: x0, y: y0, scale: .6, opacity: 0 });
+    tl.to(c, { opacity: 1, scale: 1, duration: .25, ease: 'back.out(2)' }, i * .12)
+      .to(c, { motionPath: { path: [{ x: x0, y: y0 }, { x: (x0 + x1) / 2 + R(-140, 140), y: Math.min(y0, y1) - R(120, 220) }, { x: x1, y: y1 }], curviness: 1.4 }, scale: .25, rotation: R(-30, 30), duration: .95, ease: 'power2.inOut' }, i * .12 + .2)
+      .to(c, { opacity: 0, duration: .12, onComplete: () => { c.remove(); gulp(to); } }, i * .12 + 1.08); }); });
+const gulp = to => { burst(to.x, to.y, 12, 8); if (!S.scripts.length) gsap.fromTo(body, { scaleX: 1.14, scaleY: .88 }, { scaleX: 1, scaleY: 1, duration: .9, ease: 'elastic.out(1,.35)' }); };
+const popOrb = () => new Promise(done => { const c = mid(orb); clearInterval(ripT); gsap.timeline({ onComplete: done })
+  .to(body, { scaleX: 1.22, scaleY: .8, duration: .18, ease: 'power2.in' })
+  .to(body, { scale: 1.5, opacity: 0, duration: .22, ease: 'power2.out', onStart: () => { burst(c.x, c.y, c.r, 40); burst(c.x, c.y, c.r * .6, 20); } })
+  .to(['#libcount', ...minis], { opacity: 0, scale: 0, duration: .25, stagger: .03 }, '<')
+  .set(empty, { display: 'none' }); });
+
+const grid = $('#grid'), add = $('#addtile');
+const tilt = c => { gsap.set(c, { transformPerspective: 1000 }); const qy = gsap.quickTo(c, 'rotationY', { duration: .6, ease: 'power3' }), qx = gsap.quickTo(c, 'rotationX', { duration: .6, ease: 'power3' });
+  c.addEventListener('pointermove', e => { const r = c.getBoundingClientRect(); qy(((e.clientX - r.left) / r.width - .5) * 14); qx(-((e.clientY - r.top) / r.height - .5) * 10); });
+  c.addEventListener('pointerleave', () => { qy(0); qx(0); }); };
+const card = s => { const a = el('article', 'jcard'); a.dataset.id = s.id; a.style.setProperty('--h', s.hue);
+  const cov = el('div', 'jcard__cover'); cov.append(el('b', '', [...s.title][0] || '剧'));
+  for (let i = 0; i < 2; i++) { const m = el('span', 'bub bub--s'); m.style.cssText = `--s:${R(10, 24) | 0}px;left:${R(4, 60) | 0}%;top:${R(6, 66) | 0}%`; cov.append(m); loop(m, { y: R(-14, -6), duration: R(1.6, 2.6), delay: R(0, 1) }); }
+  a.append(cov, el('h3', '', s.title));
+  if (s.tagline) a.append(el('p', 'jcard__tag', s.tagline));
+  const chips = el('div', 'chips'); [s.genre, s.chars.length ? s.chars.length + ' 人' : '', s.duration, s.clues ? s.clues + ' 条线索' : ''].filter(Boolean).forEach(t => chips.append(el('span', '', t)));
+  if (chips.children.length) a.append(chips);
+  const foot = el('div', 'jcard__foot'), live = el('span', 'live', '进行中'), b = el('button', 'btn btn--primary jcard__go', '开桌');
+  live.hidden = !s.live; b.type = 'button'; foot.append(live, b); a.append(foot);
+  const x = el('button', 'jcard__x'); x.type = 'button'; x.setAttribute('aria-label', '移除《' + s.title + '》');
+  x.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>'; x.addEventListener('click', () => removeScript(s.id, a)); a.append(x);
+  b.addEventListener('click', () => openTable(s.id)); magnet(b); tilt(a); return a; };
+const KEY = 'jbs.library.v1';
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S.scripts.map(({ id, file, title, tagline, genre, duration, chars, clues, hue }) => ({ id, file, title, tagline, genre, duration, chars, clues, hue })))); } catch (_) {} };
+const loadSaved = () => { try { const a = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(a) ? a.filter(x => x && txt(x.title)).map(x => ({ id: txt(x.id) || Math.random().toString(36).slice(2), file: txt(x.file), title: txt(x.title), tagline: txt(x.tagline), genre: txt(x.genre), duration: txt(x.duration),
+  chars: Array.isArray(x.chars) ? x.chars.map(txt).filter(Boolean).slice(0, 12) : [], clues: Math.max(0, Number(x.clues) | 0), hue: Math.abs(Number(x.hue) | 0) % 360, live: false, t0: 0 })) : []; } catch (_) { return []; } };
+const showEmpty = () => { grid.hidden = true; $('#libcount').textContent = '0 本剧本'; gsap.set(empty, { display: 'grid' }); gsap.set(body, { opacity: 1, scaleX: 1, scaleY: 1 });
+  gsap.fromTo(body, { scale: 0 }, { scale: 1, duration: 1.4, ease: 'elastic.out(1,.45)' }); gsap.to(['#libcount', ...minis], { opacity: 1, scale: 1, duration: .6, stagger: .05, delay: .4 }); buildOrbit(); };
+const removeScript = (id, node) => { const c = mid(node); burst(c.x, c.y, c.r * .5, 24);
+  gsap.to(node, { scale: .2, opacity: 0, rotation: R(-20, 20), duration: .35, ease: 'back.in(2)', onComplete: () => { node.remove(); S.scripts = S.scripts.filter(x => x.id !== id); if (S.cur?.id === id) S.cur = null; save(); counts(); if (!S.scripts.length) showEmpty(); } }); };
+const roll = (n, v) => { const o = { v: +n.textContent || 0 }; if (o.v === v) return; gsap.to(o, { v, duration: .9, ease: 'power2.out', onUpdate: () => { n.textContent = Math.round(o.v); } }); gsap.fromTo(n, { scale: 1.8 }, { scale: 1, duration: .8, ease: 'elastic.out(1,.4)' }); };
+const counts = () => { roll($('#n-all'), S.scripts.length); roll($('#n-live'), S.scripts.filter(s => s.live).length); };
+const applyFilter = () => $$('.jcard', grid).forEach(c => { const s = S.scripts.find(x => x.id === c.dataset.id);
+  c.hidden = !(s.title.includes(S.q) || s.tagline.includes(S.q)) || (S.f === 'live' && !s.live) || S.f === 'done'; });
+
+async function addScripts(files, from) {
+  files = [...files]; if (!files.length) return;
+  if (S.view !== 'lib') { go('lib'); await new Promise(r => setTimeout(r, 1300)); }
+  const list = await Promise.all(files.map(readFile)), first = !S.scripts.length;
+  const target = first ? mid(orb) : mid(add);
+  await fly(list, from, target);
+  if (first) await popOrb();
+  S.scripts.push(...list); save(); grid.hidden = false;
+  const nodes = list.map(card); nodes.forEach(n => grid.insertBefore(n, add)); applyFilter();
+  nodes.forEach((n, i) => { const c = mid(n); gsap.from(n, { x: target.x - c.x, y: target.y - c.y, scale: .15, opacity: 0, rotation: R(-20, 20), duration: 1.4, ease: 'elastic.out(1,.6)', delay: i * .12 }); });
+  if (first) gsap.from(add, { scale: 0, opacity: 0, duration: 1.2, ease: 'elastic.out(1,.5)', delay: .3 + nodes.length * .12 });
+  counts(); }
+const file = $('#file');
+let pickFrom = null;
+const pick = from => { pickFrom = from; file.click(); };
+file.addEventListener('change', () => { addScripts(file.files, pickFrom || { x: innerWidth / 2, y: innerHeight / 2 }); file.value = ''; });
+$('#pick').addEventListener('click', e => pick(mid(e.currentTarget)));
+orb.addEventListener('click', () => pick(mid(orb)));
+add.addEventListener('click', () => pick(mid(add)));
+let depth = 0;
+addEventListener('dragenter', e => { e.preventDefault(); if (++depth === 1) swell(true); });
+addEventListener('dragover', e => { e.preventDefault(); dx(e.clientX); dy(e.clientY); rx(e.clientX); ry(e.clientY); });
+addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; swell(false); } });
+addEventListener('drop', e => { e.preventDefault(); depth = 0; swell(false); if (e.dataTransfer?.files?.length) addScripts(e.dataTransfer.files, { x: e.clientX, y: e.clientY }); });
+
+/* ---------- 侧栏：搜索、筛选 ---------- */
+const q = $('#q');
+q.addEventListener('input', () => { S.q = q.value.trim(); applyFilter(); });
+addEventListener('keydown', e => { if (e.key === '/' && document.activeElement !== q) { e.preventDefault(); if (S.view !== 'lib') go('lib'); q.focus(); } });
+$$('.side__item').forEach(b => b.addEventListener('click', () => { S.f = b.dataset.f; $$('.side__item').forEach(x => x.classList.toggle('is-on', x === b)); applyFilter();
+  gsap.fromTo(b, { scale: .94 }, { scale: 1, duration: .6, ease: 'elastic.out(1,.4)' }); }));
+
+/* ---------- 开桌 ---------- */
+const tbl = $('#tbl');
+const openTable = id => { S.cur = S.scripts.find(s => s.id === id) || null; if (S.view === 'table') { renderTable(); enter('table'); } else go('table'); };
+const qrSVG = seed => { let s = seed || 7, d = ''; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const finder = (x, y) => `M${x} ${y}h7v7h-7zM${x + 1} ${y + 1}v5h5v-5zM${x + 2} ${y + 2}h3v3h-3z`;
+  for (let y = 0; y < 29; y++) for (let x = 0; x < 29; x++) { const inF = (x < 8 && y < 8) || (x > 20 && y < 8) || (x < 8 && y > 20); if (!inF && rnd() > .55) d += `<rect class="m" x="${x}" y="${y}" width="1" height="1"/>`; }
+  return `<svg viewBox="0 0 29 29" shape-rendering="crispEdges" aria-hidden="true"><path fill="#13201a" fill-rule="evenodd" d="${finder(0, 0)}${finder(22, 0)}${finder(0, 22)}"/><g fill="#13201a">${d}</g></svg>`; };
+let clock = null;
+const fmt = ms => { const t = Math.floor(ms / 1000); return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
+function renderTable() {
+  gsap.killTweensOf('.seat .bub'); clearInterval(clock); tbl.replaceChildren();
+  const s = S.cur || S.scripts[0] || null; S.cur = s;
+  if (!s) { const w = el('div', 'tbl-empty'), o = el('span', 'bub'), b = el('button', 'btn btn--primary glow', '导入剧本'); b.type = 'button';
+    b.addEventListener('click', e => { const from = mid(e.currentTarget); go('lib'); setTimeout(() => pick(from), 900); });
+    w.append(o, el('p', '', '还没有剧本'), b); tbl.append(w); loop(o, { y: -14, scaleX: 1.04, scaleY: .96, duration: 1.8 }); return; }
+  const left = el('div', 'tbl__left'), back = el('button', 'back'); back.type = 'button';
+  back.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg>'; back.append('剧本库'); back.addEventListener('click', () => go('lib'));
+  const h = el('h1', 'tbl__title irid', s.title);
+  const chips = el('div', 'chips'); [s.genre, s.chars.length ? s.chars.length + ' 人' : '', s.duration, s.clues ? s.clues + ' 条线索' : ''].filter(Boolean).forEach(t => chips.append(el('span', '', t)));
+  const names = s.chars.length ? s.chars : Array.from({ length: 6 }, (_, i) => `${i + 1} 号位`);
+  const seats = el('div', 'seats'); names.forEach(nm => { const st = el('div', 'seat'), bb = el('span', 'bub'); bb.append(el('b', '', [...nm][0])); st.append(bb, el('span', '', nm)); seats.append(st); });
+  const cnt = el('div', 'seatcount'); cnt.append(el('b', '', '0'), ` / ${names.length} 入座`);
+  const start = el('button', 'btn btn--primary glow start', s.live ? '进行中 ' + fmt(Date.now() - s.t0) : '开始游戏'); start.type = 'button';
+  start.addEventListener('click', () => toggleLive(s, start)); magnet(start);
+  left.append(back, h); if (chips.children.length) left.append(chips); left.append(seats, cnt, start);
+  const right = el('div', 'tbl__right'), qr = el('div', 'qr');
+  qr.innerHTML = '<span class="ring"></span><span class="ring"></span><span class="ring"></span>' + (QR || qrSVG(hash(s.id)));
+  const addr = el('div', 'addr'), code = el('code', '', ADDR), copy = el('button', 'copy', '复制'); copy.type = 'button';
+  copy.addEventListener('click', () => { const ok = () => toast('已复制'); try { navigator.clipboard.writeText(ADDR).then(ok, () => sel(code)); } catch (_) { sel(code); } });
+  addr.append(code, copy); right.append(qr, addr); tbl.append(left, right);
+  if (s.live) clock = setInterval(() => { start.textContent = '进行中 ' + fmt(Date.now() - s.t0); }, 1000); }
+const sel = n => { const r = document.createRange(); r.selectNodeContents(n); const g = getSelection(); g.removeAllRanges(); g.addRange(r); toast('已选中，按 Ctrl+C 复制'); };
+const toggleLive = (s, b) => { s.live = !s.live; clearInterval(clock); const c = mid(b);
+  if (s.live) { s.t0 = Date.now(); burst(c.x, c.y, 40, 30); fizzAt(c.x, c.y, 50); gsap.to(b, { duration: .6, scrambleText: { text: '进行中 00:00', chars: '0123456789', speed: .6 } });
+    clock = setInterval(() => { b.textContent = '进行中 ' + fmt(Date.now() - s.t0); }, 1000); }
+  else gsap.to(b, { duration: .5, scrambleText: { text: '开始游戏', chars: '剧本开局', speed: .6 } });
+  gsap.fromTo(b, { scale: .9 }, { scale: 1, duration: .8, ease: 'elastic.out(1,.4)' });
+  const live = $(`.jcard[data-id="${s.id}"] .live`); if (live) live.hidden = !s.live; counts(); applyFilter(); };
+const toast = m => { const t = $('#toast'); t.textContent = m; gsap.killTweensOf(t); gsap.timeline().fromTo(t, { y: 40, opacity: 0, scale: .9 }, { y: 0, opacity: 1, scale: 1, duration: .5, ease: 'back.out(2)' }).to(t, { y: 20, opacity: 0, duration: .4 }, '+=1.8'); };
+
+/* ---------- 进场动画 ---------- */
+function enter(v) {
+  if (v === 'lib') { gsap.from('.side > *', { x: -30, opacity: 0, stagger: .05, duration: .6, ease: 'back.out(2)' }); gsap.from('.jcard, #addtile', { y: 40, opacity: 0, stagger: .06, duration: .8, ease: 'back.out(1.6)' }); return; }
+  if (!S.cur) { gsap.from('.tbl-empty > *', { y: 50, opacity: 0, stagger: .12, duration: .9, ease: 'back.out(1.8)' }); return; }
+  const chars = SplitText.create('.tbl__title', { type: 'chars', charsClass: 'ch' }).chars;
+  gsap.timeline()
+    .from(chars, { yPercent: 120, rotationX: -90, opacity: 0, stagger: .05, duration: 1, ease: 'expo.out' }, 0)
+    .from('.back, .tbl__left .chips span', { y: 20, opacity: 0, stagger: .05, duration: .6, ease: 'back.out(2)' }, .1)
+    .from('.seat', { scale: 0, opacity: 0, duration: 1.1, ease: 'elastic.out(1,.5)', stagger: { each: .07, from: 'start' } }, .3)
+    .from('.seatcount, .start', { y: 30, opacity: 0, stagger: .1, duration: .7, ease: 'back.out(2)' }, .6)
+    .from('.qr', { rotationY: -50, z: -300, opacity: 0, duration: 1.3, ease: 'expo.out' }, 0)
+    .add($$('.qr .m').length ? gsap.from('.qr .m', { scale: 0, opacity: 0, transformOrigin: '50% 50%', duration: .35, stagger: { each: .003, from: 'random' } })
+      : gsap.from('.qr svg', { clipPath: 'circle(0% at 50% 50%)', duration: 1.2, ease: 'expo.out' }), .3)
+    .from('.addr', { y: 30, opacity: 0, duration: .8, ease: 'back.out(2)' }, .5)
+    .to('.addr code', { duration: 1.4, scrambleText: { text: ADDR, chars: '0123456789.:/', speed: .5 } }, .6);
+  $$('.seat .bub').forEach((b, i) => loop(b, { y: -8, duration: 1.4 + (i % 3) * .3, delay: i * .15 })); }
+
+/* ---------- 剧本库周围的大气泡：漂、晃、视差，碰到就破，过一会儿再鼓起来 ---------- */
+$$('.bb').forEach((b, i) => { const inner = b.firstElementChild; b._d = +b.dataset.d || 1;
+  loop(b, { y: R(-40, -18), x: R(-14, 14), duration: R(3, 5), delay: i * .3 }); loop(inner, { scaleX: 1.06, scaleY: .95, duration: R(1.1, 1.6) });
+  b._px = gsap.quickTo(b, 'xPercent', { duration: 1, ease: 'power3' }); b._py = gsap.quickTo(b, 'yPercent', { duration: 1, ease: 'power3' }); });
+addEventListener('pointermove', e => { if (S.view !== 'lib') return; const px = e.clientX / innerWidth - .5, py = e.clientY / innerHeight - .5;
+  $$('.bb').forEach(b => { b._px(-px * 14 * b._d); b._py(-py * 14 * b._d); if (b._pop) return;
+    const r = b.getBoundingClientRect(), rr = r.width / 2;
+    if (Math.hypot(e.clientX - (r.left + rr), e.clientY - (r.top + rr)) < rr * .8) { b._pop = 1; burst(r.left + rr, r.top + rr, rr, 18); const i = b.firstElementChild;
+      gsap.to(i, { opacity: 0, scale: 1.35, duration: .22, ease: 'power2.out' });
+      gsap.fromTo(i, { scale: 0 }, { opacity: 1, scale: 1, duration: 1.4, ease: 'elastic.out(1,.4)', delay: 2.6, immediateRender: false, onComplete: () => { b._pop = 0; } }); } }); });
+
+/* ---------- 开场 ---------- */
+movePill('lib', true);
+const tchars = SplitText.create('#orbt', { type: 'chars', charsClass: 'ch' }).chars;
+gsap.timeline({ delay: .15 })
+  .from('.bar > *', { y: -60, opacity: 0, duration: .9, ease: 'expo.out', stagger: .08 })
+  .from('.side', { x: -90, opacity: 0, duration: 1.1, ease: 'expo.out' }, .1)
+  .from('.side > *', { x: -30, opacity: 0, stagger: .06, duration: .7, ease: 'back.out(2)' }, .35)
+  .from(body, { scale: 0, rotation: -40, duration: 1.7, ease: 'elastic.out(1,.45)' }, .3)
+  .from('.orb__ic', { scale: 0, rotation: -90, duration: .8, ease: 'back.out(2.5)' }, .9)
+  .from(tchars, { y: 30, opacity: 0, rotationX: -90, stagger: .06, duration: .8, ease: 'back.out(2)' }, 1)
+  .from('.orb__btn', { scale: 0, opacity: 0, duration: .8, ease: 'back.out(2.5)' }, 1.2)
+  .from(minis, { scale: 0, opacity: 0, stagger: .1, duration: .6, ease: 'back.out(3)' }, 1.2)
+  .from('#libcount', { duration: 1, scrambleText: { text: '', chars: '0123456789', speed: .5 } }, 1.3)
+  .from('.bb', { scale: 0, opacity: 0, duration: 1.4, ease: 'elastic.out(1,.45)', stagger: .12 }, .6);
+addEventListener('resize', () => { fit(); buildOrbit(); movePill(S.view, true); });
+const saved = loadSaved();
+if (saved.length) { S.scripts = saved; gsap.set(empty, { display: 'none' }); grid.hidden = false; saved.map(card).forEach(n => grid.insertBefore(n, add)); counts();
+  gsap.from('.jcard, #addtile', { y: 60, scale: .8, opacity: 0, stagger: .08, duration: 1.1, ease: 'elastic.out(1,.6)', delay: .5 }); }
+</script>
+</body>
+</html>
