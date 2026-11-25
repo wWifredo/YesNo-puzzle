@@ -1,6 +1,6 @@
 /* 结局流程图：主持人和玩家共用。
    map = { cols: ["开局", …], nodes: [{ id, col, label, sub, desc, hint, end, state }], edges: [[from, to], …] }
-   state："on" 走过 · "open" 还有可能 · "off" 已错过 · "" 没走到
+   state："on" 走过 · "pick" 玩家选的（黄色，算走过） · "open" 还有可能 · "off" 已错过 · "" 没走到
    FlowMap.render(容器, map, { animate, onPick }) */
 (() => {
   const CSS = `
@@ -13,12 +13,14 @@
 .fm__c { position: absolute; top: 10px; font: 800 11px/1 "Noto Sans SC", sans-serif; letter-spacing: .12em; color: rgba(19,32,26,.42); text-align: center; white-space: nowrap; }
 .fm__n { position: absolute; display: grid; align-content: center; gap: 2px; padding: 6px 12px; border: 0; border-radius: 14px; text-align: left; font: 800 13px/1.25 "Noto Sans SC", sans-serif; color: rgba(19,32,26,.55);
   background: #f3f5f8; box-shadow: inset 0 0 0 1px rgba(19,32,26,.06); cursor: pointer; transition: transform .25s cubic-bezier(.3,1.7,.5,1), box-shadow .25s; }
+.fm__n span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fm__n small { font-weight: 600; font-size: 11px; opacity: .8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fm__n:hover { transform: translateY(-2px) scale(1.04); box-shadow: 0 10px 22px -12px rgba(40,60,120,.5), inset 0 0 0 1px rgba(19,32,26,.1); }
 .fm__n.is-end { border-radius: 18px; padding: 8px 14px; font-size: 14px; }
 .fm__n.is-end::before { content: "★"; position: absolute; right: 10px; top: 6px; font-size: 11px; opacity: .5; }
 .fm__n.is-on { color: #fff; background: linear-gradient(135deg, #6a48c9, #3c8fd6); box-shadow: 0 12px 26px -14px rgba(74,72,201,.9); }
 .fm__n.is-on.is-end { background: linear-gradient(135deg, #c9487f, #6a48c9 55%, #3c8fd6); }
+.fm__n.is-pick { color: #3b2a00; background: linear-gradient(135deg, #ffe066, #f2b705); box-shadow: 0 12px 26px -14px rgba(178,132,0,.9); }
 .fm__n.is-open { color: #5b3fb8; background: #fff; box-shadow: inset 0 0 0 2px rgba(123,91,214,.55); }
 .fm__n.is-off { opacity: .42; text-decoration: line-through; text-decoration-color: rgba(19,32,26,.35); }
 .fm__n.is-sel { outline: 3px solid rgba(60,143,214,.45); outline-offset: 2px; }
@@ -56,7 +58,7 @@
           if (n.desc) pop.append(document.createTextNode(n.desc)); if (n.hint) pop.append(mk('i', '', n.hint)); pop.hidden = false; opt.onPick?.(n); });
         pos.set(n.id, { x: PADX + c * W, y, h }); els.set(n.id, b); inn.append(b); y += h + G; }); });
     const paths = L.edges.map(([a, b]) => { const p = pos.get(a), q = pos.get(b), x1 = p.x + NW, y1 = p.y + p.h / 2, x2 = q.x, y2 = q.y + q.h / 2, dx = Math.max(30, (x2 - x1) / 2);
-      const na = L.by.get(a), nb = L.by.get(b), st = na.state === 'on' && nb.state === 'on' ? 'on' : (na.state === 'on' || na.state === 'open') && nb.state === 'open' ? 'open' : '';
+      const na = L.by.get(a), nb = L.by.get(b), lit = x => x === 'on' || x === 'pick', st = lit(na.state) && lit(nb.state) ? 'on' : (lit(na.state) || na.state === 'open') && nb.state === 'open' ? 'open' : '';
       const path = document.createElementNS(NS, 'path'); path.setAttribute('d', `M${x1} ${y1} C${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`); path.setAttribute('class', 'fm__e' + (st ? ' is-' + st : '')); path.dataset.col = L.by.get(a).col || 0;
       if (st === 'on') svg.append(path); else svg.insertBefore(path, svg.children[1] || null); return path; });
     wrap.append(inn, pop); box.replaceChildren(wrap);
