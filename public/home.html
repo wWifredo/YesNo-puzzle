@@ -361,6 +361,23 @@ button { font: inherit; color: inherit; }
 .phase__b { border: 0; background: none; padding: 7px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; color: var(--muted); white-space: nowrap; }
 .phase__b.is-on { background: var(--ink); color: #fff; }
 .phase--none { display: none; }
+/* 拍卖 */
+.lot__open { background: linear-gradient(120deg, #d0457a, #7b5bd6); }
+.lot__on { padding: 3px 10px; border-radius: 999px; background: #d0457a; color: #fff; font-size: 12px; font-weight: 800; animation: pulse 2s ease-out infinite; }
+.lot__sold { padding: 3px 10px; border-radius: 999px; background: rgba(47,143,91,.14); color: #2f8f5b; font-size: 12px; font-weight: 800; }
+.lot__sold.is-pass { background: var(--chip); color: var(--muted); }
+.fb.lot .fb__h > .lot__open, .fb.lot .fb__h > .lot__on, .fb.lot .fb__h > .lot__sold:last-child { margin-left: auto; }
+.lot__live { display: grid; gap: 10px; margin-top: 4px; padding: 14px 16px; border-radius: 18px; background: linear-gradient(120deg, rgba(208,69,122,.07), rgba(123,91,214,.1)); box-shadow: inset 0 0 0 1.5px rgba(123,91,214,.35); }
+.lot__top { display: flex; align-items: baseline; flex-wrap: wrap; gap: 10px; }
+.lot__top > span:first-child { font-size: 12px; font-weight: 800; color: var(--muted); }
+.lot__top b { display: inline-block; font: 800 30px var(--font-mono); transform-origin: left center; }
+.lot__who { font-weight: 800; color: #7b5bd6; }
+.lot__bids { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.lot__bids li { display: inline-flex; gap: 6px; padding: 3px 10px; border-radius: 999px; background: rgba(255,255,255,.85); font-size: 12px; }
+.lot__bids li:first-child { background: var(--ink); color: #fff; }
+.lot__act { display: flex; align-items: center; gap: 8px; }
+.lot__ham { height: 46px; padding: 0 30px; font-size: 16px; letter-spacing: .2em; }
+.lot__ham:disabled { opacity: .35; }
 /* 准备页 */
 .prep { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(300px, .65fr); gap: 24px; min-height: 0; }
 .prep__cover { --h: 220; position: relative; display: grid; align-content: start; gap: 16px; padding: 34px 38px; border-radius: 32px; overflow: auto; min-height: 0;
@@ -626,7 +643,7 @@ let ADDR = BOOT ? (BOOT.lan?.urls?.[0] || location.origin + '/p') : 'http://192.
 let QR = typeof BOOT?.lan?.qr === 'string' && BOOT.lan.qr.startsWith('data:image/svg+xml;base64,') ? atob(BOOT.lan.qr.split(',')[1]) : '';
 const NETS = (Array.isArray(BOOT?.lan?.list) ? BOOT.lan.list : []).filter(x => typeof x?.qr === 'string' && x.qr.startsWith('data:image/svg+xml;base64,') && typeof x.url === 'string');
 const TYPES = { trpg: '跑团', soup: '海龟汤', jbs: '剧本杀' };
-const S = { lvl: 0, view: 'lib', items: [], cur: null, busy: false, f: 'all', q: '', posts: [], log: [], players: [], seats: {}, table: null, answers: {}, requests: [], chats: {}, chatRead: {}, chatOpen: '', seatIds: {} };
+const S = { lvl: 0, view: 'lib', items: [], cur: null, busy: false, f: 'all', q: '', posts: [], log: [], players: [], seats: {}, table: null, answers: {}, requests: [], chats: {}, chatRead: {}, chatOpen: '', seatIds: {}, auction: null };
 
 /* ---------- 画布 ---------- */
 const canv = ['#sea', '#bubbles', '#trail'].map(s => $(s));
@@ -735,6 +752,7 @@ const api = SERVER ? {
   clearAnswers: ask => post('/api/answers/clear', { ask }).catch(() => {}),
   resolve: (rid, ok) => post('/api/request/resolve', { rid, ok }).catch(() => {}),
   chat: (to, text) => post('/api/chat/host', { to, text }).catch(() => toast('没发出去')),
+  auction: (action, extra = {}) => post('/api/auction', { action, ...extra }).catch(() => toast('没发出去')),
   roll: (expr, skill, hidden) => post('/api/roll', { expr, skill, hidden, host: true }).catch(e => { if (e.code !== 'slow') toast('掷骰失败'); }),
   note: text => post('/api/note', { text }).catch(() => {}),
   quit: () => post('/api/quit', {}),
@@ -748,6 +766,9 @@ const api = SERVER ? {
   release: async () => {},
   clearAnswers: async ask => onLive({ type: 'answers', ask, answers: {} }),
   resolve: async rid => onLive({ type: 'requests', requests: (S.requests || []).filter(r => r.id !== rid) }),
+  auction: async (action, extra = {}) => { if (action === 'open') S.auction = { id: rid(), status: 'open', bids: [], t: Date.now(), lot: extra.lot };
+    else if (action === 'close' && S.auction) { const top = S.auction.bids[S.auction.bids.length - 1] || null, sold = !!extra.sold && !!top; S.auction.status = sold ? 'sold' : 'unsold'; S.auction.winner = sold ? top : null; } else S.auction = null;
+    onLive({ type: 'auction', auction: S.auction }); },
   chat: async (to, text) => onLive({ type: 'chat', pid: to, name: S.chats[to]?.name || '玩家', msg: { id: rid(), from: 'host', text, t: Date.now() } }),
   roll: async (expr, skill, hidden) => { const [, n, f] = /(\d+)d(\d+)/.exec(expr); const rolls = Array.from({ length: +n }, () => 1 + Math.floor(Math.random() * +f));
     const e = { kind: 'roll', who: '主持人', host: true, expr, rolls, total: rolls.reduce((a, c) => a + c, 0), hidden, t: Date.now(), id: rid() };
@@ -930,14 +951,15 @@ $$('.side__item').forEach(b => b.addEventListener('click', () => { S.f = b.datas
 /* ---------- 牌桌直播：推送、骰子、玩家 ---------- */
 function onLive(m) {
   if (m.type === 'init' && m.build) { if (S.build && S.build !== m.build) { location.reload(); return; } S.build = m.build; }
-  if (m.type === 'init') { S.posts = Array.isArray(m.posts) ? m.posts : []; S.log = Array.isArray(m.log) ? m.log : []; S.players = Array.isArray(m.players) ? m.players : []; S.seats = m.seats || {}; S.answers = m.answers || {}; S.requests = Array.isArray(m.requests) ? m.requests : []; S.seatIds = m.seatIds || {}; S.chats = m.chats || {};
+  if (m.type === 'init') { S.posts = Array.isArray(m.posts) ? m.posts : []; S.log = Array.isArray(m.log) ? m.log : []; S.players = Array.isArray(m.players) ? m.players : []; S.seats = m.seats || {}; S.answers = m.answers || {}; S.requests = Array.isArray(m.requests) ? m.requests : []; S.seatIds = m.seatIds || {}; S.chats = m.chats || {}; S.auction = m.auction || null;
     for (const [k, c] of Object.entries(S.chats)) S.chatRead[k] = Math.max(S.chatRead[k] || 0, c.msgs?.at(-1)?.t || 0); renderChat(); renderLog(); renderPlayers(); renderPosts(); markLive(); refreshAsks(); renderReqs(); }
   else if (m.type === 'requests') { const old = new Set((S.requests || []).map(r => r.id)); S.requests = Array.isArray(m.requests) ? m.requests : []; renderReqs(S.requests.filter(r => !old.has(r.id))); }
   else if (m.type === 'answers') { S.answers[m.ask] = m.answers || {}; refreshAsks(m.ask); }
   else if (m.type === 'post') { S.posts.push(m.post); renderPosts(true); markLive(); }
   else if (m.type === 'retract') { const ids = new Set(m.ids || []); S.posts = S.posts.filter(x => !ids.has(x.id)); renderPosts(); markLive(); }
   else if (m.type === 'chat') onChat(m);
-  else if (m.type === 'reset') { S.posts = []; S.seats = {}; S.answers = {}; S.requests = []; S.chats = {}; S.chatRead = {}; closeChat(); renderPosts(); markLive(); refreshAsks(); renderReqs(); }
+  else if (m.type === 'auction') { S.auction = m.auction || null; refreshLots(); }
+  else if (m.type === 'reset') { S.posts = []; S.seats = {}; S.answers = {}; S.requests = []; S.chats = {}; S.chatRead = {}; S.auction = null; closeChat(); renderPosts(); markLive(); refreshAsks(); renderReqs(); }
   else if (m.type === 'log') onLog(m.entry);
   else if (m.type === 'players' || m.type === 'table') { if (Array.isArray(m.players)) S.players = m.players; if (m.seats) S.seats = m.seats; if (m.seatIds) S.seatIds = m.seatIds; renderPlayers(); renderChat(); } }
 if (SERVER) { const es = new EventSource('/api/live?role=host'); es.onmessage = e => { try { onLive(JSON.parse(e.data)); } catch (_) {} }; }
@@ -1036,7 +1058,7 @@ function syncTable(it) {
   if (f) { const p = playOf(it), fi = f.silver ? f.steps.findIndex(x => x.id === f.silver.from) : -1, money = fi >= 0 && p.step >= fi;
     for (const r of f.roles) { const st = p.stats[r.name] || {};
       stats[r.name] = { rank: f.ranks ? rankOf(f, st[f.ranks.stat] ?? 0) : '', dead: !!f.death && (st[f.death.stat] ?? 1) <= 0, stats: (f.stats || []).map(x => ({ name: x.name, value: st[x.key] ?? 0 })),
-        ...(money ? { silver: `${((st[f.silver.stat] || 0) * (+f.silver.rate || 1) - (p.spent[r.name] || 0)).toLocaleString()} ${f.silver.unit || ''}`.trim(), items: [...p.items[r.name]] } : {}) }; } }
+        ...(money ? { silver: `${moneyOf(it, r.name).toLocaleString()} ${f.silver.unit || ''}`.trim(), silverN: moneyOf(it, r.name), items: [...p.items[r.name]], itemInfo: Object.fromEntries(p.items[r.name].map(n => [n, itemText(f, n)])) } : {}) }; } }
   const lv = liveOf(it), cov = (f && f.cover && typeof f.cover === 'object') ? f.cover : {};
   api.table({ key: `${it.id}:${lv.session}`, title: it.title, phase: lv.started ? (['pick', 'play'].includes(lv.phase) ? lv.phase : 'play') : 'lobby', dice: f ? !!f.dice : it.type === 'trpg', pick: S.pickAt || 0, stats,
     cover: { title: cov.title || it.title, subtitle: cov.subtitle || f?.tagline || it.host || '', players: cov.players || f?.players || '', duration: cov.duration || '', genre: cov.genre || TYPES[it.type] || '', intro: cov.intro || '' },
@@ -1195,6 +1217,39 @@ function renderPrepPeople() { const box = $('#prepppl'); if (!box) return; const
   box.replaceChildren(...ppl.map(x => { const b = btn('prep__p' + (x.id === S.chatOpen ? ' is-open' : ''), null, () => x.id && openChat(x.id)); b.dataset.pid = x.id || ''; const o = el('span', 'bub bub--s'); o.append(el('b', '', [...x.name][0] || '?'));
     const un = unreadOf(x.id); if (un) o.append(el('span', 'ubadge', un > 9 ? '9+' : String(un))); b.append(o, el('span', '', x.name)); b.title = `和${x.name}私聊`; return b; }));
   [...box.children].forEach(b => { const id = b.dataset.pid; if (id && !seen.has(id)) { seen.add(id); gsap.from(b, { scale: 0, y: 20, duration: .9, ease: 'elastic.out(1,.45)' }); requestAnimationFrame(() => { const c = mid(b); burst(c.x, c.y, 26, 14); }); } }); }
+/* ---------- 拍卖：开拍 → 玩家手机出价 → 落槌（钱不够不成交）/ 流拍 ---------- */
+const unitOf = f => f.silver?.unit || '两';
+const stepOf = (f, b) => Math.max(1, +b.step || +f.silver?.rate || Math.round((+b.price || 10) / 10));
+function moneyOf(it, role) { const f = it.flow, p = playOf(it); if (!f.silver) return Infinity; return (p.stats[role]?.[f.silver.stat] || 0) * (+f.silver.rate || 1) - (p.spent[role] || 0); }
+const itemText = (f, name) => { for (const st of f.steps) for (const b of st.blocks || []) if (b.t === 'item' && b.name === name) return [b.desc, ...(b.effects || []).map(x => `${x.for}：${x.text}`)].filter(Boolean).join('\n'); return ''; };
+function fillLot(it, b, w) {
+  const f = it.flow, p = playOf(it), key = w.dataset.lot, a = S.auction, on = a && a.lot?.key === key && a.status === 'open' ? a : null, sold = p.sold?.[key], u = unitOf(f);
+  const h = el('div', 'fb__h'); h.append(el('b', 'it__n', b.name), el('span', 'it__g', (b.grade || '?') + ' 级'), el('span', 'it__p', `起拍 ${(+b.price || 0).toLocaleString()} ${u}`));
+  if (on) h.append(el('span', 'lot__on', '竞拍中'));
+  else if (sold?.role) h.append(el('span', 'lot__sold', `${sold.role} · ${sold.amount.toLocaleString()} ${u}`));
+  else { if (sold) h.append(el('span', 'lot__sold is-pass', '流拍')); h.append(btn('mini-b lot__open', '开拍', e => openLot(it, b, key, e.currentTarget))); }
+  const e = el('div', 'it__e'); [...(b.desc ? [{ for: '介绍', text: b.desc }] : []), ...(b.effects || [])].forEach(x => { const r = el('p'); r.append(el('b', '', x.for + '：'), x.text); e.append(r); });
+  w.replaceChildren(h, e);
+  if (!on) return;
+  const top = on.bids[on.bids.length - 1], box = el('div', 'lot__live'), big = el('div', 'lot__top');
+  big.append(el('span', '', top ? '最高' : '起拍'), el('b', '', `${(top ? top.amount : on.lot.price).toLocaleString()} ${u}`)); if (top) big.append(el('span', 'lot__who', `${top.role} · ${top.name}`));
+  const list = el('ol', 'lot__bids'); [...on.bids].reverse().slice(0, 8).forEach(x => { const li = el('li'); li.append(el('span', '', x.role), el('b', '', x.amount.toLocaleString())); list.append(li); });
+  const act = el('div', 'lot__act'), ham = btn('btn btn--primary lot__ham', '落槌');
+  if (top) cf(ham, `确认 ${top.role} ${top.amount.toLocaleString()}`, ev => hammer(it, b, key, ev.currentTarget)); else ham.disabled = true;
+  act.append(ham, cf(btn('ghost', '流拍'), '确认流拍', () => passLot(it, key))); box.append(big); if (on.bids.length) box.append(list); box.append(act); w.append(box);
+  const nt = top ? top.amount : 0; if (w._top != null && w._top !== nt) { gsap.fromTo(big.querySelector('b'), { scale: 1.5 }, { scale: 1, duration: .8, ease: 'elastic.out(1,.4)' }); const c = mid(big); burst(c.x, c.y, 24, 16); } w._top = nt; }
+function refreshLots() { const it = S.cur; if (!it?.flow) return; $$('.fb.lot').forEach(w => { const [sid, bi] = w.dataset.lot.split('#'), st = it.flow.steps.find(x => x.id === sid), b = st?.blocks?.[+bi]; if (b) fillLot(it, b, w); }); }
+function openLot(it, b, key, el_) { const f = it.flow, intro = [...(b.desc ? [{ k: '介绍', v: b.desc }] : []), ...(b.effects || []).map(x => ({ k: x.for, v: x.text }))];
+  const pp = playOf(it); if (pp.sold?.[key] && !pp.sold[key].role) delete pp.sold[key];
+  api.auction('open', { lot: { key, name: b.name, grade: b.grade || '', price: +b.price || 0, step: stepOf(f, b), unit: unitOf(f), intro } });
+  const c = mid(el_); burst(c.x, c.y, 30, 22); }
+async function hammer(it, b, key, el_) { const f = it.flow, a = S.auction, top = a?.bids?.[a.bids.length - 1]; if (!a || a.lot?.key !== key || !top) return;
+  if (moneyOf(it, top.role) < top.amount) { toast(`${top.role} 银两不够`); return; }
+  mark(it); const pp = playOf(it); pp.items[top.role].push(b.name); pp.spent[top.role] += top.amount; pp.sold[key] = { role: top.role, amount: top.amount };
+  api.note(`${top.role} 以 ${top.amount} ${unitOf(f)}拍下 ${b.name}`); bump(it, top.role); persistSoon();
+  const c = mid(el_); burst(c.x, c.y, 60, 40); fizzAt(c.x, c.y, 50);
+  await api.auction('close', { sold: true }); push({ kind: 'text', title: '成交', text: `${b.name} → ${top.role}　${top.amount.toLocaleString()} ${unitOf(f)}` }); refreshLots(); }
+function passLot(it, key) { const pp = playOf(it); pp.sold[key] = { role: '', amount: 0 }; persistSoon(); api.auction('close', { sold: false }); refreshLots(); }
 /* ---------- 按流程开桌：步骤、选项结果一键生效、角色数值与位分、拍卖成交、结局 ---------- */
 const statName = (f, k) => (f.stats || []).find(s => s.key === k)?.name || k;
 const dtxt = (f, d) => Object.entries(d || {}).filter(([, v]) => typeof v === 'number').map(([k, v]) => `${statName(f, k)} ${v > 0 ? '+' : ''}${v}`).join('，');
@@ -1202,11 +1257,11 @@ const rankOf = (f, v) => { const r = f.ranks; if (!r) return ''; const hit = (r.
 const tierFor = (tiers, v) => tiers.find(t => ('max' in t && v <= t.max) || ('min' in t && v >= t.min) && !('max' in t)) || tiers[tiers.length - 1];
 function playOf(it) {
   const f = it.flow; if (!it.play || typeof it.play !== 'object') it.play = {}; const p = it.play;
-  p.step = Math.min(Math.max(p.step | 0, 0), f.steps.length - 1); for (const k of ['stats', 'reached', 'items', 'spent', 'scores']) if (!p[k] || typeof p[k] !== 'object') p[k] = {};
+  p.step = Math.min(Math.max(p.step | 0, 0), f.steps.length - 1); for (const k of ['stats', 'reached', 'items', 'spent', 'scores', 'sold']) if (!p[k] || typeof p[k] !== 'object') p[k] = {};
   for (const r of f.roles) { const n = r.name; if (!p.stats[n]) p.stats[n] = { ...(r.stats || {}) }; if (!Array.isArray(p.reached[n])) p.reached[n] = []; if (!Array.isArray(p.items[n])) p.items[n] = []; p.spent[n] = +p.spent[n] || 0; p.scores[n] = +p.scores[n] || 0; }
   return p; }
 const clone = o => JSON.parse(JSON.stringify(o ?? {}));
-const KEEP = ['stats', 'reached', 'items', 'spent', 'scores', 'applied'];
+const KEEP = ['stats', 'reached', 'items', 'spent', 'scores', 'applied', 'sold'];
 function mark(it) { if (!it?.flow) return; const p = playOf(it); if (!p.snaps || typeof p.snaps !== 'object') p.snaps = {};
   if (!p.snaps[p.step]) { const s = { t: Date.now() }; for (const k of KEEP) s[k] = clone(p[k]); p.snaps[p.step] = s; } }
 /* 把一次生效包起来：算出前后数值差、新达到的位分、发出去的结果，存到 applied[题][角色] */
@@ -1283,7 +1338,7 @@ function stepText(f, s) { const out = [];
     else if (b.t === 'choice') out.push((b.prompt || '') + '\n' + (b.options || []).map(o => o.label).join('\n'));
     else if (b.t === 'clue') out.push(`线索 · ${b.title}：${b.text}`);
     else if (b.t === 'quiz') out.push(b.q + '\n' + (b.options || []).join('　'));
-    else if (b.t === 'item') out.push(`${b.name}（${b.grade || '?'} 级）起拍 ${b.price} 两`); }
+  }
   return out.filter(Boolean).join('\n\n'); }
 function goStep(it, i) { const f = it.flow, p = playOf(it); if (i < 0 || i >= f.steps.length || i === p.step) return; const fwd = i > p.step; p.step = i; renderStep(it, false, fwd); renderRoles(it); persistSoon(); syncSoon(); syncBgm(); }
 function renderStep(it, first, fwd = true) {
@@ -1361,13 +1416,7 @@ function blockEl(it, s, b, bi) {
       for (const r of f.roles) { const cell = el('div'), n = el('b', 'n', String(p.scores[r.name] || 0)), row = el('div', 'row');
         [-1, 1, 3, 5, 7].forEach(v => row.append(btn('mini-b mini-b--ghost', (v > 0 ? '+' : '') + v, () => { mark(it); p.scores[r.name] = (p.scores[r.name] || 0) + v; n.textContent = p.scores[r.name]; gsap.fromTo(n, { scale: 1.5 }, { scale: 1, duration: .6, ease: 'elastic.out(1,.4)' }); persistSoon(); })));
         cell.append(el('span', '', r.name), n, row); g.append(cell); } w.append(h, g); return w; }
-    case 'item': { h.append(el('b', 'it__n', b.name), el('span', 'it__g', (b.grade || '?') + ' 级'), el('span', 'it__p', `起拍 ${b.price} 两`),
-        pushBtn('推送拍品', { kind: 'text', title: '拍卖会', text: `${b.name}（${b.grade || '?'} 级）\n起拍价 ${b.price} 两` }));
-      const e = el('div', 'it__e'); (b.effects || []).forEach(x => { const r = el('p'); r.append(el('b', '', x.for + '：'), x.text); e.append(r); });
-      const deal = el('div', 'deal'), pr = el('input', 'deal__p'); pr.type = 'number'; pr.step = 1000; pr.min = 0; pr.value = b.price; pr.setAttribute('aria-label', b.name + ' 成交价');
-      deal.append(el('span', '', '成交给'), pr, ...f.roles.map(r => cf(btn('mini-b', r.name), '确认成交给' + r.name, ev => { mark(it); const pp = playOf(it); pp.items[r.name].push(b.name); pp.spent[r.name] += Math.max(0, +pr.value || 0); api.note(`${r.name} 以 ${+pr.value || 0} 两拍下 ${b.name}`); bump(it, r.name); persistSoon(); doneFx(ev.currentTarget); })),
-        pushBtn('推送效果', { kind: 'text', title: b.name, text: (b.effects || []).map(x => x.for + '：' + x.text).join('\n') }));
-      w.append(h, e, deal); return w; }
+    case 'item': { w.classList.add('lot'); w.dataset.lot = `${s.id}#${bi}`; fillLot(it, b, w); return w; }
     case 'endings': { const E = f.endings; if (!E?.byRole) return null; const sends = [];
       h.append(el('span', 'fb__k', '结局'), cf(btn('mini-b mini-b--ghost', '全部私发'), '确认全部私发', () => sends.forEach(fn => fn()))); w.append(h);
       for (const r of f.roles) { const tiers = E.byRole[r.name] || []; if (!tiers.length) continue; const v = p.stats[r.name]?.[E.stat] ?? 0; let t = tierFor(tiers, v);

@@ -236,7 +236,9 @@ body.screen .feed { height: 100%; grid-template-rows: minmax(0, 1fr); }
 .rc__stat { display: grid; gap: 2px; padding: 10px 12px; border-radius: 16px; background: rgba(255,255,255,.88); box-shadow: inset 0 0 0 1px rgba(19,32,26,.05); transition: background .45s, box-shadow .45s; }
 .rc__stat span { font-size: 12px; font-weight: 700; color: var(--muted); }
 .rc__stat b { display: inline-block; font: 800 26px/1.15 var(--mono); transform-origin: left center; }
-.rc__stat--m b { font-size: 18px; }
+.rc__stat--m { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 10px; }
+.rc__stat--m b { font-size: 20px; white-space: nowrap; }
+#auc { scroll-margin-top: 74px; }
 .rc__stat.is-up { background: #e2f6ea; box-shadow: inset 0 0 0 2px #2f8f5b; }
 .rc__stat.is-down { background: #fde6ee; box-shadow: inset 0 0 0 2px var(--pink); }
 .rc__items { position: relative; display: flex; flex-wrap: wrap; gap: 6px; }
@@ -353,6 +355,46 @@ html.cur-text .cur, html.cur-text .cur-o { opacity: 0 !important; }
 .cur-o.is-hot { border-color: rgba(111,140,255,.95); background-color: rgba(111,140,255,.08); box-shadow: 0 0 0 4px rgba(111,140,255,.12); }
 .cur-o.is-down { border-color: #7b5bd6; background-color: rgba(123,91,214,.14); box-shadow: 0 0 0 2px rgba(123,91,214,.18); }
 html.has-cur .chatb, html.has-cur .pbw { cursor: none; }
+/* 拍卖卡 */
+.auc { display: grid; gap: 12px; padding: 16px; border-radius: 22px; border: 2px solid transparent; background: linear-gradient(#fff, #fff) padding-box, linear-gradient(120deg, #e8a33d, #d0457a, #7b5bd6) border-box; box-shadow: var(--soft); }
+.auc__h { display: flex; align-items: center; gap: 8px; }
+.auc__k { padding: 3px 10px; border-radius: 999px; background: #d0457a; color: #fff; font-size: 12px; font-weight: 800; }
+.auc__k.is-end { background: var(--ink); }
+.auc__g { padding: 3px 9px; border-radius: 999px; background: #f1ecff; color: var(--violet); font: 800 12px var(--mono); }
+.auc__g.g-s, .auc__g.g-ss, .auc__g.g-sss { background: linear-gradient(120deg, #ffe29a, #ffb3d9); color: #8a3b00; }
+.auc__n { margin: 0; font: 900 26px "Noto Sans SC", sans-serif; }
+.auc__i { display: grid; gap: 6px; padding: 10px 12px; border-radius: 14px; background: var(--chip); }
+.auc__i p { margin: 0; font: 500 14px/1.75 "Noto Sans SC", sans-serif; }
+.auc__i b { color: var(--violet); }
+.auc__p { display: flex; align-items: baseline; flex-wrap: wrap; gap: 10px; }
+.auc__p > span:first-child { font-size: 12px; font-weight: 800; color: var(--muted); }
+.auc__v { display: inline-block; font: 800 34px var(--mono); transform-origin: left center; }
+.auc__who { font-weight: 800; color: var(--violet); }
+.auc__who.is-me { color: #2f8f5b; }
+.auc__w { display: flex; align-items: baseline; gap: 10px; padding: 9px 14px; border-radius: 14px; background: #fff6e3; }
+.auc__w span { font-size: 12px; font-weight: 800; color: #8a5300; }
+.auc__w b { font: 800 20px var(--mono); color: #8a5300; }
+.auc__b { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.auc .op { position: relative; overflow: hidden; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; min-height: 50px; border: 0; padding: 10px 6px; border-radius: 14px; background: var(--chip); font: 800 17px var(--mono); color: var(--ink); }
+.auc .op .op__hint { margin: 0; width: 100%; font: 800 11px var(--sans); }
+.auc .op.is-arm { background: var(--violet); color: #fff; }
+.auc .op:disabled { opacity: .38; }
+@media (hover: hover) { .auc .op:not(:disabled):not(.is-arm):hover { background: #fff; box-shadow: 0 0 0 2px var(--blue); transform: translateY(-2px); } .bidgo:not(:disabled):hover { transform: translateY(-2px); background: #2a3d33; } }
+.auc__c { display: flex; gap: 8px; }
+.auc__c input { flex: 1; min-width: 0; height: 46px; border: 0; outline: 0; border-radius: 999px; padding: 0 16px; background: var(--chip); font: 600 17px var(--mono); color: var(--ink); }
+.auc__c input:focus { box-shadow: 0 0 0 2px rgba(111,140,255,.5); }
+.auc__c input:disabled { opacity: .45; }
+.bidgo { flex: none; height: 46px; padding: 0 24px; border: 0; border-radius: 999px; background: var(--ink); color: #fff; font-size: 16px; font-weight: 800; }
+.bidgo:disabled { opacity: .35; }
+.auc__s { margin: 0; font-size: 13px; font-weight: 800; color: #2f8f5b; }
+.auc__s.is-poor { color: var(--pink); }
+.auc__l { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.auc__l li { display: inline-flex; gap: 6px; padding: 3px 10px; border-radius: 999px; background: var(--chip); font-size: 12px; }
+.auc__l li:first-child { background: var(--ink); color: #fff; }
+.rc__items .item { border: 0; cursor: pointer; transition: background .2s, color .2s, transform .2s; }
+.rc__items .item.is-on { background: var(--violet); color: #fff; }
+@media (hover: hover) { .rc__items .item:hover { transform: translateY(-2px); } }
+.rc__itemd { position: relative; margin: 0; padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.92); font: 500 13px/1.75 "Noto Sans SC", sans-serif; white-space: pre-wrap; }
 </style>
 </head>
 <body>
@@ -398,6 +440,7 @@ html.has-cur .chatb, html.has-cur .pbw { cursor: none; }
     </section>
    </aside>
    <div class="feed">
+    <section class="auc" id="auc" hidden aria-label="拍卖"></section>
     <section class="choose" id="choose" hidden aria-label="请你选择"></section>
     <section class="box box--priv" id="privbox" hidden aria-label="私人消息">
       <div class="boxh"><h2>私人消息</h2><span class="n" id="privn"></span></div>
@@ -442,7 +485,7 @@ const SCREEN = new URLSearchParams(location.search).has('screen');
 const store = { get: k => { try { return localStorage.getItem(k) || ''; } catch (_) { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} } };
 let name = store.get('jbs.name'), pid = store.get('jbs.pid');
 if (!pid) { pid = Math.random().toString(36).slice(2, 12); store.set('jbs.pid', pid); }
-let es = null, posts = [], table = null, seats = {}, role = '', skipped = false, prevMe = null, rolls = [], view = '', openId = '', mine = {}, pend = new Set(), hold = null, build0 = '', fxq = null, prevRole = '', chat = [], chatOn = false, waited = false, arriveSeen = new Set(), inited = false;
+let es = null, posts = [], table = null, seats = {}, role = '', skipped = false, prevMe = null, rolls = [], view = '', openId = '', mine = {}, pend = new Set(), hold = null, build0 = '', fxq = null, prevRole = '', chat = [], chatOn = false, auction = null, aucDone = 0, waited = false, arriveSeen = new Set(), inited = false;
 const inKey = () => 'jbs.in.' + (table?.key || ''), isIn = () => store.get(inKey()) === '1', setIn = () => store.set(inKey(), '1');
 const KIND = { image: '图片', text: '文字', answer: '回答', reveal: '揭晓' };
 const hue = s => [...(s || '')].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % 360;
@@ -509,6 +552,39 @@ const disarmOp = b => { clearTimeout(b._t); b.classList.remove('is-arm'); b.quer
 function armTap(b, hint, fn) { b.addEventListener('click', () => { if (b.classList.contains('is-arm')) { disarmOp(b); fn(); return; }
   $$('.op.is-arm').forEach(disarmOp); b.classList.add('is-arm'); b.append(el('span', 'op__hint', hint), el('i', 'op__bar')); navigator.vibrate?.(10);
   gsap.fromTo(b, { scale: .96 }, { scale: 1, duration: .5, ease: 'elastic.out(1,.45)', clearProps: 'transform' }); b._t = setTimeout(() => disarmOp(b), 3500); }); }
+/* 拍卖：主持人开拍后最上面出现拍卖卡，钱够才能出价，点两下确认 */
+function renderAuc() { const box = $('#auc'), a = auction;
+  if (!a || !a.lot || (a.status !== 'open' && Date.now() - aucDone > 12000)) { box.hidden = true; return; } box.hidden = false;
+  const lot = a.lot, top = a.bids[a.bids.length - 1], u = lot.unit || '', me = table?.me, bal = typeof me?.silverN === 'number' ? me.silverN : null, mineTop = !!top && top.role === role;
+  const h = el('div', 'auc__h'); h.append(el('span', 'auc__k' + (a.status === 'open' ? '' : ' is-end'), a.status === 'open' ? '拍卖中' : a.status === 'sold' ? '成交' : '流拍'), el('span', 'auc__g g-' + (lot.grade || 'x').toLowerCase(), (lot.grade || '?') + ' 级'));
+  box.replaceChildren(h, el('h2', 'auc__n', lot.name));
+  if (lot.intro?.length) { const i = el('div', 'auc__i'); lot.intro.forEach(x => { const q = el('p'); q.append(el('b', '', x.k + '：'), x.v); i.append(q); }); box.append(i); }
+  const val = a.status === 'sold' ? a.winner.amount : top ? top.amount : lot.price, pr = el('div', 'auc__p');
+  pr.append(el('span', '', a.status === 'sold' ? '成交价' : top ? '最高' : '起拍'), el('b', 'auc__v', `${val.toLocaleString()} ${u}`)); const who = a.status === 'sold' ? a.winner.role : top?.role; if (who) pr.append(el('span', 'auc__who' + (who === role ? ' is-me' : ''), who === role ? '你' : who)); box.append(pr);
+  if (a.status === 'open' && !SCREEN && role) {
+    if (bal != null) { const wl = el('div', 'auc__w'); wl.append(el('span', '', '我的银两'), el('b', '', `${bal.toLocaleString()} ${u}`)); box.append(wl); }
+    const next = top ? top.amount + lot.step : lot.price, poor = bal != null && next > bal, row = el('div', 'auc__b');
+    [next, next + lot.step, next + lot.step * 4].forEach(v => { const b = el('button', 'op bidb'); b.type = 'button'; b.append(el('span', '', v.toLocaleString()));
+      if (mineTop || (bal != null && v > bal)) b.disabled = true; else armTap(b, '确认', () => placeBid(v, b)); row.append(b); });
+    const cu = el('form', 'auc__c'), inp = el('input'), go = el('button', 'bidgo', '出价'); inp.type = 'number'; inp.inputMode = 'numeric'; inp.min = String(next); inp.step = String(lot.step); inp.setAttribute('aria-label', '出价金额'); go.type = 'submit';
+    if (mineTop || poor) { inp.disabled = true; go.disabled = true; }
+    cu.addEventListener('submit', e => { e.preventDefault(); const v = Math.round(+inp.value); if (v) placeBid(v, go); }); cu.append(inp, go); box.append(row, cu);
+    if (mineTop) box.append(el('p', 'auc__s', '你是最高价')); else if (poor) box.append(el('p', 'auc__s is-poor', '银两不够')); }
+  if (a.bids.length) { const l = el('ol', 'auc__l'); [...a.bids].reverse().slice(0, 5).forEach(x => { const li = el('li'); li.append(el('span', '', x.role === role ? '你' : x.role), el('b', '', x.amount.toLocaleString())); l.append(li); }); box.append(l); } }
+async function placeBid(v, b) {
+  try { const r = await fetch('/api/bid', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: pid, amount: v }) }), j = await r.json().catch(() => ({}));
+    if (!r.ok) { toast({ low: `至少 ${(+j.min || 0).toLocaleString()}`, poor: '银两不够', top: '你已是最高价', closed: '拍卖已结束', no_role: '先选角色', slow: '慢一点' }[j.code] || '没出上价'); return; }
+    const m = mid(b); burst(m.x, m.y, m.r, 22); fzAt(m.x, m.y, 26); navigator.vibrate?.(20); } catch (_) { toast('连不上工坊'); } }
+function onAuction(a) { const prev = auction; auction = a;
+  if (a && prev && prev.id === a.id) { const pt = prev.bids[prev.bids.length - 1], nt = a.bids[a.bids.length - 1];
+    if (nt && (!pt || nt.amount !== pt.amount)) { if (pt && pt.role === role && nt.role !== role) { toast(`被超过了 · ${nt.role} ${nt.amount.toLocaleString()}`); navigator.vibrate?.([40, 30, 40]); } a._pop = true; }
+    if (prev.status === 'open' && a.status !== 'open') { aucDone = Date.now(); setTimeout(() => { if (view === 'room') renderAuc(); }, 12100);
+      if (a.status === 'sold' && a.winner?.role === role) { toast(`拍下了 ${a.lot.name}`); navigator.vibrate?.([30, 40, 30, 40, 60]); a._win = true; } } }
+  else if (a && a.status === 'open') { a._new = true; if (role) { toast(`开拍：${a.lot.name}`); navigator.vibrate?.([20, 30, 20]); } }
+  if (view !== 'room') return; renderAuc(); const box = $('#auc'); if (box.hidden) return;
+  if (a._new) { gsap.fromTo(box, { y: -24, scale: .92, opacity: 0 }, { y: 0, scale: 1, opacity: 1, duration: .9, ease: 'elastic.out(1,.6)', clearProps: 'transform,opacity' }); box.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'start' }); const m = mid(box); fzAt(m.x, m.y, 40); }
+  if (a._pop) { gsap.fromTo('.auc__v', { scale: 1.6 }, { scale: 1, duration: .9, ease: 'elastic.out(1,.4)' }); const m = mid($('.auc__v')); burst(m.x, m.y, 30, 18); }
+  if (a._win) { const m = mid(box); burst(m.x, m.y, m.r * .8, 50); fzAt(m.x, m.y, 90); gsap.fromTo(box, { scale: 1.06 }, { scale: 1, duration: 1.2, ease: 'elastic.out(1,.35)', clearProps: 'transform' }); } }
 /* 申请退回：发给主持人，同意后才生效 */
 const pkey = (kind, ask) => kind === 'seat' ? 'seat' : 'answer:' + ask;
 async function request(kind, ask) {
@@ -539,7 +615,7 @@ function enterView(v) {
     fzAt(innerWidth / 2, innerHeight * .7, 50); }
   if (v === 'pick') { renderPick(); gsap.from('.vcard', { y: 60, scale: .8, opacity: 0, stagger: .1, duration: .9, ease: 'back.out(1.5)', clearProps: 'transform,opacity' }); }
   if (v === 'mycard') { renderMyCard(); gsap.from('#v-mycard .vcard', { scale: .5, rotation: -8, duration: 1.1, ease: 'elastic.out(1,.5)' }); }
-  if (v === 'room') { renderRoom(); gsap.from(['#mine', '#choose', '#privbox', '.box--pub', '#dicebox'], { y: 40, opacity: 0, stagger: .1, duration: .9, ease: 'expo.out', clearProps: 'transform,opacity' }); } }
+  if (v === 'room') { renderRoom(); gsap.from(['#mine', '#auc', '#choose', '#privbox', '.box--pub', '#dicebox'], { y: 40, opacity: 0, stagger: .1, duration: .9, ease: 'expo.out', clearProps: 'transform,opacity' }); } }
 function refresh() { if (view === 'lobby') renderLobby(); else if (view === 'intro') renderCover(); else if (view === 'pick') renderPick(); else if (view === 'mycard') renderMyCard(); else if (view === 'room') renderRoom(); }
 function route() {
   const ph = table?.phase || (table ? 'play' : 'lobby');
@@ -614,7 +690,7 @@ function connect() {
   es.onerror = () => document.body.classList.add('is-off');
   es.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (_) { return; }
     if (m.type === 'init' && m.build) { if (build0 && build0 !== m.build) { location.reload(); return; } build0 = m.build; }
-    if (m.type === 'init') { inited = true; posts = Array.isArray(m.posts) ? m.posts : []; rolls = Array.isArray(m.rolls) ? m.rolls : []; mine = m.mine || {}; setPend(m.pending); chat = Array.isArray(m.chat) ? m.chat : []; setTable(m, true); route(); renderChat(); }
+    if (m.type === 'init') { inited = true; posts = Array.isArray(m.posts) ? m.posts : []; rolls = Array.isArray(m.rolls) ? m.rolls : []; mine = m.mine || {}; setPend(m.pending); chat = Array.isArray(m.chat) ? m.chat : []; auction = m.auction || null; setTable(m, true); route(); renderChat(); }
     else if (m.type === 'table') { if (Array.isArray(m.posts)) { posts = m.posts; mine = m.mine || {}; setPend(m.pending); openId = ''; $('#stage').dataset.id = ''; } setTable(m); route(); if (Array.isArray(m.posts)) refresh(); playFx(); }
     else if (m.type === 'reqres') { pend.delete(pkey(m.kind, m.ask));
       const say = m.ok ? (m.kind === 'seat' ? '可以重新选角色了' : '可以重新选了') : '主持人没有同意'; hold = { text: say, until: Date.now() + 2500 }; toast(say); navigator.vibrate?.(m.ok ? [20, 30, 20] : 40);
@@ -623,7 +699,8 @@ function connect() {
     else if (m.type === 'retract') { const ids = new Set(m.ids || []); posts = posts.filter(p => !ids.has(p.id)); if (ids.has(openId)) openId = ''; if (view === 'room') renderRoom(); }
     else if (m.type === 'myanswer') { if (m.choice == null) delete mine[m.ask]; else mine[m.ask] = m.choice; $('#stage').dataset.id = ''; if (view === 'room') renderRoom(); }
     else if (m.type === 'chat' && m.msg) onChat(m.msg);
-    else if (m.type === 'reset') { posts = []; role = ''; skipped = false; prevMe = null; openId = ''; mine = {}; pend = new Set(); chat = []; renderChat(); route(); }
+    else if (m.type === 'auction') onAuction(m.auction || null);
+    else if (m.type === 'reset') { posts = []; role = ''; skipped = false; prevMe = null; openId = ''; mine = {}; pend = new Set(); chat = []; auction = null; renderChat(); route(); }
     else if (m.type === 'roll' && m.entry) { rolls.push(m.entry); renderRolls(); if (SCREEN || m.entry.who !== rollName() || m.entry.host) popRoll(m.entry, true); } };
 }
 function setTable(m, first) {
@@ -657,7 +734,9 @@ function renderMine() {
   for (const x of me?.stats || []) { const d = el('div', 'rc__stat'); d.dataset.k = x.name; d.append(el('span', '', x.name), el('b', '', fmtN(x.value))); st.append(d); }
   if (me?.silver != null) { const d = el('div', 'rc__stat rc__stat--m'); d.dataset.k = '银两'; d.append(el('span', '', '银两'), el('b', '', me.silver)); st.append(d); }
   if (st.children.length) f.append(st);
-  if (Array.isArray(me?.items)) { const it = el('div', 'rc__items'); if (me.items.length) me.items.forEach(n => it.append(el('span', 'item', n))); else it.append(el('span', 'muted', '还没有道具')); f.append(it); }
+  if (me?.items?.length) { const it = el('div', 'rc__items'); me.items.forEach(n => { const b = el('button', 'item', n); b.type = 'button';
+      b.addEventListener('click', () => { const old = f.querySelector('.rc__itemd'), same = old?.dataset.n === n; old?.remove(); $$('.rc__items .item').forEach(x => x.classList.remove('is-on')); const t = me.itemInfo?.[n]; if (same || !t) return;
+        b.classList.add('is-on'); const d = el('p', 'rc__itemd', t); d.dataset.n = n; it.after(d); gsap.from(d, { y: -8, opacity: 0, duration: .4, ease: 'back.out(2)' }); }); it.append(b); }); f.append(it); }
   if (r.intro || r.detail) f.append(el('p', 'rc__intro', r.intro || r.detail));
   const fl = el('button', 'rc__flip', '角色介绍'); fl.type = 'button'; f.append(fl);
   b.append(el('h3', '', r.name)); if (r.tag) b.append(el('span', 'tg', r.tag)); b.append(el('p', '', r.detail || r.intro || '')); if (r.brief) b.append(el('div', 'br', '初始：' + r.brief));
@@ -751,7 +830,7 @@ function renderPub(first, fresh) {
       const r = box.getBoundingClientRect(); fzAt(r.left + r.width / 2, r.bottom - 20, last.kind === 'reveal' ? 70 : 24); } }
   box.dataset.id = last ? last.id : '';
   $('#publist').replaceChildren(...pub.slice(0, -1).reverse().map(p => { const li = el('li'); li.append(postEl(p, false)); li.addEventListener('click', e => { if (e.target.closest('img')) return; const t = li.querySelector('.post__t'); if (t) { t.classList.toggle('clamp'); gsap.fromTo(li, { scale: .98 }, { scale: 1, duration: .5, ease: 'elastic.out(1,.5)', clearProps: 'transform' }); } }); return li; })); }
-function renderRoom(first, fresh) { renderMine(); renderChoose(); renderDice(); renderPriv(fresh); renderPub(first, fresh); $('#v-room').classList.toggle('has-side', !$('#mine').hidden || !$('#dicebox').hidden); }
+function renderRoom(first, fresh) { renderMine(); renderAuc(); renderChoose(); renderDice(); renderPriv(fresh); renderPub(first, fresh); $('#v-room').classList.toggle('has-side', !$('#mine').hidden || !$('#dicebox').hidden); }
 const zoom = src => { const z = el('div', 'zoom'), im = el('img'); im.src = src; im.alt = ''; z.append(im); z.addEventListener('click', () => z.remove()); document.body.append(z); gsap.from(im, { scale: .8, opacity: 0, duration: .4, ease: 'back.out(1.6)' }); };
 
 /* 骰子：只有用骰子的跑团才出现 */
