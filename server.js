@@ -82,7 +82,7 @@ const wanInfo = () => { const a = cfg.wanAddr || "", url = a ? a + "/p" : ""; re
 async function setWan(req, res){
   let b; try { b = JSON.parse(await readBody(req, 1024)); } catch { return json(res, 400, { code:"bad_json" }); }
   let a = String(b.addr || "").trim().replace(/\/+$/, "").replace(/\/p$/, "");
-  if (a && !/^https?:\/\//i.test(a)) a = "http://" + a;
+  if (a && !/^https?:\/\//i.test(a)) a = "https://" + a; // 樱花等国内节点要开「自动 HTTPS」，默认按 https
   if (a && !/^https?:\/\/[a-z0-9.-]+(:\d{1,5})?$/i.test(a)) return json(res, 400, { code:"bad_addr" });
   cfg = { ...cfg, wanAddr:a.toLowerCase() }; try { fs.writeFileSync(CFG_F, JSON.stringify(cfg, null, 2), { mode:0o600 }); } catch {}
   json(res, 200, wanInfo());

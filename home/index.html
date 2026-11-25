@@ -1270,8 +1270,8 @@ function inviteEl(extra) {
   const lanQ = mkQr(QR || qrSVG(7), 'lan'), lanA = addrBox(lanQ); if (!WAN) return [lanQ, lanA];
   const wanQ = mkQr('', 'wan'), wanA = el('div', 'wan'), tabs = el('div', 'nett');
   const draw = () => { wanQ.querySelector('svg')?.remove(); wanQ.insertAdjacentHTML('beforeend', svgOf(WAN.qr)); wanQ.classList.toggle('is-empty', !WAN.qr);
-    const inp = el('input', 'wan__in'); inp.value = (WAN.addr || '').replace(/^http:\/\//, ''); inp.placeholder = '穿透地址，如 xxx.natfrp.cloud:12345'; inp.spellcheck = false; inp.setAttribute('aria-label', '外网穿透地址');
-    const save = async () => { const v = inp.value.trim(); if (v === (WAN.addr || '').replace(/^http:\/\//, '') || v === WAN.addr) return;
+    const inp = el('input', 'wan__in'); inp.value = (WAN.addr || '').replace(/^https:\/\//, ''); inp.placeholder = '穿透地址，如 xxx.natfrp.cloud:12345'; inp.spellcheck = false; inp.setAttribute('aria-label', '外网穿透地址');
+    const save = async () => { const v = inp.value.trim(); if (v === (WAN.addr || '').replace(/^https:\/\//, '') || v === WAN.addr) return;
       try { Object.assign(WAN, await post('/api/wan', { addr: v })); $$('.wan').forEach(w => w._draw?.()); toast(v ? '外网地址已保存' : '已清除'); } catch (_) { toast('地址不对'); } };
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') inp.blur(); }); inp.addEventListener('change', save);
     const rows = []; if (WAN.url) { const ad = el('div', 'addr'), code = el('code', '', WAN.url); ad.append(code, btn('copy', '复制', e => copyText(WAN.url, e.currentTarget, code))); rows.push(ad); }
