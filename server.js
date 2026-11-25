@@ -135,13 +135,15 @@ function servePlayer(req, res){
 const live = { posts:[], log:[], table:null, seats:{}, answers:{}, requests:[], chats:{}, auction:null, hosts:new Set(), players:new Map(), screens:new Set() };
 const reqFor = id => live.requests.filter(r => r.pid === id).map(r => ({ id:r.id, kind:r.kind, ask:r.ask, item:r.item || "" }));
 const answersOf = role => Object.fromEntries(Object.entries(live.answers).filter(([, a]) => role && a[role] != null).map(([k, a]) => [k, a[role]]));
+const answersFor = (role, id) => live.table?.shared ? answersOf("p:" + id) : answersOf(role);
 const sendTo = (res, m) => res.write("data: " + JSON.stringify(m) + "\n\n");
 const roleOf = id => Object.keys(live.seats).find(r => live.seats[r].id === id) || "";
 const seatsPub = () => Object.fromEntries(Object.entries(live.seats).map(([r, x]) => [r, x.name]));
 const seatIds = () => Object.fromEntries(Object.entries(live.seats).map(([r, x]) => [r, x.id]));
 const roster = () => [...new Map([...live.players.values()].map(p => [p.id, p.name])).entries()].map(([id, name]) => ({ id, name, role:roleOf(id) }));
-const seen = (post, role) => post.to === "all" || (!!role && post.to === role);
-const tableFor = role => live.table ? { key:live.table.key, title:live.table.title, roles:live.table.roles, dice:live.table.dice, pick:live.table.pick, phase:live.table.phase, cover:live.table.cover, people:roster().map(x => x.name), me:role ? (live.table.stats[role] || null) : null } : null;
+const seen = (post, role) => post.to === "all" || (!!role && post.to === role) || (!!live.table?.shared && post.to === live.table.shared);
+const tableFor = role => live.table ? { key:live.table.key, title:live.table.title, roles:live.table.roles, dice:live.table.dice, pick:live.table.pick, phase:live.table.phase, cover:live.table.cover, people:roster().map(x => x.name),
+  shared:live.table.shared || "", kinds:live.table.kinds || {}, outTitle:live.table.outTitle || "", me:(role || live.table.shared) ? (live.table.stats[role || live.table.shared] || null) : null } : null;
 const toHosts = m => { for (const r of live.hosts) sendTo(r, m); };
 const toPlayers = fn => { for (const [r, p] of live.players) { const m = fn(roleOf(p.id), p); if (m) sendTo(r, m); } };
 const toScreens = m => { for (const r of live.screens) sendTo(r, m); };
@@ -150,7 +152,7 @@ const toAll = (m, hostOnly) => { toHosts(m); if (!hostOnly) { toPlayers(() => m)
 const syncTable = () => {
   toHosts({ type:"table", table:live.table, seats:seatsPub(), seatIds:seatIds(), players:roster() });
   toPlayers((role, pl) => { const changed = pl.sent !== role; pl.sent = role;
-    return { type:"table", table:tableFor(role), seats:seatsPub(), role, ...(changed ? { posts:live.posts.filter(p => seen(p, role)), mine:answersOf(role), pending:reqFor(pl.id) } : {}) }; });
+    return { type:"table", table:tableFor(role), seats:seatsPub(), role, ...(changed ? { posts:live.posts.filter(p => seen(p, role)), mine:answersFor(role, pl.id), pending:reqFor(pl.id) } : {}) }; });
   toScreens({ type:"table", table:tableFor(""), seats:seatsPub(), role:"" });
 };
 function liveEvents(req, res, url){
@@ -163,7 +165,7 @@ function liveEvents(req, res, url){
     const id = String(url.searchParams.get("id") || "").replace(/[^\w-]/g, "").slice(0, 40) || crypto.randomBytes(6).toString("hex");
     const name = String(url.searchParams.get("name") || "").trim().slice(0, 16) || "玩家";
     const seat = roleOf(id); live.players.set(res, { id, name, sent:seat }); if (seat) live.seats[seat].name = name;
-    sendTo(res, { type:"init", build:BUILD, posts:live.posts.filter(p => seen(p, seat)), rolls:live.log.filter(e => e.kind === "roll" && !e.hidden).slice(-20), table:tableFor(seat), seats:seatsPub(), role:seat, mine:answersOf(seat), pending:reqFor(id), chat:live.chats[id]?.msgs || [], auction:live.auction });
+    sendTo(res, { type:"init", build:BUILD, posts:live.posts.filter(p => seen(p, seat)), rolls:live.log.filter(e => e.kind === "roll" && !e.hidden).slice(-20), table:tableFor(seat), seats:seatsPub(), role:seat, mine:answersFor(seat, id), pending:reqFor(id), chat:live.chats[id]?.msgs || [], auction:live.auction });
     syncTable();
   }
   const beat = setInterval(() => res.write(": k\n\n"), 20000);
@@ -235,19 +237,23 @@ async function tableEp(req, res){
       ...(x.itemInfo && typeof x.itemInfo === "object" ? { itemInfo:Object.fromEntries(Object.entries(x.itemInfo).slice(0, 40).map(([k, v]) => [str(k, 30), str(v, 600)])) } : {}) }; }
   if (!live.table || live.table.key !== key) { live.posts = []; live.seats = {}; live.answers = {}; live.requests = []; live.chats = {}; live.auction = null; toAll({ type:"reset" }); }
   for (const r of Object.keys(live.seats)) if (!roles.some(x => x.name === r)) delete live.seats[r];
-  live.table = { key, title:str(b.title, 80), roles, dice:!!b.dice, pick:Number(b.pick) || 0, phase, cover, stats };
+  const shared = roles.some(r => r.name === b.shared) ? b.shared : "";
+  const kinds = b.kinds && typeof b.kinds === "object" ? Object.fromEntries(Object.entries(b.kinds).slice(0, 300).map(([k, v]) => [str(k, 30), { kind:str(v?.kind, 8), desc:str(v?.desc, 300) }])) : {};
+  live.table = { key, title:str(b.title, 80), roles, dice:!!b.dice, pick:Number(b.pick) || 0, phase, cover, stats, shared, kinds, outTitle:str(b.outTitle, 12) };
   syncTable(); json(res, 200, { ok:true });
 }
 async function answer(req, res){
   let b; try { b = JSON.parse(await readBody(req, 4096)); } catch { return json(res, 400, { code:"bad_json" }); }
-  const role = roleOf(String(b.id || "")); if (!role) return json(res, 403, { code:"no_role" });
+  const pid = String(b.id || "").replace(/[^\w-]/g, "").slice(0, 40), sh = live.table?.shared || "", seat = roleOf(pid);
+  if (!seat && !(sh && [...live.players.values()].some(x => x.id === pid))) return json(res, 403, { code:"no_role" });
+  const role = seat || sh, key = sh ? "p:" + pid : role;
   const askId = String(b.ask || ""), post = live.posts.find(x => x.ask?.id === askId && seen(x, role)); if (!post) return json(res, 404, { code:"no_question" });
   if (live.table?.stats?.[role]?.dead && !askId.startsWith("revive:")) return json(res, 409, { code:"dead" });
   const choice = Math.floor(Number(b.choice)); if (!(choice >= 0 && choice < post.ask.options.length)) return json(res, 400, { code:"bad_choice" });
-  const a = live.answers[askId] ||= {}; if (a[role] != null) return json(res, 409, { code:"answered", choice:a[role] });
-  a[role] = choice;
+  const a = live.answers[askId] ||= {}; if (a[key] != null) return json(res, 409, { code:"answered", choice:a[key] });
+  a[key] = choice;
   toHosts({ type:"answers", ask:askId, answers:a });
-  toPlayers(r => r === role ? { type:"myanswer", ask:askId, choice } : null);
+  toPlayers((r, pl) => (sh ? pl.id === pid : r === role) ? { type:"myanswer", ask:askId, choice } : null);
   json(res, 200, { ok:true, choice });
 }
 async function request(req, res){

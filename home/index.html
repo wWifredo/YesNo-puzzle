@@ -361,6 +361,20 @@ button { font: inherit; color: inherit; }
 .phase__b { border: 0; background: none; padding: 7px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; color: var(--muted); white-space: nowrap; }
 .phase__b.is-on { background: var(--ink); color: #fff; }
 .phase--none { display: none; }
+/* 分支选择 */
+.fb.pk .opt.is-off { opacity: .5; }
+.fb.pk .opt.is-pick { box-shadow: inset 0 0 0 2px #7b5bd6; border-radius: 14px; }
+.opt__why { font-size: 12px; font-weight: 700; color: #b0305f; }
+.fb.pk--sub { margin: 14px 0 0; padding: 14px 0 0; border: 0; border-top: 2px dashed rgba(123,91,214,.28); border-radius: 0; background: none; box-shadow: none; }
+.fb.pk .oc { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.fb.pk .oc__who { justify-self: start; white-space: normal; }
+.pk__go { margin-top: 10px; height: 46px; padding: 0 24px; }
+.upk { display: grid; gap: 6px; }
+.upk__n { font: 800 16px var(--font-mono); color: #b0305f; }
+.rc__ik { font-size: 11px; font-weight: 800; color: var(--muted); margin-right: 2px; align-self: center; }
+.chip-i.ck-伙伴 { background: rgba(47,143,91,.14); color: #2f8f5b; }
+.chip-i.ck-词条, .chip-i.ck-大结局 { background: rgba(123,91,214,.14); color: #6a48c9; }
+.chip-i.ck-庇护所 { background: rgba(255,186,73,.2); color: #8a5300; }
 /* 状态与死亡 */
 .rc__st { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
 .st-b { height: 24px; padding: 0 9px; border: 0; border-radius: 999px; background: #eef3fa; font-size: 11px; font-weight: 800; color: var(--ink); }
@@ -862,6 +876,7 @@ const norm = x => ({ id: txt(x?.id) || rid(), type: TYPES[x?.type] ? x.type : 't
 const PHASES = ['lobby', 'intro', 'pick', 'play'];
 const liveOf = it => { if (!it.live || typeof it.live !== 'object') it.live = { phase: 'lobby', session: rid(), started: false, begun: false }; return it.live; };
 const hasProg = it => !!(it.live?.begun || it.play?.step > 0);
+const deadOf = (f, p, st) => !!f.death && (st?.[f.death.stat] ?? 1) <= 0 && (!f.death.from || p.step >= f.steps.findIndex(x => x.id === f.death.from));
 const isFlow = f => !!f && typeof f === 'object' && Array.isArray(f.steps) && f.steps.length > 0 && Array.isArray(f.roles);
 const persist = () => api.save(S.items.filter(i => i.state !== 'loading').map(({ qn, ...i }) => i));
 const fmtLen = n => n >= 10000 ? (n / 10000).toFixed(1) + ' 万字' : n + ' 字';
@@ -1089,17 +1104,17 @@ function syncTable(it) {
   if (!it) return; const f = it.flow, stats = {};
   if (f) { const p = playOf(it), fi = f.silver ? f.steps.findIndex(x => x.id === f.silver.from) : -1, money = fi >= 0 && p.step >= fi;
     for (const r of f.roles) { const st = p.stats[r.name] || {};
-      stats[r.name] = { rank: f.ranks ? rankOf(f, st[f.ranks.stat] ?? 0) : '', dead: !!f.death && (st[f.death.stat] ?? 1) <= 0, out: !!f.death && (st[f.death.stat] ?? 1) <= 0 && isFinal(f, p) && !p.offer[r.name],
+      stats[r.name] = { rank: f.ranks ? rankOf(f, st[f.ranks.stat] ?? 0) : '', dead: deadOf(f, p, st), out: deadOf(f, p, st) && isFinal(f, p) && !p.offer[r.name],
         status: (p.status[r.name] || []).map(x => ({ name: x.name, kind: x.kind, left: x.left, text: STATUS_NAME[x.kind] || '' })), ...(p.fx[r.name] ? { fx: p.fx[r.name] } : {}), stats: (f.stats || []).map(x => ({ name: x.name, value: st[x.key] ?? 0 })),
-        ...(money ? { silver: `${moneyOf(it, r.name).toLocaleString()} ${f.silver.unit || ''}`.trim(), silverN: moneyOf(it, r.name), items: [...p.items[r.name]], itemInfo: Object.fromEntries(p.items[r.name].map(n => [n, itemText(f, n)])), itemUse: Object.fromEntries(p.items[r.name].map(n => [n, useOptions(f, n, r.name).map(o => ({ i: o.i, for: o.for, on: o.on }))])) } : {}) }; } }
+        ...(money ? { silver: `${moneyOf(it, r.name).toLocaleString()} ${f.silver.unit || ''}`.trim(), silverN: moneyOf(it, r.name) } : {}), ...((money || !f.silver) ? { items: [...p.items[r.name]], itemInfo: Object.fromEntries(p.items[r.name].map(n => [n, itemText(f, n)])), itemUse: Object.fromEntries(p.items[r.name].map(n => [n, useOptions(f, n, r.name).map(o => ({ i: o.i, for: o.for, on: o.on }))])) } : {}) }; } }
   const lv = liveOf(it), cov = (f && f.cover && typeof f.cover === 'object') ? f.cover : {};
-  api.table({ key: `${it.id}:${lv.session}`, title: it.title, phase: lv.started ? (['pick', 'play'].includes(lv.phase) ? lv.phase : 'play') : 'lobby', dice: f ? !!f.dice : it.type === 'trpg', pick: S.pickAt || 0, stats,
+  api.table({ shared: f?.shared || '', kinds: f?.items ? Object.fromEntries(Object.entries(f.items).map(([k, v]) => [k, { kind: v.kind || '道具', desc: v.desc || '' }])) : {}, outTitle: f?.death?.outTitle || '', key: `${it.id}:${lv.session}`, title: it.title, phase: lv.started ? (['pick', 'play'].includes(lv.phase) ? lv.phase : 'play') : 'lobby', dice: f ? !!f.dice : it.type === 'trpg', pick: S.pickAt || 0, stats,
     cover: { title: cov.title || it.title, subtitle: cov.subtitle || f?.tagline || it.host || '', players: cov.players || f?.players || '', duration: cov.duration || '', genre: cov.genre || TYPES[it.type] || '', intro: cov.intro || '' },
     roles: f ? f.roles.map(r => ({ name: r.name, tag: r.tag || '', intro: r.intro || '', detail: r.detail || '', brief: dtxt(f, r.stats) })) : [] }); }
 /* 开局阶段：大厅 → 开场展示 → 选角色 → 游戏中，主持人推进 */
 const PH_NAME = { lobby: '大厅', intro: '开场展示', pick: '选角色', play: '游戏中' };
 function phaseBar(it) { const lv = liveOf(it), wrap = el('div', 'phase'); wrap.setAttribute('role', 'group'); wrap.setAttribute('aria-label', '开局阶段');
-  if (!it.flow?.roles?.length) return el('span', 'phase phase--none');
+  if (!it.flow?.roles?.length || it.flow.shared) return el('span', 'phase phase--none');
   if (lv.phase === 'pick') { const total = it.flow.roles.length, got = it.flow.roles.filter(r => S.seats?.[r.name]).length, all = got >= total;
     const box = el('div', 'phase phase--go'), n = el('span', 'go__n' + (all ? ' is-full' : ''), `${got} / ${total}`), b = btn('go__b' + (all ? ' is-ready' : ''), '开始游戏');
     const start = e => { const c = mid(e.currentTarget); burst(c.x, c.y, c.r * 1.3, 36); fizzAt(c.x, c.y, 50); setPhase(it, 'play'); };
@@ -1114,7 +1129,7 @@ function restart(it) { if (it.flow) it.play = undefined; it.live = { phase: 'lob
 const refreshCard = it => { const old = findNode(it.id); if (old) old.replaceWith(cardEl(it)); };
 /* 准备页的「开始游玩」：玩家手机同时进入选角色或游戏，主持人进入剧本界面 */
 function startGame(it, b) { const lv = liveOf(it), resume = lv.begun;
-  if (!['pick', 'play'].includes(lv.phase)) lv.phase = it.flow?.roles?.length ? 'pick' : 'play';
+  if (!['pick', 'play'].includes(lv.phase)) lv.phase = it.flow?.roles?.length && !it.flow.shared ? 'pick' : 'play';
   lv.started = true; lv.begun = true; persist(); syncTable(it); refreshCard(it);
   if (b) { const c = mid(b); burst(c.x, c.y, c.r * 1.4, 40); fizzAt(c.x, c.y, 60); }
   toast(resume ? '继续' : '开始');
@@ -1340,13 +1355,14 @@ function openUse(it, owner, name, pre = {}) { $$('.usebg').forEach(x => x.remove
     act.append(go, cf(btn('ghost', '丢弃'), '确认丢弃', () => { dropItem(it, owner, name); if (pre.rid) api.resolve(pre.rid, false); close(); })); parts.push(act); c.replaceChildren(...parts); };
   draw(); bg.append(c); document.body.append(bg); gsap.from(c, { y: 30, scale: .94, opacity: 0, duration: .5, ease: 'back.out(1.8)' }); gsap.from(bg, { opacity: 0, duration: .25 }); }
 /* ---------- 状态与死亡：护身、反弹、转移伤害、持续伤害、不能行动；死了先看复活道具，再按剧本规则复活或出局 ---------- */
-const STATUS_NAME = { guard: '护身', reflect: '反弹', redirect: '承担伤害', dot: '持续伤害', skip: '不能行动', hide: '无法被选定', boost: '增强' };
+const STATUS_NAME = { free: '免消耗', guard: '护身', reflect: '反弹', redirect: '承担伤害', dot: '持续伤害', skip: '不能行动', hide: '无法被选定', boost: '增强' };
 const CNUM = { 一: 1, 两: 2, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 半: .5 };
 const numOf = t => /^\d/.test(t || '') ? +t : CNUM[t] ?? NaN;
 function parseStatus(text) { const T = text || '', out = [], tm = T.match(/(\d+|[一两二三四五六])\s*个?回合/), turns = tm ? numOf(tm[1]) : 1;
   const cm = T.match(/(\d{1,3})\s*[%％]|百分之(\d{1,3})/), chance = cm ? +(cm[1] || cm[2]) : 0;
   const on = /（被使用者）|\(被使用者\)/.test(T) ? 'target' : /你的|帮你|你会|你注定/.test(T) ? 'self' : 'target';
-  if (/反弹/.test(T)) out.push({ kind: 'reflect', turns, on, needTo: /指定/.test(T) });
+  if (/免疫所有消耗|免除消耗|不消耗任何/.test(T)) out.push({ kind: 'free', turns: 99, on: 'self' });
+  else if (/反弹/.test(T)) out.push({ kind: 'reflect', turns, on, needTo: /指定/.test(T) });
   else if (/一人承担/.test(T)) out.push({ kind: 'redirect', turns, on: 'target' });
   else if (/防御|挡下|抵挡|免疫|护体/.test(T)) out.push({ kind: 'guard', scope: /所有伤害|负面/.test(T) ? 'all' : 'attack', turns, on });
   if (/每回合/.test(T)) { const m = T.match(/每回合[^。；]*?(?:扣除?|[-−－])\s*(\d+(?:\.\d+)?|[一两二三四五半])\s*点?/), inc = T.match(/每回合伤害\s*[+＋]\s*(\d+)/); if (m) out.push({ kind: 'dot', amount: numOf(m[1]), inc: inc ? +inc[1] : 0, turns: 99, on: 'target' }); }
@@ -1393,10 +1409,90 @@ function useRevive(it, role, name, auto) { const f = it.flow, p = playOf(it), k 
   api.note(`${role} 死亡 · ${name}${auto ? '自动' : ''}复活`); push({ kind: 'text', title: name, text: `${name}生效，你复活了` }, null, role); bump(it, role); persistSoon(); }
 function ruleDeath(it, role, why) { const f = it.flow, D = f.death, p = playOf(it), st = p.stats[role]; delete p.offer[role];
   if (D.revive && !isFinal(f, p)) { if (D.d) applyD(it, role, D.d, '死亡'); Object.assign(st, D.revive); const t = `${D.d ? dtxt(f, D.d) + '，' : ''}复活`; dieFx(it, role, 'revive', t); api.note(`${role} 死亡 · ${t}`); toast(`${role} 死亡 · ${t}`); push({ kind: 'text', title: '你死了', text: t }, null, role); bump(it, role); return; }
-  dieFx(it, role, 'out', why || ''); api.note(`${role} 出局`); toast(`${role} 出局`); push({ kind: 'reveal', title: '出局', text: `${role} 出局` }); bump(it, role); }
+  dieFx(it, role, 'out', D.outText || why || ''); api.note(`${role} ${D.outTitle || '出局'}`); toast(`${role} ${D.outTitle || '出局'}`); push({ kind: 'reveal', title: D.outTitle || '出局', text: D.outText || `${role} 出局` }); bump(it, role); }
 /* 玩家回答了「用不用复活道具」 */
 function onReviveAnswer(askId, ans) { const it = S.cur; if (!it?.flow) return; const p = playOf(it);
   for (const [role, o] of Object.entries(p.offer)) if (o.id === askId && ans?.[role] != null) { if (+ans[role] === 0) useRevive(it, role, o.item); else ruleDeath(it, role, ''); } }
+/* ---------- 分支选择：大家一起投票；选完只留选中的那条，下一层接着出现；条件不够的灰掉；只能触发一次的用过就没了 ---------- */
+const meOf = it => it.flow.shared || it.flow.roles[0]?.name;
+const libOf = (f, t) => typeof t === 'string' ? f.lib?.[t] : t;
+S.picks = {};
+function condOk(it, role, c) { if (!c) return true; const p = playOf(it), st = p.stats[role] || {}, items = p.items[role] || [];
+  if (Array.isArray(c)) return c.every(x => condOk(it, role, x));
+  if (c.all) return c.all.every(x => condOk(it, role, x)); if (c.any) return c.any.some(x => condOk(it, role, x));
+  if (c.has && ![].concat(c.has).every(n => items.includes(n))) return false;
+  if (c.not && [].concat(c.not).some(n => items.includes(n))) return false;
+  if (c.used && !p.used[c.used]) return false; if (c.unused && p.used[c.unused]) return false;
+  if (c.stat) { const v = +st[c.stat] || 0; if ((c.gte != null && v < c.gte) || (c.gt != null && v <= c.gt) || (c.lt != null && v >= c.lt) || (c.lte != null && v > c.lte)) return false; }
+  return true; }
+function condTxt(f, c) { if (!c) return ''; if (Array.isArray(c)) return c.map(x => condTxt(f, x)).join('，'); if (c.all) return c.all.map(x => condTxt(f, x)).join('，'); if (c.any) return c.any.map(x => condTxt(f, x)).join(' 或 ');
+  const t = []; if (c.has) t.push('有 ' + [].concat(c.has).join('、')); if (c.not) t.push('没有 ' + [].concat(c.not).join('、')); if (c.used) t.push('触发过 ' + c.used); if (c.unused) t.push('没触发过 ' + c.unused);
+  if (c.stat) { const n = statName(f, c.stat); if (c.gte != null) t.push(`${n} ≥ ${c.gte}`); if (c.gt != null) t.push(`${n} > ${c.gt}`); if (c.lt != null) t.push(`${n} < ${c.lt}`); if (c.lte != null) t.push(`${n} ≤ ${c.lte}`); }
+  return t.join('，'); }
+function optState(it, role, o) { const p = playOf(it), f = it.flow;
+  if (o.once && p.used[o.once]) return { ok: false, gone: true, why: '已触发过' };
+  if (o.if && !condOk(it, role, o.if)) return { ok: false, why: '需要：' + condTxt(f, o.if) };
+  for (const [k, v] of Object.entries(o.cost || {})) if ((+p.stats[role]?.[k] || 0) < v) return { ok: false, why: `${statName(f, k)}不够 ${v}` };
+  return { ok: true }; }
+const fxOf = (f, o, oc) => { const t = []; const c = dtxt(f, Object.fromEntries(Object.entries(o.cost || {}).map(([k, v]) => [k, -v]))); if (c) t.push(c); const d = dtxt(f, oc?.d); if (d) t.push(d);
+  for (const [k, v] of Object.entries(oc?.set || {})) t.push(`${statName(f, k)} 变为 ${v}`); for (const [k, v] of Object.entries(oc?.mul || {})) t.push(`${statName(f, k)} ×${v}`);
+  if (oc?.back) t.push('回到当天重新选择'); [].concat(oc?.gain || []).forEach(n => t.push(`获得${f.items?.[n]?.kind || ''}：${n}`)); [].concat(oc?.lose || []).forEach(n => t.push(`失去${f.items?.[n]?.kind || ''}：${n}`)); [].concat(oc?.tag || []).forEach(n => t.push(`获得词条${/^《/.test(n) ? n : `《${n}》`}`));
+  return t.join('，'); };
+function askOfPick(it, role, b, askId) { const map = []; (b.options || []).forEach((o, i) => { if (optState(it, role, o).ok) map.push(i); });
+  return { id: askId, mode: 'vote', options: map.map(i => b.options[i].label), map }; }
+function pickEl(it, s, b, askId, depth) { const f = it.flow, p = playOf(it), role = meOf(it), w = el('div', 'fb pk' + (depth ? ' pk--sub' : '')); w.dataset.ask = askId; w.dataset.depth = depth; S.picks[askId] = { b, s };
+  const pk = p.picked[askId], h = el('div', 'fb__h'); h.append(el('span', 'fb__k', pk ? '已选' : depth ? '接着选' : '投票'));
+  if (!pk) { const ask = askOfPick(it, role, b, askId); if (ask.options.length) h.append(cf(btn('mini-b mini-b--ghost', '发布（玩家投票）'), '确认发给全体', () => { p.amap[askId] = ask.map; persistSoon(); push({ kind: 'text', title: b.title || s.title, text: [b.prompt, ask.options.join('\n')].filter(Boolean).join('\n\n'), ask: { id: ask.id, mode: 'vote', options: ask.options } }); })); }
+  w.append(h); if (b.prompt) w.append(el('p', 'fb__q', b.prompt)); if (!pk) w.append(el('div', 'ansbar'));
+  (b.options || []).forEach((o, oi) => { const stt = optState(it, role, o); if (stt.gone && !pk) return; if (pk && pk.o !== oi) return;
+    const og = el('div', 'opt' + (pk ? ' is-pick' : stt.ok ? '' : ' is-off')); og.dataset.oi = oi; const oh = el('div', 'opt__h'); oh.append(el('h4', '', o.label));
+    if (!stt.ok && !pk) oh.append(el('span', 'opt__why', stt.why)); oh.append(el('span', 'whos'));
+    if (!pk) oh.append(cf(btn('mini-b', '选这个'), stt.ok ? '确认选这个' : '条件不够，仍然选', ev => { decide(it, askId, oi); doneFx(ev.currentTarget); }));
+    og.append(oh);
+    (o.out || []).forEach((oc, ci) => { if (pk && pk.oc !== ci) return; const r = el('div', 'oc'); if (oc.when && !pk) r.append(el('span', 'oc__who', condTxt(f, oc.when))); const body = el('div'); if (oc.text) body.append(el('p', 'oc__t', oc.text)); const fx = fxOf(f, o, oc); if (fx) body.append(el('div', 'oc__fx', fx)); r.append(body); og.append(r); });
+    w.append(og); });
+  if (pk) { const o = b.options[pk.o], oc = o?.out?.[pk.oc];
+    if (oc?.goto) { const ti = f.steps.findIndex(x => x.id === oc.goto); if (ti >= 0) w.append(btn('btn btn--primary pk__go', '前往：' + f.steps[ti].title, () => goStep(it, ti))); }
+    const nx = oc?.then && libOf(f, oc.then); if (nx) w.append(pickEl(it, s, nx, `${askId}/${pk.o}`, depth + 1)); }
+  return w; }
+function decide(it, askId, oi) { const f = it.flow, p = playOf(it), role = meOf(it), b = S.picks[askId]?.b, o = b?.options?.[oi]; if (!o || p.picked[askId]) return;
+  const ci = Math.max(0, (o.out || []).findIndex(oc => !oc.when || condOk(it, role, oc.when))), oc = (o.out || [])[ci] || {}, st = p.stats[role];
+  if (oc.back) { api.note(`选择：${o.label}`); backTo(it, askId); return; }
+  track(it, askId, '*', ps => { mark(it); const why = o.label.replace(/^\d+[.、．,，]\s*/, ''), costly = !!o.cost || Object.values(oc.d || {}).some(v => v < 0) || !!oc.set || !!oc.mul, free = costly ? has(p, role, 'free')[0] : null, keepUp = d => free ? Object.fromEntries(Object.entries(d).filter(([, v]) => v > 0)) : d;
+    if (free) p.status[role] = p.status[role].filter(x => x !== free);
+    if (o.cost && !free) applyD(it, role, Object.fromEntries(Object.entries(o.cost).map(([k, v]) => [k, -v])), why);
+    if (oc.d) applyD(it, role, keepUp(oc.d), why);
+    const dv = {}; for (const [k, v] of Object.entries(oc.set || {})) dv[k] = v - (+st[k] || 0); for (const [k, v] of Object.entries(oc.mul || {})) dv[k] = Math.round((+st[k] || 0) * v) - (+st[k] || 0); if (Object.keys(dv).length) applyD(it, role, keepUp(dv), why);
+    for (const n of [].concat(oc.gain || [], oc.tag || [])) if (!p.items[role].includes(n)) p.items[role].push(n);
+    for (const n of [].concat(oc.lose || [])) p.items[role] = p.items[role].filter(x => x !== n);
+    for (const k of [].concat(oc.ban || [], oc.flag || [])) p.used[k] = 1; if (o.once) p.used[o.once] = 1; if (oc.once) p.used[oc.once] = 1;
+    p.picked[askId] = { o: oi, oc: ci };
+    ps.push(push({ kind: 'text', title: why, text: [oc.text, fxOf(f, o, oc), free ? `${free.name}生效：免除消耗` : ''].filter(Boolean).join('\n\n') })); });
+  api.note(`选择：${o.label}`); bump(it, role); persistSoon(); redrawPick(it, askId); }
+function backTo(it, askId) { const p = playOf(it), role = meOf(it), root = askId.split('/')[0], items = p.items[role];
+  for (const k of Object.keys(p.picked).filter(k => k === root || k.startsWith(root + '/')).sort((a, b) => b.length - a.length)) { const pk = p.picked[k], o = S.picks[k]?.b?.options?.[pk.o], oc = o?.out?.[pk.oc] || {};
+    revertAnswer(it, k, '*'); if (o?.once) delete p.used[o.once]; if (oc.once) delete p.used[oc.once]; for (const x of [].concat(oc.ban || [], oc.flag || [])) delete p.used[x];
+    for (const n of [].concat(oc.gain || [], oc.tag || [])) { const i = items.lastIndexOf(n); if (i >= 0) items.splice(i, 1); } for (const n of [].concat(oc.lose || [])) if (!items.includes(n)) items.push(n);
+    delete p.picked[k]; delete p.amap[k]; api.clearAnswers(k); }
+  bump(it, role); persistSoon(); redrawPick(it, root); toast('已撤回，重新选择'); }
+function redrawPick(it, askId) { const w = $(`.fb.pk[data-ask="${CSS.escape(askId)}"]`), info = S.picks[askId]; if (!w || !info) return; const n = pickEl(it, info.s, info.b, askId, +w.dataset.depth || 0); w.replaceWith(n);
+  gsap.from(n.querySelectorAll('.opt, .pk--sub'), { y: 16, opacity: 0, stagger: .06, duration: .5, ease: 'back.out(1.8)' }); refreshPicks(); }
+const voterName = k => k.startsWith('p:') ? (S.players.find(x => x.id === k.slice(2))?.name || '玩家') : k;
+function refreshPicks(only) { const it = S.cur; if (!it?.flow) return; const p = playOf(it);
+  $$('.fb.pk[data-ask]').forEach(w => { const askId = w.dataset.ask; if (only && only !== askId) return; const bar = w.querySelector(':scope > .ansbar'); if (!bar) return;
+    const ans = S.answers[askId] || {}, map = p.amap[askId] || [], n = Object.keys(ans).length, total = it.flow.shared ? S.players.length : (Object.keys(S.seats || {}).length || it.flow.roles.length);
+    bar.replaceChildren(el('span', 'ansbar__n', `已投票 ${n} / ${total}`), cf(btn('mini-b', '按投票结果生效'), '确认按投票结果生效', ev => { applyVote(it, askId); doneFx(ev.currentTarget); }), cf(btn('mini-b mini-b--ghost', '清空投票'), '确认清空', () => api.clearAnswers(askId)));
+    $$(':scope > .opt', w).forEach(og => { const oi = +og.dataset.oi, box = og.querySelector('.whos'); if (box) box.replaceChildren(...Object.entries(ans).filter(([, v]) => map[v] === oi).map(([k]) => el('span', 'whochip', voterName(k)))); }); }); }
+function applyVote(it, askId) { const p = playOf(it), ans = S.answers[askId] || {}, map = p.amap[askId] || [], keys = Object.keys(ans); if (!keys.length) { toast('还没有人投票'); return; }
+  const cnt = {}; keys.forEach(k => { const oi = map[ans[k]]; if (oi != null) cnt[oi] = (cnt[oi] || 0) + 1; }); const max = Math.max(...Object.values(cnt)), top = Object.keys(cnt).filter(k => cnt[k] === max);
+  if (top.length > 1) { toast('平票，请主持人直接点「选这个」'); return; } decide(it, askId, +top[0]); toast('投票结果：' + (S.picks[askId]?.b?.options?.[+top[0]]?.label || '')); }
+/* 每期消耗：基础消耗 + 伙伴的消耗（供暖装置这类可以减），一期只结算一次 */
+function upkeepEl(it, s, b, bi) { const f = it.flow, p = playOf(it), role = meOf(it), key = `upkeep:${s.id}#${bi}`, k = b.stat || f.upkeep?.stat || 'sup', w = el('div', 'fb upk'), h = el('div', 'fb__h');
+  const parts = [], extra = (p.items[role] || []).reduce((a, n) => { const u = +f.items?.[n]?.upkeep || 0; if (u) parts.push(`${n} ${u > 0 ? '+' : ''}${u}`); return a + u; }, 0), total = Math.max(0, (+b.base || 0) + extra);
+  h.append(el('span', 'fb__k', b.label || '本期消耗'), el('b', 'upk__n', `${statName(f, k)} -${total}`)); if (parts.length) h.append(el('span', 'oc__fx', `基础 ${+b.base || 0}，${parts.join('，')}`));
+  if (p.used[key]) h.append(el('span', 'lot__sold', '已结算'));
+  else h.append(cf(btn('mini-b', '结算'), '确认结算', ev => { mark(it); p.used[key] = 1; applyD(it, role, { [k]: -total }, b.label || '本期消耗'); push({ kind: 'text', title: b.label || '本期消耗', text: `${statName(f, k)} -${total}` }); persistSoon(); doneFx(ev.currentTarget); const n = upkeepEl(it, s, b, bi); w.replaceWith(n); }));
+  w.append(h); if (b.text) w.append(el('p', '', b.text)); return w; }
 /* ---------- 按流程开桌：步骤、选项结果一键生效、角色数值与位分、拍卖成交、结局 ---------- */
 const statName = (f, k) => (f.stats || []).find(s => s.key === k)?.name || k;
 const dtxt = (f, d) => Object.entries(d || {}).filter(([, v]) => typeof v === 'number').map(([k, v]) => `${statName(f, k)} ${v > 0 ? '+' : ''}${v}`).join('，');
@@ -1404,11 +1500,11 @@ const rankOf = (f, v) => { const r = f.ranks; if (!r) return ''; const hit = (r.
 const tierFor = (tiers, v) => tiers.find(t => ('max' in t && v <= t.max) || ('min' in t && v >= t.min) && !('max' in t)) || tiers[tiers.length - 1];
 function playOf(it) {
   const f = it.flow; if (!it.play || typeof it.play !== 'object') it.play = {}; const p = it.play;
-  p.step = Math.min(Math.max(p.step | 0, 0), f.steps.length - 1); for (const k of ['stats', 'reached', 'items', 'spent', 'scores', 'sold', 'status', 'fx', 'offer']) if (!p[k] || typeof p[k] !== 'object') p[k] = {}; p.round = +p.round || 1; p.far = Math.max(+p.far || 0, p.step);
+  p.step = Math.min(Math.max(p.step | 0, 0), f.steps.length - 1); for (const k of ['stats', 'reached', 'items', 'spent', 'scores', 'sold', 'status', 'fx', 'offer', 'used', 'picked', 'amap']) if (!p[k] || typeof p[k] !== 'object') p[k] = {}; p.round = +p.round || 1; p.far = Math.max(+p.far || 0, p.step);
   for (const r of f.roles) { const n = r.name; if (!p.stats[n]) p.stats[n] = { ...(r.stats || {}) }; if (!Array.isArray(p.status[n])) p.status[n] = []; if (!Array.isArray(p.reached[n])) p.reached[n] = []; if (!Array.isArray(p.items[n])) p.items[n] = []; p.spent[n] = +p.spent[n] || 0; p.scores[n] = +p.scores[n] || 0; }
   return p; }
 const clone = o => JSON.parse(JSON.stringify(o ?? {}));
-const KEEP = ['stats', 'reached', 'items', 'spent', 'scores', 'applied', 'sold', 'status', 'offer', 'round', 'far'];
+const KEEP = ['stats', 'reached', 'items', 'spent', 'scores', 'applied', 'sold', 'status', 'offer', 'round', 'far', 'used', 'picked', 'amap'];
 function mark(it) { if (!it?.flow) return; const p = playOf(it); if (!p.snaps || typeof p.snaps !== 'object') p.snaps = {};
   if (!p.snaps[p.step]) { const s = { t: Date.now() }; for (const k of KEEP) s[k] = clone(p[k]); p.snaps[p.step] = s; } }
 /* 把一次生效包起来：算出前后数值差、新达到的位分、发出去的结果，存到 applied[题][角色] */
@@ -1444,8 +1540,8 @@ let saveT = 0; const persistSoon = () => { clearTimeout(saveT); saveT = setTimeo
 const doneFx = b => { b.classList.add('is-done'); gsap.fromTo(b, { scale: .8 }, { scale: 1, duration: .6, ease: 'elastic.out(1,.4)' }); const c = mid(b); burst(c.x, c.y, 14, 10); };
 function applyD(it, role, d, why) {
   const f = it.flow, p = playOf(it), st = p.stats[role]; if (!st || !d) return; mark(it);
-  const parts = [], hpKey = f.death?.stat, wasDead = hpKey && (st[hpKey] ?? 1) <= 0;
-  for (const [k, v] of Object.entries(d)) { if (typeof v !== 'number' || !v) continue; const a = st[k] ?? 0, b = Math.round((a + v) * 10) / 10; st[k] = b; parts.push(`${statName(f, k)} ${v > 0 ? '+' : ''}${v}（${a}→${b}）`); }
+  const parts = [], hpKey = f.death?.stat, wasDead = hpKey && deadOf(f, p, st);
+  for (const [k, v] of Object.entries(d)) { if (typeof v !== 'number' || !v) continue; const a = st[k] ?? 0, lo = (f.stats || []).find(x => x.key === k)?.min; let b = Math.round((a + v) * 10) / 10; if (lo != null && b < lo) b = lo; st[k] = b; parts.push(`${statName(f, k)} ${v > 0 ? '+' : ''}${v}（${a}→${b}）`); }
   if (f.ranks) { const v = st[f.ranks.stat] ?? 0;
     for (const r of [...(f.ranks.list || [])].reverse()) if (r.bonus && v >= r.min && !p.reached[role].includes(r.name)) { p.reached[role].push(r.name); for (const [k, b] of Object.entries(r.bonus)) st[k] = (st[k] ?? 0) + b; parts.push(`首次成为${r.name}：${dtxt(f, r.bonus)}`); } }
   if (parts.length) api.note(`${role}${why ? ' · ' + why : ''}：${parts.join('，')}`);
@@ -1459,14 +1555,15 @@ function renderRound(it) { const rc = $('#roundc'); if (!rc) return; const p = p
   rc.replaceChildren(...(any ? [el('span', 'roundc__n', `第 ${p.round} 回合`), cf(btn('mini-b', '下一回合'), '确认下一回合', () => nextRound(it))] : [])); }
 function roleCard(it, r) {
   const f = it.flow, p = playOf(it), st = p.stats[r.name], c = el('div', 'rc'); c.dataset.role = r.name;
-  const dead = f.death && (st[f.death.stat] ?? 1) <= 0; if (dead) c.classList.add('is-dead');
+  const dead = deadOf(f, playOf(it), st); if (dead) c.classList.add('is-dead');
   const h = el('div', 'rc__h'); h.append(el('b', '', r.name)); if (S.seats?.[r.name]) h.append(el('span', 'rc__who', S.seats[r.name])); if (f.ranks) h.append(el('span', 'rc__rank', rankOf(f, st[f.ranks.stat] ?? 0))); if (dead) h.append(el('span', 'rc__dead', isFinal(f, p) && !p.offer[r.name] ? '已出局' : '已死亡')); c.append(h);
   for (const s of f.stats || []) { const row = el('div', 'rc__s'), stp = +s.step || 1;
     row.append(el('span', '', s.name), btn('rc__btn', '−', () => applyD(it, r.name, { [s.key]: -stp }, '手动')), el('b', 'rc__v', String(st[s.key] ?? 0)), btn('rc__btn', '+', () => applyD(it, r.name, { [s.key]: stp }, '手动')));
     if (s.half) row.append(btn('rc__btn rc__btn--half', '−½', () => applyD(it, r.name, { [s.key]: -.5 }, '手动')));
     $$('.rc__btn', row).forEach(b => b.setAttribute('aria-label', `${r.name} ${s.name} ${b.textContent}`)); c.append(row); }
   if (f.silver) { const fi = f.steps.findIndex(s => s.id === f.silver.from); if (fi >= 0 && p.step >= fi) c.append(el('div', 'rc__m', `银两 ${((st[f.silver.stat] || 0) * (+f.silver.rate || 1) - (p.spent[r.name] || 0)).toLocaleString()} ${f.silver.unit || ''}`)); }
-  if (p.items[r.name].length) { const its = el('div', 'rc__items'); p.items[r.name].forEach(n => its.append(btn('chip-i', n, () => openUse(it, r.name, n)))); c.append(its); }
+  if (p.items[r.name].length) { const groups = {}; p.items[r.name].forEach(n => (groups[f.items?.[n]?.kind || '道具'] ||= []).push(n));
+    for (const [k, list] of Object.entries(groups)) { const its = el('div', 'rc__items'); its.append(el('span', 'rc__ik', k)); list.forEach(n => its.append(btn('chip-i ck-' + k, n, () => k === '道具' ? openUse(it, r.name, n) : toast(f.items?.[n]?.desc || n)))); c.append(its); } }
   if ((p.status[r.name] || []).length) { const sb = el('div', 'rc__st'); p.status[r.name].forEach(x => { const b = cf(btn('st-b st-' + x.kind, `${x.name} · ${STATUS_NAME[x.kind] || ''}${x.left < 90 ? ' ' + x.left : ''}`), '确认移除', () => { mark(it); p.status[r.name] = p.status[r.name].filter(y => y !== x); api.note(`${r.name} 的「${x.name}」状态已移除`); bump(it, r.name); persistSoon(); }); sb.append(b); }); c.append(sb); }
   if (dead && f.death) { const row = el('div', 'rc__rv'); reviveItems(f, p.items[r.name]).forEach(x => row.append(cf(btn('mini-b', '用' + x.name + '复活'), '确认', () => useRevive(it, r.name, x.name))));
     row.append(cf(btn('mini-b mini-b--ghost', f.death.revive ? (f.death.d ? dtxt(f, f.death.d) + ' 复活' : '复活') : '复活'), '确认复活', () => { mark(it); if (f.death.d) applyD(it, r.name, f.death.d, '死亡复活'); Object.assign(p.stats[r.name], f.death.revive || { [f.death.stat]: 1 }); delete p.offer[r.name]; dieFx(it, r.name, 'revive', '复活'); api.note(`${r.name} 复活`); bump(it, r.name); persistSoon(); })); c.append(row); }
@@ -1521,8 +1618,8 @@ function applyAnswers(it, b, askId) { const ans = S.answers[askId] || {}, roles 
   for (const r of roles) { if (done[r]) continue; const o = (b.options || [])[ans[r]]; if (!o) continue; const oc = pickOutcome(it, o, r); if (!oc) continue;
     track(it, askId, r, ps => { runOutcome(it, o, oc, r); ps.push(push({ kind: 'text', title: o.label, text: oc.text || '' }, null, (oc.all || oc.multi || oc.who === '全员') ? 'all' : r)); }); n++; }
   toast(n ? `已按 ${n} 位玩家的选择生效` : '都已生效'); refreshAsks(askId); }
-function refreshAsks(only) { const it = S.cur; if (!it?.flow) return;
-  $$('.fb[data-ask]').forEach(w => { const askId = w.dataset.ask; if (only && only !== askId) return; const [sid, bi] = askId.split('#'), st = it.flow.steps.find(x => x.id === sid), b = st?.blocks?.[+bi]; if (!b) return;
+function refreshAsks(only) { const it = S.cur; if (!it?.flow) return; refreshPicks(only);
+  $$('.fb[data-ask]:not(.pk)').forEach(w => { const askId = w.dataset.ask; if (only && only !== askId) return; const [sid, bi] = askId.split('#'), st = it.flow.steps.find(x => x.id === sid), b = st?.blocks?.[+bi]; if (!b) return;
     const ans = S.answers[askId] || {}, n = Object.keys(ans).length, total = Object.keys(S.seats || {}).length || it.flow.roles.length, bar = w.querySelector('.ansbar');
     if (bar) bar.replaceChildren(el('span', 'ansbar__n', `玩家已作答 ${n} / ${total}`), cf(btn('mini-b', b.mode === 'vote' ? '按投票结果生效' : '按玩家选择生效'), '确认按玩家选择生效', ev => { applyAnswers(it, b, askId); doneFx(ev.currentTarget); }), cf(btn('mini-b mini-b--ghost', '清空作答'), '确认清空作答', () => api.clearAnswers(askId)));
     $$('.opt', w).forEach((og, i) => { const box = og.querySelector('.whos'); const done = playOf(it).applied?.[askId] || {}; if (box) box.replaceChildren(...Object.entries(ans).filter(([, v]) => v === i).map(([r]) => el('span', 'whochip' + (done[r] || done['*'] ? ' is-done' : ''), r))); }); }); }
@@ -1548,6 +1645,8 @@ function outcomeEl(it, o, oc, askId) {
 function blockEl(it, s, b, bi) {
   const f = it.flow, p = playOf(it), w = el('div', 'fb'), h = el('div', 'fb__h');
   switch (b.t) {
+    case 'pick': return pickEl(it, s, b, `${s.id}#${bi}`, 0);
+    case 'upkeep': return upkeepEl(it, s, b, bi);
     case 'say': h.append(el('span', 'fb__k', '主持人念'), pushBtn('推送', { kind: 'text', title: s.title, text: b.text })); w.append(h, el('p', '', b.text)); return w;
     case 'note': w.classList.add('fb--note'); w.append(el('p', '', b.text)); return w;
     case 'roles': { h.append(el('span', 'fb__k', '角色'), cf(btn('mini-b', '让玩家选角色'), '确认', () => setPhase(it, 'pick'))); w.append(h);

@@ -421,6 +421,10 @@ html.has-cur .chatb, html.has-cur .pbw { cursor: none; }
 .stb.st-dot { background: rgba(208,69,122,.14); color: #b0305f; }
 .stb.st-skip, .stb.st-hide { background: rgba(255,186,73,.2); color: #8a5300; }
 .stb.st-boost { background: rgba(47,143,91,.14); color: #2f8f5b; }
+.rc__ik { align-self: center; margin-right: 2px; font-size: 11px; font-weight: 800; color: var(--muted); }
+.rc__items .item.ik-伙伴 { background: rgba(47,143,91,.14); color: #2f8f5b; box-shadow: none; }
+.rc__items .item.ik-词条, .rc__items .item.ik-大结局 { background: rgba(123,91,214,.14); color: #6a48c9; box-shadow: none; }
+.rc__items .item.ik-庇护所 { background: rgba(255,186,73,.22); color: #8a5300; box-shadow: none; }
 </style>
 </head>
 <body>
@@ -513,6 +517,7 @@ const store = { get: k => { try { return localStorage.getItem(k) || ''; } catch 
 let name = store.get('jbs.name'), pid = store.get('jbs.pid');
 if (!pid) { pid = Math.random().toString(36).slice(2, 12); store.set('jbs.pid', pid); }
 let es = null, posts = [], table = null, seats = {}, role = '', skipped = false, prevMe = null, rolls = [], view = '', openId = '', mine = {}, pend = new Set(), hold = null, build0 = '', fxq = null, prevRole = '', chat = [], chatOn = false, auction = null, aucDone = 0, fxSeen = null, waited = false, arriveSeen = new Set(), inited = false;
+const meRole = () => role || table?.shared || '';
 const inKey = () => 'jbs.in.' + (table?.key || ''), isIn = () => store.get(inKey()) === '1', setIn = () => store.set(inKey(), '1');
 const KIND = { image: '图片', text: '文字', answer: '回答', reveal: '揭晓' };
 const hue = s => [...(s || '')].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % 360;
@@ -631,7 +636,7 @@ function openUseSheet(n) { $$('.sheet').forEach(x => x.remove());
   draw(); sh.append(inn); document.body.append(sh); gsap.from(inn, { y: 120, duration: .6, ease: 'expo.out' }); gsap.from(sh, { opacity: 0, duration: .3 }); }
 /* 死了：全屏暗下来「你死了」；有复活就接着亮起来「复活」；出局就停在「出局」，点一下关掉 */
 function deathFx(fx) { const o = $('#death'), t = o.querySelector('.death__t'), sub = o.querySelector('.death__s'); gsap.killTweensOf([o, t]);
-  o.hidden = false; o.className = 'death is-' + fx.k; t.textContent = fx.k === 'out' ? '出局' : '你死了'; sub.textContent = fx.k === 'revive' ? '' : fx.text || ''; navigator.vibrate?.([220, 80, 220]);
+  o.hidden = false; o.className = 'death is-' + fx.k; t.textContent = fx.k === 'out' ? (table?.outTitle || '出局') : '你死了'; sub.textContent = fx.k === 'revive' ? '' : fx.text || ''; navigator.vibrate?.([220, 80, 220]);
   const tl = gsap.timeline(); tl.fromTo(o, { opacity: 0 }, { opacity: 1, duration: .5 }).fromTo(t, { scale: 1.9, opacity: 0, filter: 'blur(14px)' }, { scale: 1, opacity: 1, filter: 'blur(0px)', duration: 1, ease: 'expo.out' }, .1)
     .fromTo('main', { x: -12 }, { x: 0, duration: .7, ease: 'elastic.out(1,.2)', clearProps: 'transform' }, .1);
   if (fx.k === 'revive') tl.add(() => { o.classList.add('is-up'); t.textContent = '复活'; sub.textContent = fx.text || ''; fzAt(innerWidth / 2, innerHeight * .65, 140); burst(innerWidth / 2, innerHeight / 2, Math.min(innerWidth, innerHeight) * .25, 48); navigator.vibrate?.([30, 40, 30]); }, 1.7)
@@ -676,10 +681,10 @@ function route() {
   if (!table) { if (inited) show('lobby'); return; }
   if (ph === 'lobby' || ph === 'intro') { waited = true; return show('intro'); }
   if (!isIn()) { if (waited) setIn(); else return show('intro'); }
-  const needPick = table.roles?.length && !role && !skipped;
+  const needPick = table.roles?.length && !role && !skipped && !table.shared;
   if (ph === 'pick') return show(role ? 'mycard' : needPick ? 'pick' : 'room');
   return show(needPick ? 'pick' : 'room'); }
-function updTags() { const rt = $('#roletag'), nt = $('#nametag'); rt.hidden = SCREEN || !role; rt.textContent = role; nt.hidden = SCREEN || !name || view === 'join'; nt.textContent = name;
+function updTags() { const rt = $('#roletag'), nt = $('#nametag'); rt.hidden = SCREEN || !meRole(); rt.textContent = meRole(); nt.hidden = SCREEN || !name || view === 'join'; nt.textContent = name;
   $('#ttl').textContent = table && table.phase !== 'lobby' ? (table.title || '剧本杀工坊') : '剧本杀工坊'; }
 $('#jf').addEventListener('submit', e => { e.preventDefault(); const v = $('#nm').value.trim().slice(0, 16); if (!v) { gsap.fromTo('#jf', { x: -8 }, { x: 0, duration: .5, ease: 'elastic.out(1,.3)' }); return; }
   name = v; store.set('jbs.name', name); connect(); route(); });
@@ -776,9 +781,9 @@ const readSet = () => { try { return new Set(JSON.parse(store.get(readKey()) || 
 const markRead = id => { const s = readSet(); s.add(id); store.set(readKey(), JSON.stringify([...s].slice(-300))); };
 /* 我的角色卡：正面数值、位分、银两、道具；背面角色介绍和「申请换角色」 */
 function renderMine() {
-  const box = $('#mine'), me = table?.me, r = (table?.roles || []).find(x => x.name === role);
-  if (SCREEN || !role || !r) { box.hidden = true; box.classList.remove('is-flip'); return; } box.hidden = false;
-  box.style.setProperty('--h', hue(role)); box.classList.toggle('is-dead', !!me?.dead);
+  const box = $('#mine'), me = table?.me, r = (table?.roles || []).find(x => x.name === meRole());
+  if (SCREEN || !meRole() || !r) { box.hidden = true; box.classList.remove('is-flip'); return; } box.hidden = false;
+  box.style.setProperty('--h', hue(meRole())); box.classList.toggle('is-dead', !!me?.dead);
   const inn = el('div', 'rcard__in'), f = el('div', 'rcard__f'), b = el('div', 'rcard__b');
   const top = el('div', 'rc__top'), av = el('span', 'rc__av bub'); av.append(el('b', '', [...r.name][0]));
   const nm = el('div', 'rc__nm'), bd = el('div', 'rc__bd'); if (r.tag) bd.append(el('span', 'tg', r.tag)); if (me?.rank) bd.append(el('span', 'rank', me.rank)); if (me?.dead) bd.append(el('span', 'dead', me.out ? '已出局' : '已死亡'));
@@ -788,15 +793,17 @@ function renderMine() {
   if (me?.silver != null) { const d = el('div', 'rc__stat rc__stat--m'); d.dataset.k = '银两'; d.append(el('span', '', '银两'), el('b', '', me.silver)); st.append(d); }
   if (st.children.length) f.append(st);
   if (me?.status?.length) { const sb = el('div', 'rc__sts'); me.status.forEach(x => sb.append(el('span', 'stb st-' + x.kind, `${x.name} · ${x.text}${x.left < 90 ? ' ' + x.left : ''}`))); f.append(sb); }
-  if (me?.items?.length) { const it = el('div', 'rc__items'); me.items.forEach(n => { const b = el('button', 'item', n); b.type = 'button';
-      b.addEventListener('click', () => { const old = f.querySelector('.rc__itemd'), same = old?.dataset.n === n; old?.remove(); $$('.rc__items .item').forEach(x => x.classList.remove('is-on')); const t = me.itemInfo?.[n]; if (same || !t) return;
-        b.classList.add('is-on'); const d = el('div', 'rc__itemd'); d.dataset.n = n; d.append(el('p', '', t));
-        if (!SCREEN && !me.dead) { const wait = pend.has(pkey('item', '', n)), u = el('button', 'rc__use' + (wait ? ' is-wait' : ''), wait ? '已申请' : '使用'); u.type = 'button'; if (wait) u.disabled = true; else u.addEventListener('click', () => openUseSheet(n)); d.append(u); }
-        it.after(d); gsap.from(d, { y: -8, opacity: 0, duration: .4, ease: 'back.out(2)' }); }); it.append(b); }); f.append(it); }
+  if (me?.items?.length) { const groups = {}; me.items.forEach(n => (groups[table?.kinds?.[n]?.kind || '道具'] ||= []).push(n));
+    for (const [kind, list] of Object.entries(groups)) { const it = el('div', 'rc__items'); it.append(el('span', 'rc__ik', kind));
+      list.forEach(n => { const b = el('button', 'item ik-' + kind, n); b.type = 'button';
+        b.addEventListener('click', () => { const old = f.querySelector('.rc__itemd'), same = old?.dataset.n === n; old?.remove(); $$('.rc__items .item').forEach(x => x.classList.remove('is-on')); const t = me.itemInfo?.[n] || table?.kinds?.[n]?.desc; if (same || !t) return;
+          b.classList.add('is-on'); const d = el('div', 'rc__itemd'); d.dataset.n = n; d.append(el('p', '', t));
+          if (!SCREEN && !me.dead && me.itemUse?.[n]?.length) { const wait = pend.has(pkey('item', '', n)), u = el('button', 'rc__use' + (wait ? ' is-wait' : ''), wait ? '已申请' : '使用'); u.type = 'button'; if (wait) u.disabled = true; else u.addEventListener('click', () => openUseSheet(n)); d.append(u); }
+          it.after(d); gsap.from(d, { y: -8, opacity: 0, duration: .4, ease: 'back.out(2)' }); }); it.append(b); }); f.append(it); } }
   if (r.intro || r.detail) f.append(el('p', 'rc__intro', r.intro || r.detail));
   const fl = el('button', 'rc__flip', '角色介绍'); fl.type = 'button'; f.append(fl);
   b.append(el('h3', '', r.name)); if (r.tag) b.append(el('span', 'tg', r.tag)); b.append(el('p', '', r.detail || r.intro || '')); if (r.brief) b.append(el('div', 'br', '初始：' + r.brief));
-  const row = el('div', 'row'), bk = el('button', 'rc__flip', '翻回正面'); bk.type = 'button'; row.append(bk, reqBtn('seat', '', '申请换角色')); b.append(row);
+  const row = el('div', 'row'), bk = el('button', 'rc__flip', '翻回正面'); bk.type = 'button'; row.append(bk); if (!table?.shared) row.append(reqBtn('seat', '', '申请换角色')); b.append(row);
   f.addEventListener('click', e => { if (!e.target.closest('button') || e.target.closest('.rc__flip')) flipCard(true); });
   b.addEventListener('click', e => { if (e.target.closest('.rc__flip') || (!e.target.closest('button') && !e.target.closest('p'))) flipCard(false); });
   inn.append(f, b); box.replaceChildren(inn); }
@@ -829,9 +836,9 @@ async function answer(askId, i) {
     else { mine[askId] = i; toast('已提交'); fzAt(innerWidth / 2, innerHeight * .5, 30); navigator.vibrate?.(20); }
     $('#stage').dataset.id = ''; renderRoom(); } catch (_) { toast('连不上工坊'); } }
 const qText = p => (p.text || '').split('\n\n')[0];
-function renderChoose() { const box = $('#choose'); if (SCREEN || !role) { box.hidden = true; return; }
+function renderChoose() { const box = $('#choose'); if (SCREEN || !meRole()) { box.hidden = true; return; }
   const asks = posts.filter(p => p.ask), open = [...asks].reverse().find(p => mine[p.ask.id] == null), p = open || asks[asks.length - 1];
-  if (!p) { box.hidden = true; return; } box.hidden = false; const my = mine[p.ask.id];
+  if (!p || (!open && posts[posts.length - 1] !== p)) { box.hidden = true; return; } box.hidden = false; const my = mine[p.ask.id];
   const h = el('div', 'choose__h'); h.append(el('h2', '', my == null ? '请你选择' : '你已作答'), el('span', 'k', p.ask.mode === 'vote' ? '投票' : '各自选择'));
   box.replaceChildren(h, el('p', 'q', `${p.title ? p.title + '\n' : ''}${qText(p)}`));
   box.classList.toggle('is-open', my == null);
@@ -840,7 +847,7 @@ function renderChoose() { const box = $('#choose'); if (SCREEN || !role) { box.h
   if (my != null) box.append(el('p', 'done', `你选了：${p.ask.options[my]}`), reqBtn('answer', p.ask.id, '申请重选')); }
 function askEl(p) { const box = el('div', 'ask'), my = mine[p.ask.id];
   p.ask.options.forEach((lab, i) => { const b = el('button', 'op' + (my === i ? ' is-mine' : ''), lab); b.type = 'button';
-    if (my != null || !role || SCREEN) b.disabled = true; else confirmTap(b, `确认选：${lab}`, () => answer(p.ask.id, i)); box.append(b); });
+    if (my != null || !meRole() || SCREEN) b.disabled = true; else confirmTap(b, `确认选：${lab}`, () => answer(p.ask.id, i)); box.append(b); });
   if (my != null) box.append(el('p', 'done', `你选了：${p.ask.options[my]}${p.ask.mode === 'vote' ? '（投票）' : ''}`));
   return box; }
 function postEl(p, big) {
@@ -852,20 +859,20 @@ function postEl(p, big) {
   if (p.ask && mine[p.ask.id] != null) c.append(el('span', 'anote', `你选了：${p.ask.options[mine[p.ask.id]]}`));
   return c; }
 const shortLabel = p => (p.title || KIND[p.kind] || '消息').replace(/^[A-Za-z0-9]+[.、．]\s*/, '').replace(/\s/g, '').slice(0, 4);
-function roleCardEl() { const r = (table?.roles || []).find(x => x.name === role), me = table?.me, c = el('div', 'rolecard'); if (!r) return c;
+function roleCardEl() { const r = (table?.roles || []).find(x => x.name === meRole()), me = table?.me, c = el('div', 'rolecard'); if (!r) return c;
   const h = el('div', 'rc__h'), bb = el('span', 'bub'); bb.append(el('b', '', [...r.name][0])); const t = el('div'); t.append(el('h3', '', r.name), el('span', 'tg', r.tag || '')); h.append(bb, t);
   c.append(h, el('p', '', r.detail || r.intro || '')); if (r.brief) c.append(el('div', 'br', '初始：' + r.brief));
   if (me?.stats?.length) c.append(el('div', 'br', '现在：' + me.stats.map(x => `${x.name} ${fmtN(x.value)}`).join(' · ') + (me.rank ? ` · ${me.rank}` : '')));
   if (!SCREEN) c.append(reqBtn('seat', '', '申请换角色'));
   return c; }
 function renderPriv(fresh) {
-  const box = $('#privbox'), priv = posts.filter(p => p.to && p.to !== 'all'); box.hidden = SCREEN || (!role && !priv.length);
+  const box = $('#privbox'), priv = posts.filter(p => p.to && p.to !== 'all'); box.hidden = SCREEN || (!meRole() && !priv.length);
   if (box.hidden) return; const read = readSet(), unread = priv.filter(p => !read.has(p.id)).length;
   $('#privn').textContent = `${priv.length} 条${unread ? ' · ' + unread + ' 条未读' : ''}`;
   const bubble = (id, label, cls, isNew) => { const w = el('button', 'pbw' + (isNew ? ' is-new' : '') + (id === openId ? ' is-open' : '')); w.type = 'button';
-    const b = el('span', 'pb bub' + (cls ? ' ' + cls : '')); b.append(el('b', '', [...(id === '__card' ? role : label)][0] || '·')); w.append(b, el('span', 'cap', label));
+    const b = el('span', 'pb bub' + (cls ? ' ' + cls : '')); b.append(el('b', '', [...(id === '__card' ? meRole() : label)][0] || '·')); w.append(b, el('span', 'cap', label));
     w.setAttribute('aria-label', `${label}${isNew ? '，未读' : ''}`); w.addEventListener('click', () => { const m = mid(b); burst(m.x, m.y, m.r, 18); fzAt(m.x, m.y, 16); openPriv(id); }); return w; };
-  const items = []; if (role) items.push(bubble('__card', '我的角色卡', 'pb--card', false));
+  const items = []; if (meRole()) items.push(bubble('__card', '我的角色卡', 'pb--card', false));
   [...priv].reverse().forEach(p => items.push(bubble(p.id, (p.title || KIND[p.kind] || '消息').replace(/^[A-Za-z0-9]+[.、．]\s*/, ''), '', !read.has(p.id))));
   const wrap = $('#pbubs'); wrap.replaceChildren(...items);
   if (fresh && fresh.to !== 'all') { const b = wrap.children[role ? 1 : 0]; if (b) { gsap.fromTo(b, { scale: 0 }, { scale: 1, duration: 1, ease: 'elastic.out(1,.45)' }); const r = b.getBoundingClientRect(); fzAt(r.left + r.width / 2, r.top + r.height / 2, 24); } }
