@@ -388,7 +388,16 @@ button { font: inherit; color: inherit; }
 .prep__p .bub b { position: relative; font: 800 18px "Noto Sans SC", sans-serif; color: rgba(19,32,26,.45); }
 .prep__p > span { font-size: 12px; font-weight: 700; max-width: 62px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .prep__p:hover .bub, .prep__p.is-open .bub { transform: scale(1.12); box-shadow: 0 0 0 3px rgba(111,140,255,.5), var(--soft); }
-.prep__go { min-width: 220px; height: 58px; font-size: 18px; letter-spacing: .1em; }
+.btn.prep__go { width: 100%; max-width: 340px; height: 76px; border-radius: 999px; font-size: 24px; font-weight: 800; letter-spacing: .24em; box-shadow: 0 24px 46px -18px rgba(19,32,26,.7); animation: pulse 2.6s ease-out infinite, breathe 3.2s ease-in-out infinite; }
+@keyframes breathe { 50% { filter: brightness(1.18); } }
+/* 选角色阶段的大按钮 */
+.phase--go { align-items: center; gap: 10px; padding: 5px 5px 5px 14px; border-radius: 999px; }
+.go__n { font: 800 15px var(--font-mono); color: var(--muted); }
+.go__n.is-full { color: #2f8f5b; }
+.go__b { height: 50px; padding: 0 30px; border: 0; border-radius: 999px; background: var(--ink); color: #fff; font-size: 18px; font-weight: 800; letter-spacing: .16em; box-shadow: 0 16px 30px -14px rgba(19,32,26,.7); transition: transform .25s cubic-bezier(.3,1.7,.5,1), box-shadow .25s, background .2s; }
+.go__b:hover { transform: translateY(-3px) scale(1.04); box-shadow: 0 22px 40px -16px rgba(19,32,26,.8); }
+.go__b.is-ready { background: linear-gradient(120deg, #2f8f5b, #3bb3b0 45%, #6f8cff); animation: pulse 2.2s ease-out infinite; }
+.go__b.is-arm { background: #7b5bd6; }
 .prep__re { height: 40px; }
 .addrbox { display: grid; justify-items: center; gap: 10px; }
 .addr code.is-multi { cursor: pointer; border-radius: 8px; padding: 2px 6px; transition: background .2s; }
@@ -960,7 +969,8 @@ function renderPlayers() {
     const un = unreadOf(x.id); if (un) b.append(el('span', 'ubadge', un > 9 ? '9+' : String(un))); b.title = `和${x.name}私聊`; b.setAttribute('aria-label', `和${x.name}私聊${un ? `，${un} 条未读` : ''}`); li.append(b, el('span', '', x.name));
     if (x.role) { const r = cf(btn('prole', x.role), '解除', () => api.release(x.role)); li.append(r); } return li; }));
   const none = $('#pnone'); if (none) none.hidden = rows.length > 0; renderPrepPeople();
-  if (S.cur?.flow && $('#roles')) renderRoles(S.cur); }
+  if (S.cur?.flow && $('#roles')) renderRoles(S.cur);
+  const pb = $('.phase--go'); if (pb && S.cur) { const n = phaseBar(S.cur); pb.replaceWith(n); if (n.querySelector('.is-ready')) gsap.fromTo(n, { scale: .9 }, { scale: 1, duration: .8, ease: 'elastic.out(1,.4)' }); } }
 /* 玩家申请退回：重选某道题、换角色。主持人同意后才生效 */
 function renderReqs(fresh) { const box = $('#reqs'); if (!box) return; const list = S.requests || [];
   box.hidden = !list.length; box.replaceChildren(...list.map(r => { const row = el('div', 'req'); row.dataset.id = r.id;
@@ -1035,6 +1045,11 @@ function syncTable(it) {
 const PH_NAME = { lobby: '大厅', intro: '开场展示', pick: '选角色', play: '游戏中' };
 function phaseBar(it) { const lv = liveOf(it), wrap = el('div', 'phase'); wrap.setAttribute('role', 'group'); wrap.setAttribute('aria-label', '开局阶段');
   if (!it.flow?.roles?.length) return el('span', 'phase phase--none');
+  if (lv.phase === 'pick') { const total = it.flow.roles.length, got = it.flow.roles.filter(r => S.seats?.[r.name]).length, all = got >= total;
+    const box = el('div', 'phase phase--go'), n = el('span', 'go__n' + (all ? ' is-full' : ''), `${got} / ${total}`), b = btn('go__b' + (all ? ' is-ready' : ''), '开始游戏');
+    const start = e => { const c = mid(e.currentTarget); burst(c.x, c.y, c.r * 1.3, 36); fizzAt(c.x, c.y, 50); setPhase(it, 'play'); };
+    if (all) b.addEventListener('click', start); else cf(b, '确认开始', start);
+    box.append(n, b); return box; }
   ['pick', 'play'].forEach((k, i) => { const b = btn('phase__b' + (lv.phase === k ? ' is-on' : ''), PH_NAME[k]);
     if (lv.phase === k) b.setAttribute('aria-current', 'step'); else cf(b, '确认：' + PH_NAME[k], () => setPhase(it, k)); wrap.append(b); }); return wrap; }
 function setPhase(it, k) { liveOf(it).phase = k; persist(); syncTable(it); $('.phase')?.replaceWith(phaseBar(it));
