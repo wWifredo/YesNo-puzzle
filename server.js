@@ -132,6 +132,11 @@ function servePlayer(req, res){
 const live = { posts:[], log:[], table:null, seats:{}, answers:{}, requests:[], chats:{}, auction:null, hosts:new Set(), players:new Map(), screens:new Set(), peeks:new Map(), closed:{} };
 const reqFor = id => live.requests.filter(r => r.pid === id).map(r => ({ id:r.id, kind:r.kind, ask:r.ask, item:r.item || "" }));
 const answersOf = role => Object.fromEntries(Object.entries(live.answers).filter(([, a]) => role && a[role] != null).map(([k, a]) => [k, a[role]]));
+const voteTotal = () => live.table?.shared ? new Set([...live.players.values()].map(x => x.id)).size : Object.keys(live.seats).length;
+const votesOf = askId => { const a = live.answers[askId] || {}, sh = !!live.table?.shared, by = {};
+  if (sh) for (const [k, v] of Object.entries(a)) (by[v] ||= []).push(chatName(k.slice(2)));
+  return { ask:askId, n:Object.keys(a).length, total:voteTotal(), ...(sh ? { by } : {}) }; };
+const sendVotes = askId => toPlayers(() => ({ type:"votes", ...votesOf(askId) }));
 const answersFor = (role, id) => live.table?.shared ? answersOf("p:" + id) : answersOf(role);
 const sendTo = (res, m) => res.write("data: " + JSON.stringify(m) + "\n\n");
 const roleOf = id => Object.keys(live.seats).find(r => live.seats[r].id === id) || "";
@@ -160,14 +165,14 @@ function liveEvents(req, res, url){
   else if (role === "peek" && isLocal(req)) {
     const id = String(url.searchParams.get("id") || "").replace(/[^\w-]/g, "").slice(0, 40) || "peek", seat = roleOf(id), name = [...live.players.values()].find(x => x.id === id)?.name || "玩家";
     live.peeks.set(res, { id, name, sent:seat });
-    sendTo(res, { type:"init", build:BUILD, posts:live.posts.filter(p => seen(p, seat)), rolls:live.log.filter(e => e.kind === "roll" && !e.hidden).slice(-20), table:tableFor(seat), seats:seatsPub(), role:seat, mine:answersFor(seat, id), pending:reqFor(id), chat:live.chats[id]?.msgs || [], auction:live.auction, closed:Object.keys(live.closed), peek:{ id, name } });
+    sendTo(res, { type:"init", build:BUILD, posts:live.posts.filter(p => seen(p, seat)), rolls:live.log.filter(e => e.kind === "roll" && !e.hidden).slice(-20), table:tableFor(seat), seats:seatsPub(), role:seat, mine:answersFor(seat, id), pending:reqFor(id), chat:live.chats[id]?.msgs || [], auction:live.auction, closed:Object.keys(live.closed), votes:Object.keys(live.answers).map(votesOf), peek:{ id, name } });
   }
   else if (role === "screen") { live.screens.add(res); sendTo(res, { type:"init", build:BUILD, auction:live.auction, posts:live.posts.filter(p => p.to === "all"), rolls:live.log.filter(e => e.kind === "roll" && !e.hidden).slice(-20), table:tableFor(""), seats:seatsPub(), role:"" }); }
   else {
     const id = String(url.searchParams.get("id") || "").replace(/[^\w-]/g, "").slice(0, 40) || crypto.randomBytes(6).toString("hex");
     const name = String(url.searchParams.get("name") || "").trim().slice(0, 16) || "玩家";
     const seat = roleOf(id); live.players.set(res, { id, name, sent:seat }); if (seat) live.seats[seat].name = name;
-    sendTo(res, { type:"init", build:BUILD, posts:live.posts.filter(p => seen(p, seat)), rolls:live.log.filter(e => e.kind === "roll" && !e.hidden).slice(-20), table:tableFor(seat), seats:seatsPub(), role:seat, mine:answersFor(seat, id), pending:reqFor(id), chat:live.chats[id]?.msgs || [], auction:live.auction, closed:Object.keys(live.closed) });
+    sendTo(res, { type:"init", build:BUILD, posts:live.posts.filter(p => seen(p, seat)), rolls:live.log.filter(e => e.kind === "roll" && !e.hidden).slice(-20), table:tableFor(seat), seats:seatsPub(), role:seat, mine:answersFor(seat, id), pending:reqFor(id), chat:live.chats[id]?.msgs || [], auction:live.auction, closed:Object.keys(live.closed), votes:Object.keys(live.answers).map(votesOf) });
     syncTable();
   }
   const beat = setInterval(() => res.write(": k\n\n"), 20000);
@@ -199,7 +204,7 @@ const cleanPost = (b, to) => {
     edges:(Array.isArray(m.edges) ? m.edges : []).slice(0, 300).filter(e => Array.isArray(e)).map(e => [S_(e[0], 40), S_(e[1], 40)]) } : null;
   const src = typeof b.src === "string" && /^\/_blob\/[a-f0-9]{24}\.(jpg|png|webp|gif)$/.test(b.src) ? b.src : "";
   const ask = b.ask && typeof b.ask.id === "string" && Array.isArray(b.ask.options) && b.ask.options.length
-    ? { id:b.ask.id.slice(0, 80), mode:b.ask.mode === "vote" ? "vote" : "each", options:b.ask.options.slice(0, 8).map(x => String(x).slice(0, 60)) } : null;
+    ? { id:b.ask.id.slice(0, 80), mode:b.ask.mode === "vote" ? "vote" : "each", options:b.ask.options.slice(0, 12).map(x => String(x).slice(0, 60)), ...(b.ask.q ? { q:String(b.ask.q).slice(0, 2000) } : {}) } : null;
   return { id:crypto.randomBytes(5).toString("hex"), kind:b.kind, src, text:String(b.text || "").slice(0, 20000), title:String(b.title || "").slice(0, 100), n:Math.floor(Number(b.n)) || 0, to, t:Date.now(), ...(ask ? { ask } : {}), ...(map ? { map } : {}) };
 };
 const addPost = post => {
@@ -255,7 +260,7 @@ async function answer(req, res){
   const a = live.answers[askId] ||= {}; if (a[key] != null) return json(res, 409, { code:"answered", choice:a[key] });
   a[key] = choice;
   toHosts({ type:"answers", ask:askId, answers:a });
-  toPlayers((r, pl) => (sh ? pl.id === pid : r === role) ? { type:"myanswer", ask:askId, choice } : null);
+  toPlayers((r, pl) => (sh ? pl.id === pid : r === role) ? { type:"myanswer", ask:askId, choice } : null); sendVotes(askId);
   json(res, 200, { ok:true, choice });
 }
 async function request(req, res){
@@ -336,7 +341,7 @@ async function bidEp(req, res){
 async function clearAnswers(req, res){
   let b; try { b = JSON.parse(await readBody(req, 4096)); } catch { return json(res, 400, { code:"bad_json" }); }
   const askId = String(b.ask || ""); delete live.answers[askId]; delete live.closed[askId];
-  toHosts({ type:"answers", ask:askId, answers:{} }); toPlayers(() => ({ type:"myanswer", ask:askId, choice:null })); toPlayers(() => ({ type:"closed", ask:askId, on:false })); json(res, 200, { ok:true });
+  toHosts({ type:"answers", ask:askId, answers:{} }); toPlayers(() => ({ type:"myanswer", ask:askId, choice:null })); toPlayers(() => ({ type:"closed", ask:askId, on:false })); sendVotes(askId); json(res, 200, { ok:true });
 }
 async function closeAsk(req, res){
   let b; try { b = JSON.parse(await readBody(req, 4096)); } catch { return json(res, 400, { code:"bad_json" }); }

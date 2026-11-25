@@ -1056,7 +1056,7 @@ function onLive(m) {
   if (m.type === 'init') { S.posts = Array.isArray(m.posts) ? m.posts : []; S.log = Array.isArray(m.log) ? m.log : []; S.players = Array.isArray(m.players) ? m.players : []; S.seats = m.seats || {}; S.answers = m.answers || {}; S.requests = Array.isArray(m.requests) ? m.requests : []; S.seatIds = m.seatIds || {}; S.chats = m.chats || {}; S.auction = m.auction || null;
     for (const [k, c] of Object.entries(S.chats)) S.chatRead[k] = Math.max(S.chatRead[k] || 0, c.msgs?.at(-1)?.t || 0); renderChat(); renderLog(); renderPlayers(); renderPosts(); markLive(); refreshAsks(); renderReqs(); }
   else if (m.type === 'requests') { const old = new Set((S.requests || []).map(r => r.id)); S.requests = Array.isArray(m.requests) ? m.requests : []; renderReqs(S.requests.filter(r => !old.has(r.id))); }
-  else if (m.type === 'answers') { S.answers[m.ask] = m.answers || {}; refreshAsks(m.ask); if (String(m.ask).startsWith('revive:')) onReviveAnswer(m.ask, m.answers); }
+  else if (m.type === 'answers') { S.answers[m.ask] = m.answers || {}; refreshAsks(m.ask); if (String(m.ask).startsWith('revive:')) onReviveAnswer(m.ask, m.answers); else autoApply(m.ask); }
   else if (m.type === 'post') { S.posts.push(m.post); renderPosts(true); markLive(); }
   else if (m.type === 'retract') { const ids = new Set(m.ids || []); S.posts = S.posts.filter(x => !ids.has(x.id)); renderPosts(); markLive(); }
   else if (m.type === 'chat') onChat(m);
@@ -1558,7 +1558,7 @@ function nextOf(f, o, oc, cur = 0) { const add = [].concat(oc.gain || [], oc.tag
   if (sub.gain.size || sub.lose.size || sub.go.size) lines.push(['may', ['接下来可能', sub.gain.size ? '得到 ' + cap(sub.gain) : '', sub.lose.size ? '失去 ' + cap(sub.lose) : '', sub.go.size ? '去向 ' + cap(sub.go) : ''].filter(Boolean).join('　')]);
   return lines; }
 const nextEl = (f, o, oc, cur) => { const ls = nextOf(f, o, oc, cur); if (!ls.length) return null; const w = el('div', 'oc__next'); ls.forEach(([k, t]) => w.append(el('span', 'nx nx--' + k, t))); return w; };
-function decide(it, askId, oi) { const f = it.flow, p = playOf(it), role = meOf(it), b = S.picks[askId]?.b, o = b?.options?.[oi]; if (!o || p.picked[askId]) return;
+function decide(it, askId, oi, extra = '') { const f = it.flow, p = playOf(it), role = meOf(it), b = S.picks[askId]?.b || pickAt(f, p, askId), o = b?.options?.[oi]; if (!o || p.picked[askId]) return;
   const ci = Math.max(0, (o.out || []).findIndex(oc => !oc.when || condOk(it, role, oc.when))), oc = (o.out || [])[ci] || {}, st = p.stats[role];
   if (oc.back) { api.note(`选择：${o.label}`); backTo(it, askId); return; }
   track(it, askId, '*', ps => { mark(it); const why = o.label.replace(/^\d+[.、．,，]\s*/, ''), costly = !!o.cost || Object.values(oc.d || {}).some(v => v < 0) || !!oc.set || !!oc.mul, free = costly ? has(p, role, 'free')[0] : null, keepUp = d => free ? Object.fromEntries(Object.entries(d).filter(([, v]) => v > 0)) : d;
@@ -1570,7 +1570,9 @@ function decide(it, askId, oi) { const f = it.flow, p = playOf(it), role = meOf(
     for (const n of [].concat(oc.lose || [])) p.items[role] = p.items[role].filter(x => x !== n);
     for (const k of [].concat(oc.ban || [], oc.flag || [])) p.used[k] = 1; if (o.once) p.used[o.once] = 1; if (oc.once) p.used[oc.once] = 1;
     p.picked[askId] = { o: oi, oc: ci };
-    ps.push(push({ kind: 'text', title: why, text: [oc.text, fxOf(f, o, oc), free ? `${free.name}生效：免除消耗` : ''].filter(Boolean).join('\n\n') })); });
+    const nb = oc.then && libOf(f, oc.then), cid = `${askId}/${oi}`; let ask = null;
+    if (nb) { const a = askOfPick(it, role, nb, cid); if (a.options.length) { p.amap[cid] = a.map; ask = { id: a.id, mode: 'vote', options: a.options, q: nb.prompt || '' }; } }
+    ps.push(push({ kind: 'text', title: why, text: [extra, oc.text, fxOf(f, o, oc), free ? `${free.name}生效：免除消耗` : '', ask ? nb.prompt : ''].filter(Boolean).join('\n\n'), ...(ask ? { ask } : {}) })); });
   api.note(`选择：${o.label}`); api.closeAsk(askId); bump(it, role); persistSoon(); redrawPick(it, askId); }
 function backTo(it, askId) { const p = playOf(it), role = meOf(it), root = askId.split('/')[0], items = p.items[role];
   for (const k of Object.keys(p.picked).filter(k => k === root || k.startsWith(root + '/')).sort((a, b) => b.length - a.length)) { const pk = p.picked[k], o = S.picks[k]?.b?.options?.[pk.o], oc = o?.out?.[pk.oc] || {};
@@ -1586,15 +1588,34 @@ function refreshPicks(only) { const it = S.cur; if (!it?.flow) return; const p =
     const ans = S.answers[askId] || {}, map = p.amap[askId] || [], n = Object.keys(ans).length, total = it.flow.shared ? S.players.length : (Object.keys(S.seats || {}).length || it.flow.roles.length);
     bar.replaceChildren(el('span', 'ansbar__n', `已投票 ${n} / ${total}`), cf(btn('mini-b', '按投票结果生效'), '确认按投票结果生效', ev => { applyVote(it, askId); doneFx(ev.currentTarget); }), cf(btn('mini-b mini-b--ghost', '清空投票'), '确认清空', () => api.clearAnswers(askId)));
     $$(':scope > .opt', w).forEach(og => { const oi = +og.dataset.oi, box = og.querySelector('.whos'); if (box) box.replaceChildren(...Object.entries(ans).filter(([, v]) => map[v] === oi).map(([k]) => el('span', 'whochip', voterName(k)))); }); }); }
-function applyVote(it, askId) { const p = playOf(it), ans = S.answers[askId] || {}, map = p.amap[askId] || [], keys = Object.keys(ans); if (!keys.length) { toast('还没有人投票'); return; }
-  const cnt = {}; keys.forEach(k => { const oi = map[ans[k]]; if (oi != null) cnt[oi] = (cnt[oi] || 0) + 1; }); const max = Math.max(...Object.values(cnt)), top = Object.keys(cnt).filter(k => cnt[k] === max);
-  if (top.length > 1) { toast('平票，请主持人直接点「选这个」'); return; } decide(it, askId, +top[0]); toast('投票结果：' + (S.picks[askId]?.b?.options?.[+top[0]]?.label || '')); }
+function tally(ans, map, labelOf) { const cnt = {}; Object.values(ans).forEach(v => { const oi = map ? map[v] : v; if (oi != null) cnt[oi] = (cnt[oi] || 0) + 1; }); const ks = Object.keys(cnt).map(Number); if (!ks.length) return null;
+  const max = Math.max(...Object.values(cnt)), top = ks.filter(k => cnt[k] === max), board = ks.sort((a, b) => cnt[b] - cnt[a]).map(k => `「${short(labelOf(k))}」${cnt[k]} 票`).join('　');
+  if (top.length === 1) return { oi: top[0], why: `投票：${board}` }; const r = 1 + Math.floor(Math.random() * top.length);
+  return { oi: top[r - 1], why: `投票：${board}\n平票，掷骰 d${top.length} = ${r} → 「${short(labelOf(top[r - 1]))}」`, dice: true }; }
+function applyVote(it, askId) { const p = playOf(it), b = S.picks[askId]?.b || pickAt(it.flow, p, askId), t = tally(S.answers[askId] || {}, p.amap[askId] || [], i => b?.options?.[i]?.label || ''); if (!t) { toast('还没有人投票'); return; }
+  api.note(t.why.replace('\n', '　')); decide(it, askId, t.oi, t.why); toast((t.dice ? '平票掷骰：' : '投票结果：') + short(b?.options?.[t.oi]?.label)); afterVote(it, askId); }
+function afterVote(it, askId) { const f = it.flow, p = playOf(it), s = f.steps[p.step]; if (!f.shared || !s || !String(askId).startsWith(s.id + '#')) return;
+  for (const k of Object.keys(p.picked).filter(x => x.startsWith(s.id + '#'))) { const b = pickAt(f, p, k), pk = p.picked[k], oc = b?.options?.[pk.o]?.out?.[pk.oc], cid = k + '/' + pk.o; if (oc?.then && !p.picked[cid] && p.amap[cid]) return; }
+  for (const [b, bi] of blocksOf(it, s)) { if (b.t !== 'pick') continue; const id = `${s.id}#${bi}`; if (p.picked[id]) continue; const a = askOfPick(it, meOf(it), b, id); if (!a.options.length) continue;
+    if (!p.amap[id]) { p.amap[id] = a.map; persistSoon(); push({ kind: 'text', title: b.title || s.title, text: b.prompt || '', ask: { id: a.id, mode: 'vote', options: a.options, q: b.prompt || '' } }); } return; }
+  if (deadOf(f, p, p.stats[meOf(it)])) return;
+  const at = p.step; clearTimeout(S.advT); toast('大家都选好了，2 秒后进入下一步'); S.advT = setTimeout(() => { if (S.cur === it && playOf(it).step === at) nextStep(it); }, 2000); }
+/* 玩家投完自动生效：分支投票等所有在线玩家投完；各自选择的题，谁答了就给谁结算 */
+function autoApply(askId) { const it = S.cur; if (!it?.flow || String(askId).startsWith('revive:')) return; const f = it.flow, p = playOf(it), ans = S.answers[askId] || {}, n = Object.keys(ans).length; if (!n) return;
+  const total = f.shared ? S.players.length : (Object.keys(S.seats || {}).length || f.roles.length), [sid, rest = ''] = String(askId).split('#'), blk = f.steps.find(x => x.id === sid)?.blocks?.[parseInt(rest, 10)];
+  if (rest.includes('/') || blk?.t === 'pick') { if (!p.picked[askId] && n >= total) applyVote(it, askId); return; }
+  if (blk?.t === 'choice') { if (blk.mode === 'vote') { if (n >= total && !p.applied?.[askId]?.['*']) applyAnswers(it, blk, askId); } else if (blk.mode !== 'rank') applyAnswers(it, blk, askId); } }
 /* 每期消耗：基础消耗 + 伙伴的消耗（供暖装置这类可以减），一期只结算一次 */
-function upkeepEl(it, s, b, bi) { const f = it.flow, p = playOf(it), role = meOf(it), key = `upkeep:${s.id}#${bi}`, k = b.stat || f.upkeep?.stat || 'sup', w = el('div', 'fb upk'), h = el('div', 'fb__h');
-  const parts = [], extra = (p.items[role] || []).reduce((a, n) => { const u = +f.items?.[n]?.upkeep || 0; if (u) parts.push(`${n} ${u > 0 ? '+' : ''}${u}`); return a + u; }, 0), total = Math.max(0, (+b.base || 0) + extra);
+function upkeepOf(it, b) { const f = it.flow, p = playOf(it), role = meOf(it), k = b.stat || f.upkeep?.stat || 'sup', parts = [];
+  const extra = (p.items[role] || []).reduce((a, n) => { const u = +f.items?.[n]?.upkeep || 0; if (u) parts.push(`${n} ${u > 0 ? '+' : ''}${u}`); return a + u; }, 0);
+  return { k, parts, total: Math.max(0, (+b.base || 0) + extra) }; }
+function settleUpkeep(it, s, b, bi) { const f = it.flow, p = playOf(it), key = `upkeep:${s.id}#${bi}`; if (p.used[key]) return ''; const { k, total, parts } = upkeepOf(it, b);
+  mark(it); p.used[key] = 1; applyD(it, meOf(it), { [k]: -total }, b.label || '本期消耗'); persistSoon();
+  return `${b.label || '本期消耗'}：${statName(f, k)} -${total}${parts.length ? `（基础 ${+b.base || 0}，${parts.join('，')}）` : ''}`; }
+function upkeepEl(it, s, b, bi) { const f = it.flow, p = playOf(it), key = `upkeep:${s.id}#${bi}`, w = el('div', 'fb upk'), h = el('div', 'fb__h'), { k, parts, total } = upkeepOf(it, b);
   h.append(el('span', 'fb__k', b.label || '本期消耗'), el('b', 'upk__n', `${statName(f, k)} -${total}`)); if (parts.length) h.append(el('span', 'oc__fx', `基础 ${+b.base || 0}，${parts.join('，')}`));
   if (p.used[key]) h.append(el('span', 'lot__sold', '已结算'));
-  else h.append(cf(btn('mini-b', '结算'), '确认结算', ev => { mark(it); p.used[key] = 1; applyD(it, role, { [k]: -total }, b.label || '本期消耗'); push({ kind: 'text', title: b.label || '本期消耗', text: `${statName(f, k)} -${total}` }); persistSoon(); doneFx(ev.currentTarget); const n = upkeepEl(it, s, b, bi); w.replaceWith(n); }));
+  else h.append(cf(btn('mini-b', '结算'), '确认结算', ev => { const t = settleUpkeep(it, s, b, bi); if (t) push({ kind: 'text', title: b.label || '本期消耗', text: t }); doneFx(ev.currentTarget); const n = upkeepEl(it, s, b, bi); w.replaceWith(n); }));
   w.append(h); if (b.text) w.append(el('p', '', b.text)); return w; }
 /* ---------- 按流程开桌：步骤、选项结果一键生效、角色数值与位分、拍卖成交、结局 ---------- */
 const statName = (f, k) => (f.stats || []).find(s => s.key === k)?.name || k;
@@ -1734,13 +1755,17 @@ function nextStep(it) { const p = playOf(it), r = routeOf(it), f = it.flow;
   p.trail.push(p.step); p.why[f.steps[r.i].id] = r.why || '';
   goStep(it, r.i); autoPub(it); if (r.why) toast('自动跳到这里：' + r.why); }
 function autoPub(it) { const f = it.flow, p = playOf(it), s = f.steps[p.step]; if (!s || p.auto[s.id]) return;
-  const bi = (s.blocks || []).findIndex(b => ['say', 'pick', 'choice'].includes(b.t)); if (bi < 0) return; const b = s.blocks[bi]; let msg;
-  if (b.t === 'say') msg = { kind: 'text', title: s.title, text: b.text };
-  else if (b.t === 'choice') { const ask = askOf(s, b, bi); msg = { kind: 'text', title: s.title, text: b.prompt + '\n\n' + (b.options || []).map(o => o.label).join('\n'), ...(ask ? { ask } : {}) }; }
-  else { const askId = `${s.id}#${bi}`; if (p.picked[askId]) return; const ask = askOfPick(it, meOf(it), b, askId); if (!ask.options.length) return; p.amap[askId] = ask.map;
-    msg = { kind: 'text', title: b.title || s.title, text: [b.prompt, ask.options.join('\n')].filter(Boolean).join('\n\n'), ask: { id: ask.id, mode: 'vote', options: ask.options } }; }
-  p.auto[s.id] = 1; persistSoon(); push(msg); toast('已自动发布：' + msg.title); }
+  const list = blocksOf(it, s), parts = list.filter(([b]) => b.t === 'say').map(([b]) => b.text); let ask = null, title = s.title, up = false;
+  for (const [b, bi] of list) if (b.t === 'upkeep') { const t = settleUpkeep(it, s, b, bi); if (t) { parts.push(t); up = true; } }
+  const q = deadOf(f, p, p.stats[meOf(it)]) ? null : list.find(([b]) => b.t === 'pick' || b.t === 'choice');
+  if (q) { const [b, bi] = q;
+    if (b.t === 'choice') { const a = askOf(s, b, bi); parts.push(b.prompt || ''); if (a) ask = { ...a, q: b.prompt || '' }; else parts.push((b.options || []).map(o => o.label).join('\n')); }
+    else { const askId = `${s.id}#${bi}`; if (!p.picked[askId]) { const a = askOfPick(it, meOf(it), b, askId); if (a.options.length) { p.amap[askId] = a.map; parts.push(b.prompt || ''); ask = { id: a.id, mode: 'vote', options: a.options, q: b.prompt || '' }; } } } }
+  const text = parts.filter(Boolean).join('\n\n'); if (!text && !ask) return;
+  p.auto[s.id] = 1; persistSoon(); push({ kind: 'text', title, text, ...(ask ? { ask } : {}) }); if (up) renderStep(it, true); toast('已自动发布：' + title); }
 function goStep(it, i) { const f = it.flow, p = playOf(it); if (i < 0 || i >= f.steps.length || i === p.step) return; const fwd = i > p.step; p.step = i; if (i > p.far) { p.far = i; nextRound(it, true); p.round = 1; } renderStep(it, false, fwd); renderRoles(it); persistSoon(); syncSoon(); syncBgm(); }
+const RANK = { say: 0, upkeep: 1 };
+const blocksOf = (it, s) => (s.blocks || []).map((b, bi) => [b, bi]).filter(([b]) => !b.if || condOk(it, meOf(it), b.if)).sort((x, y) => (RANK[x[0].t] ?? 2) - (RANK[y[0].t] ?? 2) || x[1] - y[1]);
 function renderStep(it, first, fwd = true) {
   const f = it.flow, p = playOf(it), s = f.steps[p.step], body = $('#fbody'); if (!body) return;
   $$('.fnav__s').forEach(b => { const st = f.steps[+b.dataset.i]; b.classList.toggle('is-on', +b.dataset.i === p.step); b.classList.toggle('is-skip', !!st?.if && !condOk(it, meOf(it), st.if)); }); $(`.fnav__s[data-i="${p.step}"]`)?.scrollIntoView({ block: 'nearest' });
@@ -1750,7 +1775,7 @@ function renderStep(it, first, fwd = true) {
   const all = stepText(f, s), qi = (s.blocks || []).findIndex(b => b.t === 'choice'), qa = qi >= 0 ? askOf(s, s.blocks[qi], qi) : null;
   const ha = el('div', 'fstep__a'); if (all) ha.append(pushBtn('发布本步', { kind: 'text', title: s.title, text: all, ...(qa ? { ask: qa } : {}) }));
   const rw = cf(btn('mini-b mini-b--ghost', '从这一步重新开始'), '确认回到这一步重来', () => rewindTo(it, p.step)); ha.append(rw); head.append(ha);
-  body.replaceChildren(head, ...(s.blocks || []).map((b, bi) => blockEl(it, s, b, bi)).filter(Boolean)); body.scrollTop = 0; refreshAsks();
+  body.replaceChildren(head, ...blocksOf(it, s).map(([b, bi]) => blockEl(it, s, b, bi)).filter(Boolean)); body.scrollTop = 0; refreshAsks();
   if (!first) gsap.from(body.children, { x: fwd ? 40 : -40, opacity: 0, stagger: .04, duration: .5, ease: 'expo.out' }); }
 const pushBtn = (label, st, to = 'all') => cf(btn('mini-b mini-b--ghost', label), to === 'all' ? '确认发给全体' : '确认发给' + to, () => push(st, null, to));
 function runOutcome(it, o, oc, role) { const f = it.flow; const applyD = (it_, r, d, why) => hurt(it_, r, d, why, { attack: false });
@@ -1763,9 +1788,8 @@ const askOf = (s, b, bi) => (b.ask === false || !['each', 'vote', undefined].inc
 function applyAnswers(it, b, askId) { const ans = S.answers[askId] || {}, roles = Object.keys(ans);
   if (!roles.length) { toast('还没有玩家作答'); return; }
   if (b.mode === 'vote') { const cnt = {}; roles.forEach(r => { cnt[ans[r]] = (cnt[ans[r]] || 0) + 1; }); const max = Math.max(...Object.values(cnt)), top = Object.keys(cnt).filter(k => cnt[k] === max);
-    if (top.length > 1) { toast('平票'); return; }
     if (playOf(it).applied?.[askId]?.['*']) { toast('已生效'); return; }
-    const o = b.options[+top[0]]; api.closeAsk(askId); track(it, askId, '*', ps => (o.outcomes || []).forEach(oc => { runOutcome(it, o, oc, ''); ps.push(push({ kind: 'text', title: o.label, text: oc.text || '' })); })); toast('投票结果：' + o.label); refreshAsks(askId); return; }
+    const t = tally(ans, null, i => b.options[i]?.label || ''), o = b.options[t.oi]; if (t.dice) api.note(t.why.replace('\n', '　')); api.closeAsk(askId); track(it, askId, '*', ps => (o.outcomes || []).forEach(oc => { runOutcome(it, o, oc, ''); ps.push(push({ kind: 'text', title: o.label, text: oc.text || '' })); })); toast('投票结果：' + o.label); refreshAsks(askId); return; }
   const done = playOf(it).applied?.[askId] || {}; let n = 0;
   for (const r of roles) { if (done[r]) continue; const o = (b.options || [])[ans[r]]; if (!o) continue; const oc = pickOutcome(it, o, r); if (!oc) continue;
     track(it, askId, r, ps => { runOutcome(it, o, oc, r); ps.push(push({ kind: 'text', title: o.label, text: oc.text || '' }, null, (oc.all || oc.multi || oc.who === '全员') ? 'all' : r)); }); n++; }
