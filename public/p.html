@@ -194,8 +194,10 @@ main { position: relative; z-index: 1; max-width: 760px; margin: 0 auto; display
 /* 大屏：只放公共内容 */
 body.screen main { max-width: none; padding: 12px 24px 24px; }
 body.screen .room { height: calc(100svh - 70px); }
-body.screen .box--pub { height: 100%; grid-template-columns: minmax(0, 1fr) 360px; grid-template-rows: auto minmax(0, 1fr); }
-body.screen .box--pub .boxh { grid-column: 1 / -1; }
+body.screen .feed { grid-template-columns: minmax(0, 1fr) 360px; grid-template-rows: auto minmax(0, 1fr); }
+body.screen .box--now { grid-column: 1; grid-row: 1 / 3; height: 100%; grid-template-rows: auto minmax(0, 1fr); }
+body.screen #auc { grid-column: 2; grid-row: 1; }
+body.screen .box--hist { grid-column: 2; grid-row: 2; min-height: 0; overflow: auto; align-content: start; }
 body.screen .stage { min-height: 0; height: 100%; }
 body.screen .post--big .post__t { font-size: clamp(22px, 2.4vw, 36px); }
 body.screen .post--big .st-ans { font-size: 34vh; }
@@ -212,7 +214,7 @@ body[data-view="room"] main { max-width: 1180px; }
 }
 body.screen .room { grid-template-columns: minmax(0, 1fr); }
 body.screen .side { display: none; }
-body.screen .feed { height: 100%; grid-template-rows: minmax(0, 1fr); }
+body.screen .feed { height: 100%; }
 /* 角色卡：正面是数值，点一下翻到背面看介绍；鼠标移上去卡片跟着倾斜 */
 .rcard { --h: 220; --gx: 30%; --gy: 0%; position: relative; perspective: 1400px; cursor: pointer; }
 .rcard__in { position: relative; display: grid; transform-style: preserve-3d; transition: transform .8s cubic-bezier(.2, .9, .25, 1.15); }
@@ -425,6 +427,28 @@ html.has-cur .chatb, html.has-cur .pbw { cursor: none; }
 .rc__items .item.ik-伙伴 { background: rgba(47,143,91,.14); color: #2f8f5b; box-shadow: none; }
 .rc__items .item.ik-词条, .rc__items .item.ik-大结局 { background: rgba(123,91,214,.14); color: #6a48c9; box-shadow: none; }
 .rc__items .item.ik-庇护所 { background: rgba(255,186,73,.22); color: #8a5300; box-shadow: none; }
+/* 当前：白底、彩色描边、跳动的点；历史：灰一点、左边一条时间线 */
+.box--now { background: #fff; border: 2px solid transparent; background: linear-gradient(#fff, #fff) padding-box, var(--irid) border-box; box-shadow: 0 22px 44px -26px rgba(40,60,120,.55); }
+.box--now .boxh h2 { font-size: 16px; }
+.box--now .stage { min-height: 120px; place-items: start stretch; padding: 4px 2px 6px; background: none; border-radius: 0; }
+.box--now .stage .wait { justify-self: center; align-self: center; padding: 24px 0; }
+.box--now .post--big .post__t { font-size: 18px; }
+.live { width: 9px; height: 9px; border-radius: 50%; background: #e2487a; box-shadow: 0 0 0 0 rgba(226,72,122,.5); animation: live 1.8s ease-out infinite; }
+@keyframes live { 70% { box-shadow: 0 0 0 9px rgba(226,72,122,0); } 100% { box-shadow: 0 0 0 0 rgba(226,72,122,0); } }
+.box--hist { background: rgba(244,246,250,.82); box-shadow: inset 0 0 0 1px rgba(19,32,26,.05); }
+.box--hist .boxh h2 { color: var(--muted); }
+.box--hist .publist { position: relative; padding-left: 16px; }
+.box--hist .publist::before { content: ""; position: absolute; left: 4px; top: 8px; bottom: 8px; width: 2px; border-radius: 2px; background: rgba(19,32,26,.1); }
+.box--hist .publist li { position: relative; background: rgba(255,255,255,.7); }
+.box--hist .publist li::before { content: ""; position: absolute; left: -16px; top: 18px; width: 10px; height: 10px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 2px rgba(19,32,26,.2); }
+.box--hist .post__t { color: rgba(19,32,26,.78); }
+.post--map .fm { margin-top: 2px; max-height: 70svh; box-shadow: inset 0 0 0 1px rgba(19,32,26,.06); }
+.mapcard { display: flex; align-items: center; gap: 10px; font-weight: 800; color: var(--violet); }
+.mapov { position: fixed; inset: 0; z-index: 46; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 10px; padding: 14px; background: rgba(244,246,250,.97); }
+.mapov__h { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 16px; }
+.mapov__h button { margin-left: auto; border: 0; border-radius: 999px; padding: 8px 16px; background: var(--ink); color: #fff; font-weight: 800; }
+.mapov .fm { height: 100%; }
+body.peek .chatb { display: none; }
 </style>
 </head>
 <body>
@@ -477,9 +501,12 @@ html.has-cur .chatb, html.has-cur .pbw { cursor: none; }
       <div class="pbubs" id="pbubs"></div>
       <div class="pdetail" id="pdetail" hidden></div>
     </section>
-    <section class="box box--pub" aria-label="公共消息">
-      <div class="boxh"><h2>公共消息</h2><span class="n" id="pubn"></span></div>
+    <section class="box box--now" aria-label="当前">
+      <div class="boxh"><span class="live" aria-hidden="true"></span><h2>当前</h2></div>
       <div class="stage" id="stage" aria-live="polite"></div>
+    </section>
+    <section class="box box--hist" id="histbox" hidden aria-label="历史消息">
+      <div class="boxh"><h2>历史</h2><span class="n" id="pubn"></span></div>
       <ol class="publist" id="publist"></ol>
     </section>
    </div>
@@ -494,6 +521,7 @@ html.has-cur .chatb, html.has-cur .pbw { cursor: none; }
 <div class="death" id="death" hidden role="alert"><div class="death__in"><b class="death__t"></b><p class="death__s"></p></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="/assets/gsap/gsap.min.js"></script>
+<script src="/assets/flowmap.js"></script>
 <script>
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], R = (a, b) => a + Math.random() * (b - a);
 /* 入场动画一律「从某处回到原位」并在结束时清掉行内样式：
@@ -512,14 +540,18 @@ const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAl
   const TL = gsap.core.Timeline.prototype, tf = TL.from; TL.from = function (t, v, pos) { const c = conv(t, v); return c ? this.fromTo(t, c[0], c[1], pos) : tf.call(this, t, v, pos); }; })();
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const SCREEN = new URLSearchParams(location.search).has('screen');
+const SCREEN = new URLSearchParams(location.search).has('screen'), PEEK = new URLSearchParams(location.search).get('peek');
 const store = { get: k => { try { return localStorage.getItem(k) || ''; } catch (_) { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} } };
-let name = store.get('jbs.name'), pid = store.get('jbs.pid');
+let name = PEEK != null ? '玩家' : store.get('jbs.name'), pid = PEEK != null ? PEEK : store.get('jbs.pid');
 if (!pid) { pid = Math.random().toString(36).slice(2, 12); store.set('jbs.pid', pid); }
+if (PEEK != null) { document.documentElement.classList.add('peek'); addEventListener('DOMContentLoaded', () => document.body.classList.add('peek'));
+  const ok = '.pbw, .close, .rc, #mine, .item, .fm__n, .mapov button, .mapcard, .publist li, .rq-open, .vcard';
+  addEventListener('click', e => { const b = e.target.closest('button, .op, a'); if (b && !b.closest(ok)) { e.preventDefault(); e.stopImmediatePropagation(); toast('玩家视角只能看'); } }, true);
+  const f0 = fetch; window.fetch = (u, o) => (String(u).startsWith('/api/') && (o?.method || 'GET') !== 'GET') ? Promise.resolve(new Response('{}', { status: 409 })) : f0(u, o); }
 let es = null, posts = [], table = null, seats = {}, role = '', skipped = false, prevMe = null, rolls = [], view = '', openId = '', mine = {}, pend = new Set(), hold = null, build0 = '', fxq = null, prevRole = '', chat = [], chatOn = false, auction = null, aucDone = 0, fxSeen = null, waited = false, arriveSeen = new Set(), inited = false;
-const meRole = () => role || table?.shared || '';
-const inKey = () => 'jbs.in.' + (table?.key || ''), isIn = () => store.get(inKey()) === '1', setIn = () => store.set(inKey(), '1');
-const KIND = { image: '图片', text: '文字', answer: '回答', reveal: '揭晓' };
+const meRole = () => role || table?.shared || ''; let closed = new Set();
+const inKey = () => 'jbs.in.' + (table?.key || ''), isIn = () => PEEK != null || store.get(inKey()) === '1', setIn = () => store.set(inKey(), '1');
+const KIND = { image: '图片', text: '文字', answer: '回答', reveal: '揭晓', map: '结局流程' };
 const hue = s => [...(s || '')].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % 360;
 const rollName = () => role ? `${name}（${role}）`.slice(0, 16) : name;
 if (SCREEN) document.body.classList.add('screen');
@@ -672,7 +704,7 @@ function enterView(v) {
     fzAt(innerWidth / 2, innerHeight * .7, 50); }
   if (v === 'pick') { renderPick(); gsap.from('.vcard', { y: 60, scale: .8, opacity: 0, stagger: .1, duration: .9, ease: 'back.out(1.5)', clearProps: 'transform,opacity' }); }
   if (v === 'mycard') { renderMyCard(); gsap.from('#v-mycard .vcard', { scale: .5, rotation: -8, duration: 1.1, ease: 'elastic.out(1,.5)' }); }
-  if (v === 'room') { renderRoom(); gsap.from(['#mine', '#auc', '#choose', '#privbox', '.box--pub', '#dicebox'], { y: 40, opacity: 0, stagger: .1, duration: .9, ease: 'expo.out', clearProps: 'transform,opacity' }); } }
+  if (v === 'room') { renderRoom(); gsap.from(['#mine', '#auc', '#choose', '#privbox', '.box--now', '#histbox', '#dicebox'], { y: 40, opacity: 0, stagger: .1, duration: .9, ease: 'expo.out', clearProps: 'transform,opacity' }); } }
 function refresh() { if (view === 'lobby') renderLobby(); else if (view === 'intro') renderCover(); else if (view === 'pick') renderPick(); else if (view === 'mycard') renderMyCard(); else if (view === 'room') renderRoom(); }
 function route() {
   const ph = table?.phase || (table ? 'play' : 'lobby');
@@ -742,12 +774,12 @@ function renderMyCard() { const r = (table?.roles || []).find(x => x.name === ro
 /* 实时连接 */
 function connect() {
   if (es) es.close();
-  es = new EventSource(SCREEN ? '/api/live?role=screen' : `/api/live?role=player&id=${encodeURIComponent(pid)}&name=${encodeURIComponent(name)}`);
+  es = new EventSource(SCREEN ? '/api/live?role=screen' : PEEK != null ? `/api/live?role=peek&id=${encodeURIComponent(pid)}` : `/api/live?role=player&id=${encodeURIComponent(pid)}&name=${encodeURIComponent(name)}`);
   es.onopen = () => document.body.classList.remove('is-off');
   es.onerror = () => document.body.classList.add('is-off');
   es.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (_) { return; }
     if (m.type === 'init' && m.build) { if (build0 && build0 !== m.build) { location.reload(); return; } build0 = m.build; }
-    if (m.type === 'init') { inited = true; posts = Array.isArray(m.posts) ? m.posts : []; rolls = Array.isArray(m.rolls) ? m.rolls : []; mine = m.mine || {}; setPend(m.pending); chat = Array.isArray(m.chat) ? m.chat : []; auction = m.auction || null; setTable(m, true); route(); renderChat(); }
+    if (m.type === 'init') { if (m.peek) name = m.peek.name || '玩家'; closed = new Set(m.closed || []); inited = true; posts = Array.isArray(m.posts) ? m.posts : []; rolls = Array.isArray(m.rolls) ? m.rolls : []; mine = m.mine || {}; setPend(m.pending); chat = Array.isArray(m.chat) ? m.chat : []; auction = m.auction || null; setTable(m, true); route(); renderChat(); }
     else if (m.type === 'table') { if (Array.isArray(m.posts)) { posts = m.posts; mine = m.mine || {}; setPend(m.pending); openId = ''; $('#stage').dataset.id = ''; } setTable(m); route(); if (Array.isArray(m.posts)) refresh(); playFx(); }
     else if (m.type === 'reqres') { pend.delete(pkey(m.kind, m.ask, m.item));
       const say = m.kind === 'item' ? (m.ok ? `${m.item} 已使用` : `${m.item} 没有用成`) : m.ok ? (m.kind === 'seat' ? '可以重新选角色了' : '可以重新选了') : '主持人没有同意'; hold = { text: say, until: Date.now() + 2500 }; toast(say); navigator.vibrate?.(m.ok ? [20, 30, 20] : 40);
@@ -755,6 +787,7 @@ function connect() {
     else if (m.type === 'post' && m.post) { posts.push(m.post); if (view === 'room') { renderRoom(false, m.post); if (m.post.ask && role) { gsap.fromTo('#choose', { scale: .9, y: -10 }, { scale: 1, y: 0, duration: .9, ease: 'elastic.out(1,.5)' }); navigator.vibrate?.([20, 30, 20]); } } if (m.post.to !== 'all') { toast('收到一条私人消息'); navigator.vibrate?.([30, 40, 30]); } }
     else if (m.type === 'retract') { const ids = new Set(m.ids || []); posts = posts.filter(p => !ids.has(p.id)); if (ids.has(openId)) openId = ''; if (view === 'room') renderRoom(); }
     else if (m.type === 'myanswer') { if (m.choice == null) delete mine[m.ask]; else mine[m.ask] = m.choice; $('#stage').dataset.id = ''; if (view === 'room') renderRoom(); }
+    else if (m.type === 'closed') { if (m.on) closed.add(m.ask); else closed.delete(m.ask); if (view === 'room') renderRoom(); }
     else if (m.type === 'chat' && m.msg) onChat(m.msg);
     else if (m.type === 'auction') onAuction(m.auction || null);
     else if (m.type === 'reset') { posts = []; role = ''; skipped = false; prevMe = null; openId = ''; mine = {}; pend = new Set(); chat = []; auction = null; renderChat(); route(); }
@@ -837,13 +870,13 @@ async function answer(askId, i) {
     $('#stage').dataset.id = ''; renderRoom(); } catch (_) { toast('连不上工坊'); } }
 const qText = p => (p.text || '').split('\n\n')[0];
 function renderChoose() { const box = $('#choose'); if (SCREEN || !meRole()) { box.hidden = true; return; }
-  const asks = posts.filter(p => p.ask), open = [...asks].reverse().find(p => mine[p.ask.id] == null), p = open || asks[asks.length - 1];
-  if (!p || (!open && posts[posts.length - 1] !== p)) { box.hidden = true; return; } box.hidden = false; const my = mine[p.ask.id];
+  const asks = posts.filter(p => p.ask), open = [...asks].reverse().find(p => mine[p.ask.id] == null && !closed.has(p.ask.id)), p = open || asks[asks.length - 1];
+  if (!p || (!open && (posts[posts.length - 1] !== p || mine[p.ask.id] == null))) { box.hidden = true; return; } box.hidden = false; const my = mine[p.ask.id];
   const h = el('div', 'choose__h'); h.append(el('h2', '', my == null ? '请你选择' : '你已作答'), el('span', 'k', p.ask.mode === 'vote' ? '投票' : '各自选择'));
   box.replaceChildren(h, el('p', 'q', `${p.title ? p.title + '\n' : ''}${qText(p)}`));
   box.classList.toggle('is-open', my == null);
   p.ask.options.forEach((lab, i) => { const b = el('button', 'op' + (my === i ? ' is-mine' : '')); b.type = 'button'; b.append(el('span', 'ix', String.fromCharCode(65 + i)), el('span', '', lab.replace(/^[A-Za-z0-9]+[.、．]\s*/, '')));
-    if (my != null || (table?.me?.dead && !p.ask.id.startsWith('revive:'))) b.disabled = true; else armTap(b, '再点一次确认', () => { const m = mid(b); burst(m.x, m.y, m.r, 26); fzAt(m.x, m.y, 30); answer(p.ask.id, i); }); box.append(b); });
+    if (my != null || closed.has(p.ask.id) || (table?.me?.dead && !p.ask.id.startsWith('revive:'))) b.disabled = true; else armTap(b, '再点一次确认', () => { const m = mid(b); burst(m.x, m.y, m.r, 26); fzAt(m.x, m.y, 30); answer(p.ask.id, i); }); box.append(b); });
   if (my != null) box.append(el('p', 'done', `你选了：${p.ask.options[my]}`), reqBtn('answer', p.ask.id, '申请重选')); }
 function askEl(p) { const box = el('div', 'ask'), my = mine[p.ask.id];
   p.ask.options.forEach((lab, i) => { const b = el('button', 'op' + (my === i ? ' is-mine' : ''), lab); b.type = 'button';
@@ -853,6 +886,7 @@ function askEl(p) { const box = el('div', 'ask'), my = mine[p.ask.id];
 function postEl(p, big) {
   const c = el('article', 'post' + (big ? ' post--big' : '') + (p.kind === 'reveal' ? ' post--reveal' : ''));
   const h = el('div', 'post__h'); h.append(el('b', '', p.title || KIND[p.kind] || ''), el('span', 't', hhmm(p.t))); c.append(h);
+  if (p.kind === 'map' && p.map) { c.classList.add('post--map'); if (big) { const box = el('div'); c.append(box); requestAnimationFrame(() => FlowMap.render(box, p.map)); } else { const m = el('div', 'mapcard', '点开看完整的结局流程'); c.append(m); c.addEventListener('click', e => { e.stopPropagation(); openMap(p); }); } return c; }
   if (p.kind === 'image' && p.src) { const im = el('img', 'post__img'); im.src = p.src; im.alt = p.title || '图片'; im.loading = 'lazy'; im.addEventListener('click', () => zoom(p.src)); c.append(im); }
   else if (p.kind === 'answer') { c.append(el('div', 'st-ans st-ans--' + p.text, p.text)); if (p.n) c.append(el('div', 'st-n', `第 ${p.n} 问`)); }
   else { const tx = el('p', 'post__t', p.ask ? qText(p) : (p.text || '')); if (!big) tx.classList.add('clamp'); c.append(tx); }
@@ -885,7 +919,7 @@ function renderPriv(fresh) {
 function openPriv(id) { const was = openId === id; openId = was ? '' : id; if (!was && id !== '__card') markRead(id); renderPriv(); if (!was) gsap.from('#pdetail', { y: -10, opacity: 0, scale: .97, duration: .5, ease: 'back.out(1.8)' }); }
 function renderPub(first, fresh) {
   const pub = posts.filter(p => !p.to || p.to === 'all'), box = $('#stage'), last = pub[pub.length - 1];
-  $('#pubn').textContent = pub.length ? `${pub.length} 条` : '';
+  $('#pubn').textContent = pub.length > 1 ? `${pub.length - 1} 条` : ''; $('#histbox').hidden = pub.length < 2;
   if (!last) { const w = el('div', 'wait'), b = el('span', 'bub'); w.append(b, el('span', '', '等待主持人')); box.replaceChildren(w); gsap.to(b, { y: -10, scaleX: 1.05, scaleY: .95, duration: 1.6, yoyo: true, repeat: -1, ease: 'sine.inOut' }); }
   else if (box.dataset.id !== last.id) { const n = postEl(last, true); box.replaceChildren(n);
     if (fresh && fresh.id === last.id && !first) { if (last.kind === 'answer') { gsap.fromTo(n.querySelector('.st-ans'), { scale: 2.4, rotation: -14, opacity: 0 }, { scale: 1, rotation: 0, opacity: 1, duration: .9, ease: 'elastic.out(1,.45)' }); navigator.vibrate?.(40); }
@@ -893,6 +927,8 @@ function renderPub(first, fresh) {
       const r = box.getBoundingClientRect(); fzAt(r.left + r.width / 2, r.bottom - 20, last.kind === 'reveal' ? 70 : 24); } }
   box.dataset.id = last ? last.id : '';
   $('#publist').replaceChildren(...pub.slice(0, -1).reverse().map(p => { const li = el('li'); li.append(postEl(p, false)); li.addEventListener('click', e => { if (e.target.closest('img')) return; const t = li.querySelector('.post__t'); if (t) { t.classList.toggle('clamp'); gsap.fromTo(li, { scale: .98 }, { scale: 1, duration: .5, ease: 'elastic.out(1,.5)', clearProps: 'transform' }); } }); return li; })); }
+function openMap(p) { const o = el('div', 'mapov'), h = el('div', 'mapov__h'), x = el('button', '', '收起'), box = el('div'); x.type = 'button'; h.append(el('span', '', p.title || '结局流程'), x); o.append(h, box); document.body.append(o);
+  x.addEventListener('click', () => gsap.to(o, { opacity: 0, duration: .25, onComplete: () => o.remove() })); gsap.fromTo(o, { opacity: 0 }, { opacity: 1, duration: .3 }); FlowMap.render(box, p.map); }
 function renderRoom(first, fresh) { renderMine(); renderAuc(); renderChoose(); renderDice(); renderPriv(fresh); renderPub(first, fresh); $('#v-room').classList.toggle('has-side', !$('#mine').hidden || !$('#dicebox').hidden); }
 const zoom = src => { const z = el('div', 'zoom'), im = el('img'); im.src = src; im.alt = ''; z.append(im); z.addEventListener('click', () => z.remove()); document.body.append(z); gsap.from(im, { scale: .8, opacity: 0, duration: .4, ease: 'back.out(1.6)' }); };
 

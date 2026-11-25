@@ -1,20 +1,18 @@
 // 剧本杀工坊 · 本地服务器
 // 运行：node server.js   （或双击打包好的 exe）
 // 主持人在这台电脑上打开 http://localhost:端口 ；玩家在同一 Wi-Fi 下用手机打开局域网地址。
-// API Key 只保存在这台电脑上，只有本机请求能调用 Claude 和改动牌桌数据。
+// 只有本机（主持人）的请求能改动牌桌；剧本包由 Claude 另外整理好，拖进来就能开桌。
 "use strict";
 const http = require("http"), fs = require("fs"), path = require("path"), os = require("os"), crypto = require("crypto");
 const { exec, spawn } = require("child_process");
-const Anthropic = require("@anthropic-ai/sdk");
 const qrcode = require("qrcode-generator");
 
-const MODEL = "claude-opus-5-5";
 const PUB = path.join(__dirname, "public");
-const BUILD = (() => { try { const h = require("crypto").createHash("sha1"); for (const f of [__filename, path.join(PUB, "home.html"), path.join(PUB, "p.html")]) h.update(fs.readFileSync(f)); return h.digest("hex").slice(0, 12); } catch { return "dev"; } })();
+const BUILD = (() => { try { const h = require("crypto").createHash("sha1"); for (const f of [__filename, path.join(PUB, "home.html"), path.join(PUB, "p.html"), path.join(PUB, "assets/flowmap.js")]) h.update(fs.readFileSync(f)); return h.digest("hex").slice(0, 12); } catch { return "dev"; } })();
 const DATA = process.env.JBS_DATA || path.join(os.homedir(), ".jubensha-workshop");
 const BLOBS = path.join(DATA, "blobs");
 fs.mkdirSync(BLOBS, { recursive: true });
-const CFG_F = path.join(DATA, "config.json"), DB_F = path.join(DATA, "table.json"), STATE_F = path.join(DATA, "scripts.json");
+const CFG_F = path.join(DATA, "config.json");
 const readJSON = (f, d) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return d; } };
 // 打包成 Windows exe 时没有黑窗口：日志写进数据目录
 const IS_GUI = !!process.pkg && process.platform === "win32";
@@ -51,9 +49,6 @@ const openBrowser = url => {
   exec(cmd, { windowsHide:true }, () => {});
 };
 let cfg = readJSON(CFG_F, {});
-const docs = readJSON(DB_F, {});
-let saveTimer = 0;
-const saveDB = () => { clearTimeout(saveTimer); saveTimer = setTimeout(() => fs.writeFile(DB_F, JSON.stringify(docs), () => {}), 300); };
 
 const MIME = { ".html":"text/html; charset=utf-8", ".js":"text/javascript; charset=utf-8", ".css":"text/css; charset=utf-8", ".json":"application/json", ".woff2":"font/woff2", ".png":"image/png", ".jpg":"image/jpeg", ".jpeg":"image/jpeg", ".webp":"image/webp", ".gif":"image/gif", ".svg":"image/svg+xml", ".ico":"image/x-icon" };
 const isLocal = req => ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(req.socket.remoteAddress || "");
@@ -110,15 +105,6 @@ async function autoFirewall(){
 }
 
 /* ---------------- 页面 ---------------- */
-let indexTpl = null;
-function serveIndex(req, res){
-  indexTpl ||= fs.readFileSync(path.join(PUB, "index.html"), "utf8");
-  const host = isLocal(req);
-  let state = null; if (host) { try { state = fs.readFileSync(STATE_F, "utf8"); } catch {} }
-  const boot = { host, hasKey: host && !!cfg.apiKey, baseURL: host ? (cfg.baseURL || "") : "", lan: host ? lan() : null, state };
-  const html = indexTpl.replace("<!--BOOT-->", `<script>window.__JBS_BOOT__=${JSON.stringify(boot).replace(/</g, "\\u003c")}</script>`);
-  res.writeHead(200, { "content-type":MIME[".html"], "cache-control":"no-store" }); res.end(html);
-}
 // 主持人这台电脑打开 / 是剧本库主界面；地址和二维码由这里注入
 let homeTpl = null;
 function serveHome(req, res){
@@ -132,7 +118,7 @@ function servePlayer(req, res){
 }
 
 /* ---------------- 牌桌直播：主持人推送内容、所有人掷骰 ---------------- */
-const live = { posts:[], log:[], table:null, seats:{}, answers:{}, requests:[], chats:{}, auction:null, hosts:new Set(), players:new Map(), screens:new Set() };
+const live = { posts:[], log:[], table:null, seats:{}, answers:{}, requests:[], chats:{}, auction:null, hosts:new Set(), players:new Map(), screens:new Set(), peeks:new Map(), closed:{} };
 const reqFor = id => live.requests.filter(r => r.pid === id).map(r => ({ id:r.id, kind:r.kind, ask:r.ask, item:r.item || "" }));
 const answersOf = role => Object.fromEntries(Object.entries(live.answers).filter(([, a]) => role && a[role] != null).map(([k, a]) => [k, a[role]]));
 const answersFor = (role, id) => live.table?.shared ? answersOf("p:" + id) : answersOf(role);
@@ -145,7 +131,7 @@ const seen = (post, role) => post.to === "all" || (!!role && post.to === role) |
 const tableFor = role => live.table ? { key:live.table.key, title:live.table.title, roles:live.table.roles, dice:live.table.dice, pick:live.table.pick, phase:live.table.phase, cover:live.table.cover, people:roster().map(x => x.name),
   shared:live.table.shared || "", kinds:live.table.kinds || {}, outTitle:live.table.outTitle || "", me:(role || live.table.shared) ? (live.table.stats[role || live.table.shared] || null) : null } : null;
 const toHosts = m => { for (const r of live.hosts) sendTo(r, m); };
-const toPlayers = fn => { for (const [r, p] of live.players) { const m = fn(roleOf(p.id), p); if (m) sendTo(r, m); } };
+const toPlayers = fn => { for (const [r, p] of [...live.players, ...live.peeks]) { const m = fn(roleOf(p.id), p); if (m) sendTo(r, m); } };
 const toScreens = m => { for (const r of live.screens) sendTo(r, m); };
 const toAll = (m, hostOnly) => { toHosts(m); if (!hostOnly) { toPlayers(() => m); toScreens(m); } };
 // 牌桌、座位变了：主持人拿全部，玩家各自只拿自己的数值
@@ -160,16 +146,21 @@ function liveEvents(req, res, url){
   res.writeHead(200, { "content-type":"text/event-stream; charset=utf-8", "cache-control":"no-store", connection:"keep-alive", "x-accel-buffering":"no" });
   res.write("retry: 2000\n\n");
   if (host) { live.hosts.add(res); sendTo(res, { type:"init", build:BUILD, posts:live.posts, log:live.log, players:roster(), table:live.table, seats:seatsPub(), answers:live.answers, requests:live.requests, chats:live.chats, seatIds:seatIds(), auction:live.auction }); }
+  else if (role === "peek" && isLocal(req)) {
+    const id = String(url.searchParams.get("id") || "").replace(/[^\w-]/g, "").slice(0, 40) || "peek", seat = roleOf(id), name = [...live.players.values()].find(x => x.id === id)?.name || "玩家";
+    live.peeks.set(res, { id, name, sent:seat });
+    sendTo(res, { type:"init", build:BUILD, posts:live.posts.filter(p => seen(p, seat)), rolls:live.log.filter(e => e.kind === "roll" && !e.hidden).slice(-20), table:tableFor(seat), seats:seatsPub(), role:seat, mine:answersFor(seat, id), pending:reqFor(id), chat:live.chats[id]?.msgs || [], auction:live.auction, closed:Object.keys(live.closed), peek:{ id, name } });
+  }
   else if (role === "screen") { live.screens.add(res); sendTo(res, { type:"init", build:BUILD, auction:live.auction, posts:live.posts.filter(p => p.to === "all"), rolls:live.log.filter(e => e.kind === "roll" && !e.hidden).slice(-20), table:tableFor(""), seats:seatsPub(), role:"" }); }
   else {
     const id = String(url.searchParams.get("id") || "").replace(/[^\w-]/g, "").slice(0, 40) || crypto.randomBytes(6).toString("hex");
     const name = String(url.searchParams.get("name") || "").trim().slice(0, 16) || "玩家";
     const seat = roleOf(id); live.players.set(res, { id, name, sent:seat }); if (seat) live.seats[seat].name = name;
-    sendTo(res, { type:"init", build:BUILD, posts:live.posts.filter(p => seen(p, seat)), rolls:live.log.filter(e => e.kind === "roll" && !e.hidden).slice(-20), table:tableFor(seat), seats:seatsPub(), role:seat, mine:answersFor(seat, id), pending:reqFor(id), chat:live.chats[id]?.msgs || [], auction:live.auction });
+    sendTo(res, { type:"init", build:BUILD, posts:live.posts.filter(p => seen(p, seat)), rolls:live.log.filter(e => e.kind === "roll" && !e.hidden).slice(-20), table:tableFor(seat), seats:seatsPub(), role:seat, mine:answersFor(seat, id), pending:reqFor(id), chat:live.chats[id]?.msgs || [], auction:live.auction, closed:Object.keys(live.closed) });
     syncTable();
   }
   const beat = setInterval(() => res.write(": k\n\n"), 20000);
-  res.on("close", () => { clearInterval(beat); live.hosts.delete(res); live.screens.delete(res); if (live.players.delete(res)) syncTable(); });
+  res.on("close", () => { clearInterval(beat); live.hosts.delete(res); live.screens.delete(res); live.peeks.delete(res); if (live.players.delete(res)) syncTable(); });
 }
 const pushLog = e => { e.t = Date.now(); e.id = crypto.randomBytes(4).toString("hex"); live.log.push(e); if (live.log.length > 300) live.log.shift();
   toHosts({ type:"log", entry:e }); if (e.kind === "roll" && !e.hidden) { toPlayers(() => ({ type:"roll", entry:e })); toScreens({ type:"roll", entry:e }); } };
@@ -189,11 +180,16 @@ async function roll(req, res){
   pushLog(e); json(res, 200, { ok:true, entry:e });
 }
 const cleanPost = (b, to) => {
-  if (!["image", "text", "answer", "reveal"].includes(b?.kind)) return null;
+  if (!["image", "text", "answer", "reveal", "map"].includes(b?.kind)) return null;
+  const m = b.kind === "map" && b.map && typeof b.map === "object" ? b.map : null, S_ = (v, n) => String(v ?? "").slice(0, n);
+  if (b.kind === "map" && !m) return null;
+  const map = m ? { cols:(Array.isArray(m.cols) ? m.cols : []).slice(0, 16).map(x => S_(x, 20)),
+    nodes:(Array.isArray(m.nodes) ? m.nodes : []).slice(0, 120).map(x => ({ id:S_(x?.id, 40), col:Math.max(0, Math.min(15, Math.floor(+x?.col) || 0)), label:S_(x?.label, 30), sub:S_(x?.sub, 40), desc:S_(x?.desc, 400), hint:S_(x?.hint, 200), end:!!x?.end, on:!!x?.on })),
+    edges:(Array.isArray(m.edges) ? m.edges : []).slice(0, 300).filter(e => Array.isArray(e)).map(e => [S_(e[0], 40), S_(e[1], 40)]) } : null;
   const src = typeof b.src === "string" && /^\/_blob\/[a-f0-9]{24}\.(jpg|png|webp|gif)$/.test(b.src) ? b.src : "";
   const ask = b.ask && typeof b.ask.id === "string" && Array.isArray(b.ask.options) && b.ask.options.length
     ? { id:b.ask.id.slice(0, 80), mode:b.ask.mode === "vote" ? "vote" : "each", options:b.ask.options.slice(0, 8).map(x => String(x).slice(0, 60)) } : null;
-  return { id:crypto.randomBytes(5).toString("hex"), kind:b.kind, src, text:String(b.text || "").slice(0, 20000), title:String(b.title || "").slice(0, 100), n:Math.floor(Number(b.n)) || 0, to, t:Date.now(), ...(ask ? { ask } : {}) };
+  return { id:crypto.randomBytes(5).toString("hex"), kind:b.kind, src, text:String(b.text || "").slice(0, 20000), title:String(b.title || "").slice(0, 100), n:Math.floor(Number(b.n)) || 0, to, t:Date.now(), ...(ask ? { ask } : {}), ...(map ? { map } : {}) };
 };
 const addPost = post => {
   live.posts.push(post); if (live.posts.length > 400) live.posts.shift();
@@ -214,12 +210,6 @@ async function retract(req, res){
   live.posts = live.posts.filter(p => !ids.includes(p.id));
   toAll({ type:"retract", ids }); json(res, 200, { ok:true });
 }
-// 旧接口：当作发给全体
-async function stage(req, res){
-  let b; try { b = JSON.parse(await readBody(req, 512 * 1024)); } catch { return json(res, 400, { code:"bad_json" }); }
-  if (b.stage) { const post = cleanPost(b.stage, "all"); if (post) addPost(post); }
-  json(res, 200, { ok:true });
-}
 const str = (v, n) => String(v ?? "").slice(0, n);
 async function tableEp(req, res){
   let b; try { b = JSON.parse(await readBody(req, 512 * 1024)); } catch { return json(res, 400, { code:"bad_json" }); }
@@ -235,7 +225,7 @@ async function tableEp(req, res){
       ...(Array.isArray(x.items) ? { items:x.items.slice(0, 40).map(v => str(v, 30)) } : {}),
       ...(x.itemUse && typeof x.itemUse === "object" ? { itemUse:Object.fromEntries(Object.entries(x.itemUse).slice(0, 40).map(([k, v]) => [str(k, 30), (Array.isArray(v) ? v : []).slice(0, 8).map(o => ({ i:Math.round(+o?.i) || 0, for:str(o?.for, 30), on:str(o?.on, 24) }))])) } : {}),
       ...(x.itemInfo && typeof x.itemInfo === "object" ? { itemInfo:Object.fromEntries(Object.entries(x.itemInfo).slice(0, 40).map(([k, v]) => [str(k, 30), str(v, 600)])) } : {}) }; }
-  if (!live.table || live.table.key !== key) { live.posts = []; live.seats = {}; live.answers = {}; live.requests = []; live.chats = {}; live.auction = null; toAll({ type:"reset" }); }
+  if (!live.table || live.table.key !== key) { live.posts = []; live.seats = {}; live.answers = {}; live.closed = {}; live.requests = []; live.chats = {}; live.auction = null; toAll({ type:"reset" }); }
   for (const r of Object.keys(live.seats)) if (!roles.some(x => x.name === r)) delete live.seats[r];
   const shared = roles.some(r => r.name === b.shared) ? b.shared : "";
   const kinds = b.kinds && typeof b.kinds === "object" ? Object.fromEntries(Object.entries(b.kinds).slice(0, 300).map(([k, v]) => [str(k, 30), { kind:str(v?.kind, 8), desc:str(v?.desc, 300) }])) : {};
@@ -250,6 +240,7 @@ async function answer(req, res){
   const askId = String(b.ask || ""), post = live.posts.find(x => x.ask?.id === askId && seen(x, role)); if (!post) return json(res, 404, { code:"no_question" });
   if (live.table?.stats?.[role]?.dead && !askId.startsWith("revive:")) return json(res, 409, { code:"dead" });
   const choice = Math.floor(Number(b.choice)); if (!(choice >= 0 && choice < post.ask.options.length)) return json(res, 400, { code:"bad_choice" });
+  if (live.closed[askId]) return json(res, 409, { code:"closed" });
   const a = live.answers[askId] ||= {}; if (a[key] != null) return json(res, 409, { code:"answered", choice:a[key] });
   a[key] = choice;
   toHosts({ type:"answers", ask:askId, answers:a });
@@ -287,7 +278,7 @@ function chatPush(pid, from, text) {
   const c = live.chats[pid] ||= { name:"", msgs:[] }; c.name = chatName(pid);
   const msg = { id:crypto.randomBytes(4).toString("hex"), from, text, t:Date.now() }; c.msgs.push(msg); if (c.msgs.length > 200) c.msgs.shift();
   toHosts({ type:"chat", pid, name:c.name, role:roleOf(pid), msg });
-  for (const [r, pl] of live.players) if (pl.id === pid) sendTo(r, { type:"chat", msg });
+  for (const [r, pl] of [...live.players, ...live.peeks]) if (pl.id === pid) sendTo(r, { type:"chat", msg });
   return msg;
 }
 const chatAt = new Map();
@@ -333,8 +324,14 @@ async function bidEp(req, res){
 }
 async function clearAnswers(req, res){
   let b; try { b = JSON.parse(await readBody(req, 4096)); } catch { return json(res, 400, { code:"bad_json" }); }
-  const askId = String(b.ask || ""); delete live.answers[askId];
-  toHosts({ type:"answers", ask:askId, answers:{} }); toPlayers(() => ({ type:"myanswer", ask:askId, choice:null })); json(res, 200, { ok:true });
+  const askId = String(b.ask || ""); delete live.answers[askId]; delete live.closed[askId];
+  toHosts({ type:"answers", ask:askId, answers:{} }); toPlayers(() => ({ type:"myanswer", ask:askId, choice:null })); toPlayers(() => ({ type:"closed", ask:askId, on:false })); json(res, 200, { ok:true });
+}
+async function closeAsk(req, res){
+  let b; try { b = JSON.parse(await readBody(req, 4096)); } catch { return json(res, 400, { code:"bad_json" }); }
+  const askId = String(b.ask || "").slice(0, 80), on = b.open !== true; if (!askId) return json(res, 400, { code:"bad_ask" });
+  if (on) live.closed[askId] = 1; else delete live.closed[askId];
+  toPlayers(() => ({ type:"closed", ask:askId, on })); toScreens({ type:"closed", ask:askId, on }); json(res, 200, { ok:true });
 }
 async function seat(req, res){
   let b; try { b = JSON.parse(await readBody(req, 4096)); } catch { return json(res, 400, { code:"bad_json" }); }
@@ -402,68 +399,9 @@ function serveStatic(req, res, pathname){
   if (!file.startsWith(PUB + path.sep)) return json(res, 403, { code:"forbidden" });
   fs.readFile(file, (e, buf) => {
     if (e) return json(res, 404, { code:"not_found" });
-    res.writeHead(200, { "content-type":MIME[path.extname(file).toLowerCase()] || "application/octet-stream", "cache-control":pathname.startsWith("/vendor/") ? "public, max-age=604800" : "no-cache" });
+    res.writeHead(200, { "content-type":MIME[path.extname(file).toLowerCase()] || "application/octet-stream", "cache-control":"no-cache" });
     res.end(buf);
   });
-}
-
-/* ---------------- Claude ---------------- */
-const client = () => new Anthropic({ apiKey:cfg.apiKey, baseURL:cfg.baseURL || undefined, maxRetries:3, timeout:30 * 60 * 1000 });
-function errCode(e){
-  if (e instanceof Anthropic.APIUserAbortError) return "cancelled";
-  if (e instanceof Anthropic.AuthenticationError) return "auth";
-  if (e instanceof Anthropic.PermissionDeniedError) return "not_granted";
-  if (e instanceof Anthropic.RateLimitError) return "rate_limited";
-  if (e instanceof Anthropic.APIConnectionError) return "network";
-  if (e instanceof Anthropic.APIError) { if (e.status === 413) return "prompt_too_large"; if (e.status === 529 || e.status >= 500) return "overloaded"; if (e.status === 400) return "bad_request"; }
-  return "server";
-}
-async function sample(req, res){
-  if (!cfg.apiKey) return json(res, 400, { code:"no_key" });
-  let body; try { body = JSON.parse(await readBody(req, 64 * 1024 * 1024)); } catch (e) { return json(res, 413, { code:e.code || "bad_request" }); }
-  const effort = ["low","medium","high","xhigh","max"].includes(body.effort) ? body.effort : "medium";
-  const content = [...(Array.isArray(body.images) ? body.images : []).map(im => ({ type:"image", source:{ type:"base64", media_type:im.media_type, data:im.data } })), { type:"text", text:String(body.prompt || "") }];
-  const params = { model:MODEL, max_tokens:body.json ? 128000 : 32000, output_config:{ effort }, messages:[{ role:"user", content }] };
-  res.writeHead(200, { "content-type":"text/event-stream; charset=utf-8", "cache-control":"no-store", connection:"keep-alive", "x-accel-buffering":"no" });
-  const send = o => res.write("data: " + JSON.stringify(o) + "\n\n");
-  const ac = new AbortController();
-  res.on("close", () => { if (!res.writableFinished) ac.abort(); });
-  const beat = setInterval(() => res.write(": keep-alive\n\n"), 15000);
-  try {
-    const c = client();
-    // 官方接口上打开服务端拒答回退；自定义中转地址可能不认识这个测试参数，就只发标准请求
-    const stream = cfg.baseURL ? c.messages.stream(params, { signal:ac.signal })
-      : c.beta.messages.stream({ ...params, betas:["server-side-fallback-2026-07-01"], fallbacks:"default" }, { signal:ac.signal });
-    for await (const ev of stream) if (ev.type === "content_block_delta" && ev.delta.type === "text_delta") send({ type:"text", text:ev.delta.text });
-    const msg = await stream.finalMessage();
-    send({ type:"done", stop_reason:msg.stop_reason, model:msg.model });
-  } catch (e) {
-    const code = errCode(e);
-    if (code !== "cancelled") { console.error("[Claude]", code, e?.status || "", e?.message || e); send({ type:"error", code, message:String(e?.message || "").slice(0, 300) }); }
-  } finally { clearInterval(beat); res.end(); }
-}
-
-/* ---------------- 牌桌数据（只有主持人能写，所有人能读） ---------------- */
-const clients = new Set();
-const broadcast = m => { const s = "data: " + JSON.stringify(m) + "\n\n"; for (const r of clients) r.write(s); };
-const okPath = p => /^[\w-]{1,40}\/[\w-]{1,80}$/.test(p || "");
-function events(req, res){
-  res.writeHead(200, { "content-type":"text/event-stream; charset=utf-8", "cache-control":"no-store", connection:"keep-alive", "x-accel-buffering":"no" });
-  res.write("retry: 2000\n\n"); res.write("data: " + JSON.stringify({ type:"all", docs }) + "\n\n");
-  clients.add(res); const beat = setInterval(() => res.write(": keep-alive\n\n"), 20000);
-  res.on("close", () => { clearInterval(beat); clients.delete(res); });
-}
-async function dbDoc(req, res, url){
-  const p = url.searchParams.get("path"); if (!okPath(p)) return json(res, 400, { code:"bad_path" });
-  if (req.method === "GET") return json(res, 200, { exists:p in docs, data:docs[p] ?? null });
-  if (!isLocal(req)) return json(res, 403, { code:"host_only" });
-  if (req.method === "PUT") { let d; try { d = JSON.parse(await readBody(req, 8 * 1024 * 1024)); } catch { return json(res, 400, { code:"bad_json" }); } docs[p] = d; saveDB(); broadcast({ type:"set", path:p, data:d }); return json(res, 200, { ok:true }); }
-  if (req.method === "DELETE") { delete docs[p]; saveDB(); broadcast({ type:"del", path:p }); return json(res, 200, { ok:true }); }
-  json(res, 405, { code:"method" });
-}
-function dbCol(req, res, url){
-  const n = url.searchParams.get("name") || "";
-  json(res, 200, { docs:Object.keys(docs).filter(k => k.split("/")[0] === n).map(k => ({ id:k.split("/")[1], data:docs[k] })) });
 }
 
 /* ---------------- 图片（地图、封面） ---------------- */
@@ -478,25 +416,10 @@ function blob(req, res, id){
   fs.readFile(path.join(BLOBS, id), (e, buf) => { if (e) return json(res, 404, { code:"not_found" }); res.writeHead(200, { "content-type":MIME[path.extname(id)], "cache-control":"public, max-age=31536000, immutable" }); res.end(buf); });
 }
 
-async function saveState(req, res){
-  let buf; try { buf = await readBody(req, 60 * 1024 * 1024); JSON.parse(buf); } catch { return json(res, 400, { code:"bad_json" }); }
-  fs.writeFile(STATE_F + ".tmp", buf, e => { if (e) return json(res, 500, { code:"write" }); fs.rename(STATE_F + ".tmp", STATE_F, e2 => json(res, e2 ? 500 : 200, { ok:!e2 })); });
-}
-async function config(req, res){
-  let b; try { b = JSON.parse(await readBody(req, 64 * 1024)); } catch { return json(res, 400, { code:"bad_json" }); }
-  const key = String(b.apiKey || "").trim(), base = String(b.baseURL || "").trim().replace(/\/+$/, "");
-  if (!key) return json(res, 400, { code:"no_key" });
-  if (base && !/^https?:\/\/[^\s]+$/i.test(base)) return json(res, 400, { code:"bad_url" });
-  cfg = { ...cfg, apiKey:key, baseURL:base };
-  fs.writeFileSync(CFG_F, JSON.stringify(cfg, null, 2), { mode:0o600 });
-  json(res, 200, { ok:true });
-}
-
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, "http://x"), p = url.pathname;
-    if (p === "/" || p === "/index.html") return isLocal(req) ? serveHome(req, res) : serveIndex(req, res);
-    if (p === "/console") return serveIndex(req, res);
+    if (p === "/" || p === "/index.html") { if (isLocal(req)) return serveHome(req, res); res.writeHead(302, { location:"/p" }); return res.end(); }
     if (p === "/home.html") return json(res, 404, { code:"not_found" });
     if (p === "/p") return servePlayer(req, res);
     if (p === "/api/ping") return json(res, 200, { app:"jbs-workshop", build:BUILD });
@@ -507,21 +430,15 @@ const server = http.createServer(async (req, res) => {
     if (p === "/api/request" && req.method === "POST") return request(req, res);
     if (p === "/api/chat" && req.method === "POST") return chatPlayer(req, res);
     if (p === "/api/bid" && req.method === "POST") return bidEp(req, res);
-    if (p === "/api/db/events") return events(req, res);
-    if (p === "/api/db") return dbDoc(req, res, url);
-    if (p === "/api/db/col") return dbCol(req, res, url);
     if (p.startsWith("/_blob/")) return blob(req, res, p.slice(7));
     if (p.startsWith("/api/")) {
       if (!isLocal(req)) return json(res, 403, { code:"host_only" });
-      if (p === "/api/sample" && req.method === "POST") return sample(req, res);
-      if (p === "/api/config" && req.method === "POST") return config(req, res);
       if (p === "/api/assets" && req.method === "POST") return upload(req, res);
-      if (p === "/api/state" && req.method === "POST") return saveState(req, res);
-      if (p === "/api/stage" && req.method === "POST") return stage(req, res);
       if (p === "/api/post" && req.method === "POST") return postEp(req, res);
       if (p === "/api/retract" && req.method === "POST") return retract(req, res);
       if (p === "/api/table" && req.method === "POST") return tableEp(req, res);
       if (p === "/api/answers/clear" && req.method === "POST") return clearAnswers(req, res);
+      if (p === "/api/answers/close" && req.method === "POST") return closeAsk(req, res);
       if (p === "/api/chat/host" && req.method === "POST") return chatHost(req, res);
       if (p === "/api/auction" && req.method === "POST") return auctionEp(req, res);
       if (p === "/api/request/resolve" && req.method === "POST") return resolveReq(req, res);
@@ -537,7 +454,7 @@ const server = http.createServer(async (req, res) => {
     serveStatic(req, res, p);
   } catch (e) { console.error(e); if (!res.headersSent) json(res, 500, { code:"server" }); else res.end(); }
 });
-server.requestTimeout = 0; // 长剧本整理可能持续十几分钟
+server.requestTimeout = 0; // 实时推送是长连接
 
 let tries = 0; const replaced = new Set();
 server.on("error", async e => {

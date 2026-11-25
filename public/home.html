@@ -579,6 +579,48 @@ html.cur-text .cur, html.cur-text .cur-o { opacity: 0 !important; }
 .cur-o { z-index: 9999; box-sizing: border-box; width: 30px; height: 30px; border-radius: 15px; border: 1.5px solid rgba(19,32,26,.32); transition: opacity .2s, border-color .2s, background-color .2s, box-shadow .2s; }
 .cur-o.is-hot { border-color: rgba(111,140,255,.95); background-color: rgba(111,140,255,.08); box-shadow: 0 0 0 4px rgba(111,140,255,.12); }
 .cur-o.is-down { border-color: #7b5bd6; background-color: rgba(123,91,214,.14); box-shadow: 0 0 0 2px rgba(123,91,214,.18); }
+.peek { position: fixed; top: 14px; right: 14px; bottom: 14px; z-index: 70; width: 430px; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 10px; padding: 12px; border-radius: 28px; background: rgba(255,255,255,.9); backdrop-filter: blur(18px); box-shadow: 0 40px 90px -30px rgba(19,32,26,.6), inset 0 0 0 1px #fff; transition: width .45s cubic-bezier(.2,.9,.3,1); }
+.peek.is-wide { width: min(1200px, calc(100vw - 28px)); }
+.peek__h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.peek__h > b { font-size: 15px; font-weight: 800; margin-right: 4px; }
+.peek__tabs { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; }
+.peek__t, .peek__w, .peek__x { border: 0; border-radius: 999px; padding: 7px 13px; background: rgba(19,32,26,.06); font-weight: 700; font-size: 13px; transition: transform .2s cubic-bezier(.3,1.7,.5,1), background .2s, color .2s; }
+.peek__t:hover, .peek__w:hover, .peek__x:hover { transform: translateY(-2px); background: rgba(19,32,26,.11); }
+.peek__t.is-on { background: #13201a; color: #fff; }
+.peek__f { width: 100%; height: 100%; border: 0; border-radius: 22px; background: #f4f6fa; box-shadow: inset 0 0 0 1px rgba(19,32,26,.08); }
+.oc__next { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.nx { font-size: 12px; font-weight: 700; line-height: 1.5; padding: 2px 9px; border-radius: 10px; }
+.nx--go { background: rgba(123,91,214,.14); color: #5b3fb8; }
+.nx--open { background: rgba(47,143,91,.12); color: #2a7650; }
+.nx--shut { background: rgba(214,72,92,.1); color: #b2384c; }
+.nx--shift { background: rgba(255,186,73,.2); color: #855000; }
+.nx--may { background: rgba(60,143,214,.1); color: #2f6fa8; }
+.fwd { display: grid; gap: 8px; margin-top: 12px; padding: 12px; border-radius: 18px; background: #fff; box-shadow: 0 16px 34px -24px rgba(40,60,120,.5), inset 0 0 0 1px rgba(19,32,26,.05); }
+.fwd__h { display: flex; align-items: center; justify-content: space-between; }
+.fwd__h b { font-size: 14px; font-weight: 800; }
+.fwd__l { display: grid; gap: 4px; }
+.fwd__r { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; align-items: center; gap: 4px 8px; padding: 5px 8px; border-radius: 10px; font-size: 13px; font-weight: 700; }
+.fwd__r i { width: 10px; height: 10px; border-radius: 50%; background: rgba(19,32,26,.15); }
+.fwd__r em { font-style: normal; font-size: 11px; color: rgba(19,32,26,.5); }
+.fwd__r small { grid-column: 2 / -1; font-size: 11px; font-weight: 600; color: #6a48c9; }
+.fwd__r.is-on { background: linear-gradient(135deg, rgba(106,72,201,.12), rgba(60,143,214,.12)); }
+.fwd__r.is-on i { background: linear-gradient(135deg, #6a48c9, #3c8fd6); }
+.fwd__r.is-on em { color: #5b3fb8; font-weight: 800; }
+.fwd__r.is-open i { background: #fff; box-shadow: inset 0 0 0 2px #7b5bd6; }
+.fwd__r.is-off { opacity: .45; text-decoration: line-through; }
+.mapov { position: fixed; inset: 24px; z-index: 65; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 12px; padding: 18px; border-radius: 30px; background: rgba(248,249,252,.96); backdrop-filter: blur(20px); box-shadow: 0 50px 100px -30px rgba(19,32,26,.55), inset 0 0 0 1px #fff; }
+.mapov__h { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.mapov__h h2 { margin: 0; font-size: 20px; font-weight: 800; }
+.mapov__lg { display: flex; gap: 10px; }
+.lg { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: rgba(19,32,26,.6); }
+.lg i { width: 14px; height: 14px; border-radius: 5px; background: #f3f5f8; box-shadow: inset 0 0 0 1px rgba(19,32,26,.1); }
+.lg--on i { background: linear-gradient(135deg, #6a48c9, #3c8fd6); box-shadow: none; }
+.lg--open i { background: #fff; box-shadow: inset 0 0 0 2px rgba(123,91,214,.6); }
+.lg--off i { opacity: .4; }
+.mapov__b { min-height: 0; }
+.mapov__b .fm { height: 100%; }
+.fstep__why { margin-top: 6px; padding: 6px 10px; border-radius: 10px; background: rgba(123,91,214,.1); color: #5b3fb8; font-size: 12px; font-weight: 700; line-height: 1.6; }
+.fnav__s.is-skip { opacity: .38; }
 </style>
 </head>
 <body>
@@ -647,6 +689,7 @@ html.cur-text .cur, html.cur-text .cur-o { opacity: 0 !important; }
 <div class="bye" id="bye" hidden><span class="bub"></span><p>工坊已关闭</p></div>
 
 <script src="assets/gsap/gsap.min.js"></script>
+<script src="assets/flowmap.js"></script>
 <script src="assets/gsap/CustomEase.min.js"></script>
 <script src="assets/gsap/CustomWiggle.min.js"></script>
 <script src="assets/gsap/SplitText.min.js"></script>
@@ -795,6 +838,7 @@ const api = SERVER ? {
   table: t => post('/api/table', t).catch(() => {}),
   release: role => post('/api/seat', { host: true, role, release: true }).catch(() => {}),
   clearAnswers: ask => post('/api/answers/clear', { ask }).catch(() => {}),
+  closeAsk: ask => post('/api/answers/close', { ask }).catch(() => {}),
   resolve: (rid, ok) => post('/api/request/resolve', { rid, ok }).catch(() => {}),
   chat: (to, text) => post('/api/chat/host', { to, text }).catch(() => toast('没发出去')),
   auction: (action, extra = {}) => post('/api/auction', { action, ...extra }).catch(() => toast('没发出去')),
@@ -810,6 +854,7 @@ const api = SERVER ? {
   table: async t => { S.table = t; },
   release: async () => {},
   clearAnswers: async ask => onLive({ type: 'answers', ask, answers: {} }),
+  closeAsk: async () => {},
   resolve: async rid => onLive({ type: 'requests', requests: (S.requests || []).filter(r => r.id !== rid) }),
   auction: async (action, extra = {}) => { if (action === 'open') S.auction = { id: rid(), status: 'open', bids: [], t: Date.now(), lot: extra.lot };
     else if (action === 'close' && S.auction) { const top = S.auction.bids[S.auction.bids.length - 1] || null, sold = !!extra.sold && !!top; S.auction.status = sold ? 'sold' : 'unsold'; S.auction.winner = sold ? top : null; } else S.auction = null;
@@ -1007,7 +1052,7 @@ function onLive(m) {
   else if (m.type === 'auction') { S.auction = m.auction || null; refreshLots(); }
   else if (m.type === 'reset') { S.posts = []; S.seats = {}; S.answers = {}; S.requests = []; S.chats = {}; S.chatRead = {}; S.auction = null; closeChat(); renderPosts(); markLive(); refreshAsks(); renderReqs(); }
   else if (m.type === 'log') onLog(m.entry);
-  else if (m.type === 'players' || m.type === 'table') { if (Array.isArray(m.players)) S.players = m.players; if (m.seats) S.seats = m.seats; if (m.seatIds) S.seatIds = m.seatIds; renderPlayers(); renderChat(); } }
+  else if (m.type === 'players' || m.type === 'table') { if (Array.isArray(m.players)) { S.players = m.players; S.peekDraw?.(); } if (m.seats) S.seats = m.seats; if (m.seatIds) S.seatIds = m.seatIds; renderPlayers(); renderChat(); } }
 if (SERVER) { const es = new EventSource('/api/live?role=host'); es.onmessage = e => { try { onLive(JSON.parse(e.data)); } catch (_) {} }; }
 const hhmm = t => { const d = new Date(t || Date.now()); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
 function logRow(e) {
@@ -1225,6 +1270,13 @@ function soupPanes(it) {
     const bt = el('p', 'bottom', sp.bottom); bt.tabIndex = 0; b.append(rv, bt); }
   const ol = el('ol', 'log'); ol.id = 'log'; b.append(ol);
   return [a, b]; }
+function openPeek() { const old = $('#peek'); if (old) { old.remove(); return; }
+  const d = el('aside', 'peek'), h = el('div', 'peek__h'), tabs = el('div', 'peek__tabs'), fr = el('iframe', 'peek__f'); d.id = 'peek'; fr.title = '玩家视角';
+  const list = () => S.players.length ? S.players : [{ id: 'peek', name: '还没有玩家' }]; let cur = list().some(x => x.id === S.peekId) ? S.peekId : list()[0].id;
+  const load = () => { fr.src = '/p?peek=' + encodeURIComponent(cur); }, draw = () => tabs.replaceChildren(...list().map(pl => btn('peek__t' + (pl.id === cur ? ' is-on' : ''), pl.name + (pl.role ? ' · ' + pl.role : ''), () => { cur = S.peekId = pl.id; load(); draw(); })));
+  const wide = btn('peek__w', '电脑', () => { d.classList.toggle('is-wide'); wide.textContent = d.classList.contains('is-wide') ? '手机' : '电脑'; }), x = btn('peek__x', '✕', () => gsap.to(d, { x: 60, opacity: 0, duration: .3, ease: 'power2.in', onComplete: () => d.remove() }));
+  x.setAttribute('aria-label', '关闭玩家视角'); h.append(el('b', '', '玩家视角'), tabs, wide, x); d.append(h, fr); document.body.append(d); draw(); load(); S.peekDraw = () => { if (!d.isConnected) return; if (!list().some(x => x.id === cur)) { cur = list()[0].id; load(); } draw(); };
+  gsap.fromTo(d, { x: 80, opacity: 0 }, { x: 0, opacity: 1, duration: .6, ease: 'expo.out', clearProps: 'transform,opacity' }); }
 function renderTable() {
   tbl.replaceChildren();
   const it = S.cur && S.items.includes(S.cur) ? S.cur : S.items.find(i => i.state === 'ok') || null; S.cur = it;
@@ -1234,7 +1286,7 @@ function renderTable() {
   back.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg>'; back.append('剧本库');
   const h = el('h1', 'tb__title irid', it.title), tc_ = el('span', 'chipx', TYPES[it.type]), stc = el('span', 'chipx chipx--live'); stc.id = 'stagechip'; stc.hidden = true;
   const pc = el('span', 'chipx', '在线 0'); pc.id = 'pcount';
-  head.append(back, h, tc_, stc, phaseBar(it), el('span', 'tb__sp'), pc, qrBubble(), cf(btn('ghost', '重新开始'), '确认重新开始', () => restart(it)), cf(btn('ghost', '全部撤回'), '确认全部撤回', () => api.retract('all')));
+  head.append(back, h, tc_, stc, phaseBar(it), el('span', 'tb__sp'), pc, qrBubble(), btn('ghost', '玩家视角', () => openPeek()), cf(btn('ghost', '重新开始'), '确认重新开始', () => restart(it)), cf(btn('ghost', '全部撤回'), '确认全部撤回', () => api.retract('all')));
   const bodyEl = el('div', 'tb__body');
   if (it.flow) { bodyEl.classList.add('is-flow'); bodyEl.append(flowPane(it), rolesPane(), playersPane()); }
   else if (it.type === 'soup') bodyEl.append(...soupPanes(it), playersPane());
@@ -1423,10 +1475,11 @@ function condOk(it, role, c) { if (!c) return true; const p = playOf(it), st = p
   if (c.has && ![].concat(c.has).every(n => items.includes(n))) return false;
   if (c.not && [].concat(c.not).some(n => items.includes(n))) return false;
   if (c.used && !p.used[c.used]) return false; if (c.unused && p.used[c.unused]) return false;
+  if (c.before || c.after) { const at = id => it.flow.steps.findIndex(x => x.id === id); if (c.before && p.far > at(c.before)) return false; if (c.after && p.far < at(c.after)) return false; }
   if (c.stat) { const v = +st[c.stat] || 0; if ((c.gte != null && v < c.gte) || (c.gt != null && v <= c.gt) || (c.lt != null && v >= c.lt) || (c.lte != null && v > c.lte)) return false; }
   return true; }
 function condTxt(f, c) { if (!c) return ''; if (Array.isArray(c)) return c.map(x => condTxt(f, x)).join('，'); if (c.all) return c.all.map(x => condTxt(f, x)).join('，'); if (c.any) return c.any.map(x => condTxt(f, x)).join(' 或 ');
-  const t = []; if (c.has) t.push('有 ' + [].concat(c.has).join('、')); if (c.not) t.push('没有 ' + [].concat(c.not).join('、')); if (c.used) t.push('触发过 ' + c.used); if (c.unused) t.push('没触发过 ' + c.unused);
+  const t = []; if (c.has) t.push('有 ' + [].concat(c.has).join('、')); if (c.not) t.push('没有 ' + [].concat(c.not).join('、')); if (c.used) t.push('触发过 ' + c.used); if (c.unused) t.push('没触发过 ' + c.unused); const stT = id => f.steps.find(x => x.id === id)?.title || id; if (c.before) t.push(stT(c.before) + '之前'); if (c.after) t.push(stT(c.after) + '之后');
   if (c.stat) { const n = statName(f, c.stat); if (c.gte != null) t.push(`${n} ≥ ${c.gte}`); if (c.gt != null) t.push(`${n} > ${c.gt}`); if (c.lt != null) t.push(`${n} < ${c.lt}`); if (c.lte != null) t.push(`${n} ≤ ${c.lte}`); }
   return t.join('，'); }
 function optState(it, role, o) { const p = playOf(it), f = it.flow;
@@ -1449,12 +1502,37 @@ function pickEl(it, s, b, askId, depth) { const f = it.flow, p = playOf(it), rol
     if (!stt.ok && !pk) oh.append(el('span', 'opt__why', stt.why)); oh.append(el('span', 'whos'));
     if (!pk) oh.append(cf(btn('mini-b', '选这个'), stt.ok ? '确认选这个' : '条件不够，仍然选', ev => { decide(it, askId, oi); doneFx(ev.currentTarget); }));
     og.append(oh);
-    (o.out || []).forEach((oc, ci) => { if (pk && pk.oc !== ci) return; const r = el('div', 'oc'); if (oc.when && !pk) r.append(el('span', 'oc__who', condTxt(f, oc.when))); const body = el('div'); if (oc.text) body.append(el('p', 'oc__t', oc.text)); const fx = fxOf(f, o, oc); if (fx) body.append(el('div', 'oc__fx', fx)); r.append(body); og.append(r); });
+    (o.out || []).forEach((oc, ci) => { if (pk && pk.oc !== ci) return; const r = el('div', 'oc'); if (oc.when && !pk) r.append(el('span', 'oc__who', condTxt(f, oc.when))); const body = el('div'); if (oc.text) body.append(el('p', 'oc__t', oc.text)); const fx = fxOf(f, o, oc); if (fx) body.append(el('div', 'oc__fx', fx)); const nx = nextEl(f, o, oc, p.step); if (nx) body.append(nx); r.append(body); og.append(r); });
     w.append(og); });
   if (pk) { const o = b.options[pk.o], oc = o?.out?.[pk.oc];
-    if (oc?.goto) { const ti = f.steps.findIndex(x => x.id === oc.goto); if (ti >= 0) w.append(btn('btn btn--primary pk__go', '前往：' + f.steps[ti].title, () => goStep(it, ti))); }
+    if (oc?.goto) { const ti = f.steps.findIndex(x => x.id === oc.goto); if (ti >= 0) w.append(btn('btn btn--primary pk__go', '前往：' + f.steps[ti].title, () => nextStep(it))); }
     const nx = oc?.then && libOf(f, oc.then); if (nx) w.append(pickEl(it, s, nx, `${askId}/${pk.o}`, depth + 1)); }
   return w; }
+const IDX = new WeakMap(), short = l => String(l || '').replace(/^\d+[.、．,，]\s*/, '');
+const atoms = (c, out = { has: [], not: [], used: [], unused: [] }) => { if (!c) return out; if (Array.isArray(c)) { c.forEach(x => atoms(x, out)); return out; } if (c.all) atoms(c.all, out); if (c.any) atoms(c.any, out); for (const k of ['has', 'not', 'used', 'unused']) if (c[k]) out[k].push(...[].concat(c[k])); return out; };
+const leadsOf = (f, oc) => [...(oc.goto ? [f.steps.find(x => x.id === oc.goto)?.title] : []), ...[].concat(oc.gain || []).filter(n => f.items?.[n]?.kind === '大结局')].filter(Boolean);
+function flowIdx(f) { if (IDX.has(f)) return IDX.get(f); const refs = [], libAt = {};
+  const reach = (t, si, seen) => { const b = libOf(f, t); if (!b || seen.has(b)) return; seen.add(b); if (typeof t === 'string') libAt[t] = Math.max(libAt[t] ?? -1, si); (b.options || []).forEach(o => (o.out || []).forEach(oc => oc.then && reach(oc.then, si, seen))); };
+  f.steps.forEach((s, si) => (s.blocks || []).forEach(b => { if (b.t === 'pick') (b.options || []).forEach(o => (o.out || []).forEach(oc => oc.then && reach(oc.then, si, new Set()))); }));
+  const visit = (b, where, si) => (b.options || []).forEach(o => { const lab = short(o.label), leads = [...new Set((o.out || []).flatMap(oc => leadsOf(f, oc)))];
+    if (o.if) refs.push({ o, b, where, lab, si, a: atoms(o.if), opt: true, leads }); (o.out || []).forEach(oc => { if (oc.when) refs.push({ o, b, where, lab, si, a: atoms(oc.when), opt: false, leads: leadsOf(f, oc) }); }); });
+  f.steps.forEach((s, si) => (s.blocks || []).forEach(b => { if (b.t === 'pick') visit(b, s.title, si); })); Object.entries(f.lib || {}).forEach(([k, b]) => visit(b, b.title || '', libAt[k] ?? 999));
+  IDX.set(f, refs); return refs; }
+function subOf(f, oc, seen = new Set(), acc = { gain: new Set(), lose: new Set(), go: new Set() }) { const b = oc.then && libOf(f, oc.then); if (!b || seen.has(b)) return acc; seen.add(b);
+  for (const o of b.options || []) for (const c of o.out || []) { [].concat(c.gain || [], c.tag || []).forEach(n => acc.gain.add(n)); [].concat(c.lose || []).forEach(n => acc.lose.add(n)); leadsOf(f, c).forEach(t => acc.go.add(t)); subOf(f, c, seen, acc); }
+  return acc; }
+function nextOf(f, o, oc, cur = 0) { const add = [].concat(oc.gain || [], oc.tag || []), lose = [].concat(oc.lose || []), mark = [].concat(oc.flag || [], oc.ban || []), open = new Map(), shut = new Map(), shift = new Map(), lines = [];
+  const hit = (xs, ys) => xs.some(x => ys.includes(x)), put = (m, r) => { const v = m.get(r.lab) || { at: new Set(), leads: new Set() }; if (r.where) v.at.add(r.where); r.leads.forEach(l => v.leads.add(l)); m.set(r.lab, v); };
+  for (const r of flowIdx(f)) { if (r.o === o || r.b.options?.includes(o) || r.si < cur) continue; const a = r.a;
+    if (hit(add, a.has) || hit(lose, a.not) || hit(mark, a.used)) put(r.opt ? open : shift, r); else if (hit(add, a.not) || hit(lose, a.has) || hit(mark, a.unused)) put(r.opt ? shut : shift, r); }
+  const fmt = m => [...m].slice(0, 4).map(([k, v]) => `「${k}」` + (v.at.size === 1 ? `（${[...v.at][0]}）` : v.at.size > 1 ? `（${v.at.size} 处）` : '') + ([...v.leads].filter(l => l !== k && l !== `《${k}》`).length ? ' → ' + [...v.leads].filter(l => l !== k && l !== `《${k}》`).join(' / ') : '')).join(' ') + (m.size > 4 ? ` 等 ${m.size} 项` : '');
+  leadsOf(f, oc).forEach(t => lines.push(['go', '去向 ' + t]));
+  if (open.size) lines.push(['open', '解锁 ' + fmt(open)]); if (shut.size) lines.push(['shut', '锁住 ' + fmt(shut)]); if (shift.size) lines.push(['shift', '会改变 ' + fmt(shift)]);
+  const up = add.reduce((a, n) => a + (+f.items?.[n]?.upkeep || 0), 0) - lose.reduce((a, n) => a + (+f.items?.[n]?.upkeep || 0), 0); if (up) lines.push([up > 0 ? 'shut' : 'open', `以后每期消耗 ${up > 0 ? '+' : ''}${up}`]);
+  const sub = subOf(f, oc), cap = xs => [...xs].slice(0, 6).join('、') + (xs.size > 6 ? '…' : '');
+  if (sub.gain.size || sub.lose.size || sub.go.size) lines.push(['may', ['接下来可能', sub.gain.size ? '得到 ' + cap(sub.gain) : '', sub.lose.size ? '失去 ' + cap(sub.lose) : '', sub.go.size ? '去向 ' + cap(sub.go) : ''].filter(Boolean).join('　')]);
+  return lines; }
+const nextEl = (f, o, oc, cur) => { const ls = nextOf(f, o, oc, cur); if (!ls.length) return null; const w = el('div', 'oc__next'); ls.forEach(([k, t]) => w.append(el('span', 'nx nx--' + k, t))); return w; };
 function decide(it, askId, oi) { const f = it.flow, p = playOf(it), role = meOf(it), b = S.picks[askId]?.b, o = b?.options?.[oi]; if (!o || p.picked[askId]) return;
   const ci = Math.max(0, (o.out || []).findIndex(oc => !oc.when || condOk(it, role, oc.when))), oc = (o.out || [])[ci] || {}, st = p.stats[role];
   if (oc.back) { api.note(`选择：${o.label}`); backTo(it, askId); return; }
@@ -1468,7 +1546,7 @@ function decide(it, askId, oi) { const f = it.flow, p = playOf(it), role = meOf(
     for (const k of [].concat(oc.ban || [], oc.flag || [])) p.used[k] = 1; if (o.once) p.used[o.once] = 1; if (oc.once) p.used[oc.once] = 1;
     p.picked[askId] = { o: oi, oc: ci };
     ps.push(push({ kind: 'text', title: why, text: [oc.text, fxOf(f, o, oc), free ? `${free.name}生效：免除消耗` : ''].filter(Boolean).join('\n\n') })); });
-  api.note(`选择：${o.label}`); bump(it, role); persistSoon(); redrawPick(it, askId); }
+  api.note(`选择：${o.label}`); api.closeAsk(askId); bump(it, role); persistSoon(); redrawPick(it, askId); }
 function backTo(it, askId) { const p = playOf(it), role = meOf(it), root = askId.split('/')[0], items = p.items[role];
   for (const k of Object.keys(p.picked).filter(k => k === root || k.startsWith(root + '/')).sort((a, b) => b.length - a.length)) { const pk = p.picked[k], o = S.picks[k]?.b?.options?.[pk.o], oc = o?.out?.[pk.oc] || {};
     revertAnswer(it, k, '*'); if (o?.once) delete p.used[o.once]; if (oc.once) delete p.used[oc.once]; for (const x of [].concat(oc.ban || [], oc.flag || [])) delete p.used[x];
@@ -1500,11 +1578,11 @@ const rankOf = (f, v) => { const r = f.ranks; if (!r) return ''; const hit = (r.
 const tierFor = (tiers, v) => tiers.find(t => ('max' in t && v <= t.max) || ('min' in t && v >= t.min) && !('max' in t)) || tiers[tiers.length - 1];
 function playOf(it) {
   const f = it.flow; if (!it.play || typeof it.play !== 'object') it.play = {}; const p = it.play;
-  p.step = Math.min(Math.max(p.step | 0, 0), f.steps.length - 1); for (const k of ['stats', 'reached', 'items', 'spent', 'scores', 'sold', 'status', 'fx', 'offer', 'used', 'picked', 'amap']) if (!p[k] || typeof p[k] !== 'object') p[k] = {}; p.round = +p.round || 1; p.far = Math.max(+p.far || 0, p.step);
+  p.step = Math.min(Math.max(p.step | 0, 0), f.steps.length - 1); for (const k of ['stats', 'reached', 'items', 'spent', 'scores', 'sold', 'status', 'fx', 'offer', 'used', 'picked', 'amap', 'auto', 'why']) if (!p[k] || typeof p[k] !== 'object') p[k] = {}; p.round = +p.round || 1; p.far = Math.max(+p.far || 0, p.step); if (!Array.isArray(p.trail)) p.trail = [];
   for (const r of f.roles) { const n = r.name; if (!p.stats[n]) p.stats[n] = { ...(r.stats || {}) }; if (!Array.isArray(p.status[n])) p.status[n] = []; if (!Array.isArray(p.reached[n])) p.reached[n] = []; if (!Array.isArray(p.items[n])) p.items[n] = []; p.spent[n] = +p.spent[n] || 0; p.scores[n] = +p.scores[n] || 0; }
   return p; }
 const clone = o => JSON.parse(JSON.stringify(o ?? {}));
-const KEEP = ['stats', 'reached', 'items', 'spent', 'scores', 'applied', 'sold', 'status', 'offer', 'round', 'far', 'used', 'picked', 'amap'];
+const KEEP = ['stats', 'reached', 'items', 'spent', 'scores', 'applied', 'sold', 'status', 'offer', 'round', 'far', 'used', 'picked', 'amap', 'auto', 'why', 'trail'];
 function mark(it) { if (!it?.flow) return; const p = playOf(it); if (!p.snaps || typeof p.snaps !== 'object') p.snaps = {};
   if (!p.snaps[p.step]) { const s = { t: Date.now() }; for (const k of KEEP) s[k] = clone(p[k]); p.snaps[p.step] = s; } }
 /* 把一次生效包起来：算出前后数值差、新达到的位分、发出去的结果，存到 applied[题][角色] */
@@ -1548,9 +1626,26 @@ function applyD(it, role, d, why) {
   if (hpKey && !wasDead && (st[hpKey] ?? 1) <= 0) onDeath(it, role, why);
   bump(it, role); persistSoon(); }
 const cond = (it, role, w) => { const v = playOf(it).stats[role]?.[w.stat] ?? 0; return (w.gte == null || v >= w.gte) && (w.lt == null || v < w.lt); };
-function bump(it, role) { syncSoon(); renderRound(it); const old = $(`.rc[data-role="${role}"]`), r = it.flow.roles.find(x => x.name === role); if (!old || !r) return; const n = roleCard(it, r); old.replaceWith(n); gsap.fromTo($$('.rc__v, .rc__rank', n), { scale: 1.45 }, { scale: 1, duration: .7, ease: 'elastic.out(1,.4)' }); }
-function rolesPane() { const p = el('section', 'pane'), rc = el('div', 'roundc'); rc.id = 'roundc'; p.append(paneH('角色', rc)); const box = el('div', 'roles'); box.id = 'roles'; const ol = el('ol', 'log'); ol.id = 'log'; p.append(box, ol); return p; }
-function renderRoles(it) { const box = $('#roles'); if (box) box.replaceChildren(...it.flow.roles.map(r => roleCard(it, r))); renderRound(it); }
+function bump(it, role) { syncSoon(); renderRound(it); renderFwd(it); const old = $(`.rc[data-role="${role}"]`), r = it.flow.roles.find(x => x.name === role); if (!old || !r) return; const n = roleCard(it, r); old.replaceWith(n); gsap.fromTo($$('.rc__v, .rc__rank', n), { scale: 1.45 }, { scale: 1, duration: .7, ease: 'elastic.out(1,.4)' }); }
+function rolesPane() { const p = el('section', 'pane'), rc = el('div', 'roundc'); rc.id = 'roundc'; p.append(paneH('角色', rc)); const box = el('div', 'roles'); box.id = 'roles'; const fw = el('div', 'fwd'); fw.id = 'fwd'; fw.hidden = true; const ol = el('ol', 'log'); ol.id = 'log'; p.append(box, fw, ol); return p; }
+function renderRoles(it) { const box = $('#roles'); if (box) box.replaceChildren(...it.flow.roles.map(r => roleCard(it, r))); renderRound(it); renderFwd(it); }
+const atOk = (f, p, n) => !n.at || p.far >= f.steps.findIndex(s => s.id === n.at);
+function mapState(it) { const f = it.flow, M = f?.map; if (!M) return null; const p = playOf(it), role = meOf(it), hasIn = new Set((M.edges || []).map(e => e[1]));
+  const nodes = (M.nodes || []).map(n => { const on = n.when ? condOk(it, role, n.when) && atOk(f, p, n) : !hasIn.has(n.id); return { ...n, on, state: on ? 'on' : n.reach ? (condOk(it, role, n.reach) ? 'open' : 'off') : '' }; });
+  if (nodes.some(n => n.end && n.on)) nodes.forEach(n => { if (n.end && !n.on) n.state = 'off'; });
+  return { title: M.title || '结局流程', cols: M.cols || [], nodes, edges: M.edges || [] }; }
+const FWD = { on: '已达成', open: '还有可能', off: '已错过', '': '' };
+function renderFwd(it) { const w = $('#fwd'), m = it.flow && mapState(it); if (!w) return; w.hidden = !m; if (!m) return;
+  const h = el('div', 'fwd__h'); h.append(el('b', '', '结局走向'), btn('mini-b mini-b--ghost', '流程图', () => openMapOv(it)));
+  const ends = m.nodes.filter(n => n.end), list = el('div', 'fwd__l');
+  for (const n of [...ends].sort((a, b) => ['on', 'open', '', 'off'].indexOf(a.state) - ['on', 'open', '', 'off'].indexOf(b.state))) { const r = el('div', 'fwd__r is-' + (n.state || 'na')); r.append(el('i'), el('span', '', n.label + (n.sub ? ' · ' + n.sub : '')), el('em', '', FWD[n.state]));
+    if (n.state === 'open' && n.hint) r.append(el('small', '', n.hint)); r.title = n.hint || ''; list.append(r); }
+  w.replaceChildren(h, list); }
+function openMapOv(it) { const m = mapState(it); if (!m) return; $('#mapov')?.remove(); const o = el('div', 'mapov'), h = el('div', 'mapov__h'), box = el('div', 'mapov__b'); o.id = 'mapov';
+  const lg = el('div', 'mapov__lg'); [['on', '走过的路'], ['open', '还有可能'], ['off', '已错过']].forEach(([k, t]) => { const s = el('span', 'lg lg--' + k); s.append(el('i'), t); lg.append(s); });
+  const send = cf(btn('btn btn--primary', '发给玩家'), '确认把结局流程发给全体', ev => { push({ kind: 'map', title: m.title, text: '', map: { cols: m.cols, edges: m.edges, nodes: m.nodes.map(n => ({ id: n.id, col: n.col, label: n.label, sub: n.sub || '', desc: n.desc || '', hint: n.hint || '', end: !!n.end, on: n.on })) } }); doneFx(ev.currentTarget); });
+  const x = btn('ghost', '收起', () => gsap.to(o, { opacity: 0, y: 20, duration: .25, onComplete: () => o.remove() }));
+  h.append(el('h2', '', m.title), lg, el('span', 'tb__sp'), send, x); o.append(h, box); document.body.append(o); gsap.fromTo(o, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: .45, ease: 'expo.out', clearProps: 'transform' }); FlowMap.render(box, m); }
 function renderRound(it) { const rc = $('#roundc'); if (!rc) return; const p = playOf(it), any = Object.values(p.status).some(l => l.length);
   rc.replaceChildren(...(any ? [el('span', 'roundc__n', `第 ${p.round} 回合`), cf(btn('mini-b', '下一回合'), '确认下一回合', () => nextRound(it))] : [])); }
 function roleCard(it, r) {
@@ -1574,7 +1669,7 @@ function flowPane(it) {
   const sel_ = el('select', 'fsel'); sel_.id = 'fsel'; sel_.setAttribute('aria-label', '跳到某一步');
   f.steps.forEach((s, i) => { const o = el('option', '', `${s.act ? s.act.split(' ')[0] + ' · ' : ''}${s.title}`); o.value = i; sel_.append(o); });
   sel_.addEventListener('change', () => goStep(it, +sel_.value));
-  ctl.append(sel_, btn('ghost', '上一步', () => goStep(it, playOf(it).step - 1)), cnt, btn('ghost', '下一步', () => goStep(it, playOf(it).step + 1)));
+  ctl.append(sel_, btn('ghost', '上一步', () => { const p = playOf(it), t = p.trail.pop(); goStep(it, t ?? p.step - 1); persistSoon(); }), cnt, btn('ghost', '下一步', () => nextStep(it)));
   const nav = el('nav', 'fnav'); nav.id = 'fnav'; nav.setAttribute('aria-label', '流程'); let act = null;
   f.steps.forEach((s, i) => { if (s.act !== act) { act = s.act; nav.append(el('div', 'fnav__act', act)); } const b = btn('fnav__s', s.title, () => goStep(it, i)); b.dataset.i = i; nav.append(b); });
   const body = el('div', 'fbody'); body.id = 'fbody'; const wrap = el('div', 'fwrap'); wrap.append(nav, body);
@@ -1588,13 +1683,45 @@ function stepText(f, s) { const out = [];
     else if (b.t === 'quiz') out.push(b.q + '\n' + (b.options || []).join('　'));
   }
   return out.filter(Boolean).join('\n\n'); }
+/* 下一步往哪走：
+   1 这一步里选出了带 goto 的结果 → 跳过去；还有能跳走的选择没选完 → 先不走
+   2 步骤写了 next → 去那一步（"end" = 这条线结束）
+   3 否则往下走，跳过 if 条件不满足的步骤
+   落脚时把原因记在 why 里，显示在这一步顶上 */
+function pickAt(f, p, askId) { const [sid, rest] = askId.split('#'), s = f.steps.find(x => x.id === sid), seg = rest.split('/'); let b = s?.blocks?.[+seg[0]], key = `${sid}#${seg[0]}`;
+  for (const oi of seg.slice(1)) { const pk = p.picked[key], oc = b?.options?.[pk?.o]?.out?.[pk?.oc]; b = oc?.then ? libOf(f, oc.then) : null; key += '/' + oi; } return b; }
+function hasGoto(f, b, seen = new Set()) { if (!b || seen.has(b)) return false; seen.add(b); return (b.options || []).some(o => (o.out || []).some(oc => oc.goto || (oc.then && hasGoto(f, libOf(f, oc.then), seen)))); }
+function routeOf(it) { const f = it.flow, p = playOf(it), s = f.steps[p.step], role = meOf(it), at = id => f.steps.findIndex(x => x.id === id), keys = Object.keys(p.picked).filter(k => k.startsWith(s.id + '#'));
+  let best = null; for (const k of keys) { const b = pickAt(f, p, k), pk = p.picked[k], o = b?.options?.[pk.o], oc = o?.out?.[pk.oc];
+    if (oc?.goto && at(oc.goto) >= 0 && (!best || k.length > best.k.length)) { const pre = (o.out || []).slice(0, pk.oc).map(x => x.when && condTxt(f, x.when)).filter(Boolean); best = { k, i: at(oc.goto), why: `${s.title}选了「${short(o.label)}」${oc.when ? '（满足：' + condTxt(f, oc.when) + '）' : pre.length ? '（不满足：' + pre.join('；') + '）' : ''}` }; } }
+  if (best) return { i: best.i, why: best.why };
+  if ((s.blocks || []).some((b, bi) => b.t === 'pick' && !p.picked[`${s.id}#${bi}`] && hasGoto(f, b))) return { wait: '还没选完，选完才知道去哪' };
+  for (const k of keys) { const b = pickAt(f, p, k), pk = p.picked[k], oc = b?.options?.[pk.o]?.out?.[pk.oc]; if (oc?.then && !p.picked[k + '/' + pk.o] && hasGoto(f, libOf(f, oc.then))) return { wait: '还没选完，选完才知道去哪' }; }
+  if (s.next === 'end') return { end: true };
+  let i = s.next ? at(s.next) : p.step + 1; const skipped = [];
+  while (i >= 0 && i < f.steps.length && f.steps[i].if && !condOk(it, role, f.steps[i].if)) { skipped.push(`「${f.steps[i].title}」需要${condTxt(f, f.steps[i].if)}`); i = f.steps[i].next === 'end' ? -1 : f.steps[i].next ? at(f.steps[i].next) : i + 1; }
+  if (i < 0 || i >= f.steps.length) return { end: true };
+  const t = f.steps[i], why = [t.if ? '满足：' + condTxt(f, t.if) : '', skipped.length ? '跳过 ' + skipped.join('；') : ''].filter(Boolean).join('　');
+  return { i, why }; }
+function nextStep(it) { const p = playOf(it), r = routeOf(it), f = it.flow;
+  if (r.wait) { toast(r.wait); return; }
+  if (r.end) { toast('这条线已经走完'); return; }
+  p.trail.push(p.step); p.why[f.steps[r.i].id] = r.why || '';
+  goStep(it, r.i); autoPub(it); if (r.why) toast('自动跳到这里：' + r.why); }
+function autoPub(it) { const f = it.flow, p = playOf(it), s = f.steps[p.step]; if (!s || p.auto[s.id]) return;
+  const bi = (s.blocks || []).findIndex(b => ['say', 'pick', 'choice'].includes(b.t)); if (bi < 0) return; const b = s.blocks[bi]; let msg;
+  if (b.t === 'say') msg = { kind: 'text', title: s.title, text: b.text };
+  else if (b.t === 'choice') { const ask = askOf(s, b, bi); msg = { kind: 'text', title: s.title, text: b.prompt + '\n\n' + (b.options || []).map(o => o.label).join('\n'), ...(ask ? { ask } : {}) }; }
+  else { const askId = `${s.id}#${bi}`; if (p.picked[askId]) return; const ask = askOfPick(it, meOf(it), b, askId); if (!ask.options.length) return; p.amap[askId] = ask.map;
+    msg = { kind: 'text', title: b.title || s.title, text: [b.prompt, ask.options.join('\n')].filter(Boolean).join('\n\n'), ask: { id: ask.id, mode: 'vote', options: ask.options } }; }
+  p.auto[s.id] = 1; persistSoon(); push(msg); toast('已自动发布：' + msg.title); }
 function goStep(it, i) { const f = it.flow, p = playOf(it); if (i < 0 || i >= f.steps.length || i === p.step) return; const fwd = i > p.step; p.step = i; if (i > p.far) { p.far = i; nextRound(it, true); p.round = 1; } renderStep(it, false, fwd); renderRoles(it); persistSoon(); syncSoon(); syncBgm(); }
 function renderStep(it, first, fwd = true) {
   const f = it.flow, p = playOf(it), s = f.steps[p.step], body = $('#fbody'); if (!body) return;
-  $$('.fnav__s').forEach(b => b.classList.toggle('is-on', +b.dataset.i === p.step)); $(`.fnav__s[data-i="${p.step}"]`)?.scrollIntoView({ block: 'nearest' });
+  $$('.fnav__s').forEach(b => { const st = f.steps[+b.dataset.i]; b.classList.toggle('is-on', +b.dataset.i === p.step); b.classList.toggle('is-skip', !!st?.if && !condOk(it, meOf(it), st.if)); }); $(`.fnav__s[data-i="${p.step}"]`)?.scrollIntoView({ block: 'nearest' });
   const cnt = $('#fcount'); if (cnt) cnt.textContent = `${p.step + 1} / ${f.steps.length}`;
   const fs = $('#fsel'); if (fs) fs.value = String(p.step);
-  const head = el('div', 'fstep'), ht = el('div'); ht.append(el('div', 'fstep__act', s.act || ''), el('h3', 'fstep__t', s.title || '')); head.append(ht);
+  const head = el('div', 'fstep'), ht = el('div'); ht.append(el('div', 'fstep__act', s.act || ''), el('h3', 'fstep__t', s.title || '')); if (p.why[s.id]) ht.append(el('div', 'fstep__why', p.why[s.id])); head.append(ht);
   const all = stepText(f, s), qi = (s.blocks || []).findIndex(b => b.t === 'choice'), qa = qi >= 0 ? askOf(s, s.blocks[qi], qi) : null;
   const ha = el('div', 'fstep__a'); if (all) ha.append(pushBtn('发布本步', { kind: 'text', title: s.title, text: all, ...(qa ? { ask: qa } : {}) }));
   const rw = cf(btn('mini-b mini-b--ghost', '从这一步重新开始'), '确认回到这一步重来', () => rewindTo(it, p.step)); ha.append(rw); head.append(ha);
@@ -1613,7 +1740,7 @@ function applyAnswers(it, b, askId) { const ans = S.answers[askId] || {}, roles 
   if (b.mode === 'vote') { const cnt = {}; roles.forEach(r => { cnt[ans[r]] = (cnt[ans[r]] || 0) + 1; }); const max = Math.max(...Object.values(cnt)), top = Object.keys(cnt).filter(k => cnt[k] === max);
     if (top.length > 1) { toast('平票'); return; }
     if (playOf(it).applied?.[askId]?.['*']) { toast('已生效'); return; }
-    const o = b.options[+top[0]]; track(it, askId, '*', ps => (o.outcomes || []).forEach(oc => { runOutcome(it, o, oc, ''); ps.push(push({ kind: 'text', title: o.label, text: oc.text || '' })); })); toast('投票结果：' + o.label); refreshAsks(askId); return; }
+    const o = b.options[+top[0]]; api.closeAsk(askId); track(it, askId, '*', ps => (o.outcomes || []).forEach(oc => { runOutcome(it, o, oc, ''); ps.push(push({ kind: 'text', title: o.label, text: oc.text || '' })); })); toast('投票结果：' + o.label); refreshAsks(askId); return; }
   const done = playOf(it).applied?.[askId] || {}; let n = 0;
   for (const r of roles) { if (done[r]) continue; const o = (b.options || [])[ans[r]]; if (!o) continue; const oc = pickOutcome(it, o, r); if (!oc) continue;
     track(it, askId, r, ps => { runOutcome(it, o, oc, r); ps.push(push({ kind: 'text', title: o.label, text: oc.text || '' }, null, (oc.all || oc.multi || oc.who === '全员') ? 'all' : r)); }); n++; }
@@ -1678,8 +1805,8 @@ function blockEl(it, s, b, bi) {
         card.append(hh, seg, x); show(t); w.append(card); } return w; }
     default: return b.text ? (w.append(el('p', '', b.text)), w) : null; } }
 addEventListener('keydown', e => { if (S.view !== 'table' || !S.cur?.flow || e.target.closest('input, textarea, [contenteditable="true"]')) return;
-  if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); goStep(S.cur, playOf(S.cur).step + 1); }
-  if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); goStep(S.cur, playOf(S.cur).step - 1); } });
+  if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); nextStep(S.cur); }
+  if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); const p = playOf(S.cur), t = p.trail.pop(); goStep(S.cur, t ?? p.step - 1); persistSoon(); } });
 
 /* ---------- 配乐：剧本包里写好的曲谱（旋律、和弦、节奏），用小合成器现场演奏 ---------- */
 const DEFAULT_BGM = {
