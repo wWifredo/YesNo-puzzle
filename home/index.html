@@ -139,6 +139,10 @@ button { font: inherit; color: inherit; }
 .seg__b.is-on { background: #fff; color: var(--ink); box-shadow: 0 6px 14px -8px rgba(96,120,210,.7); }
 .jcard__foot { display: flex; align-items: center; gap: 8px; margin: auto 4px 0; padding-top: 4px; }
 .jcard__go { margin-left: auto; }
+.jcard__foot { flex-wrap: wrap; row-gap: 10px; }
+.jcard__act { display: flex; gap: 8px; width: 100%; }
+.jcard__act .jcard__go { margin-left: 0; flex: 1; }
+.jcard__re { height: 44px; }
 .jcard__x { position: absolute; top: 20px; right: 20px; z-index: 2; width: 32px; height: 32px; border: 0; border-radius: 50%; background: rgba(255,255,255,.9); display: grid; place-items: center; box-shadow: 0 8px 18px -8px rgba(19,32,26,.45); opacity: 0; transform: scale(.6); transition: opacity .25s, transform .25s; }
 .jcard:hover .jcard__x, .jcard__x:focus-visible { opacity: 1; transform: scale(1); }
 .jcard__x svg { width: 14px; height: 14px; fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; }
@@ -358,6 +362,37 @@ button { font: inherit; color: inherit; }
 .phase { display: inline-flex; flex-wrap: wrap; gap: 3px; padding: 4px; border-radius: 18px; background: var(--glass); box-shadow: var(--soft), inset 0 0 0 1px #fff; }
 .phase__b { border: 0; background: none; padding: 7px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; color: var(--muted); white-space: nowrap; }
 .phase__b.is-on { background: var(--ink); color: #fff; }
+.phase--none { display: none; }
+/* 准备页 */
+.prep { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(300px, .65fr); gap: 24px; min-height: 0; }
+.prep__cover { --h: 220; position: relative; display: grid; align-content: start; gap: 16px; padding: 34px 38px; border-radius: 32px; overflow: auto; min-height: 0;
+  background: radial-gradient(120% 80% at 0% 0%, hsl(var(--h) 90% 93%), rgba(255,255,255,.92) 55%); box-shadow: var(--soft), inset 0 0 0 1px #fff; }
+.prep__genre { justify-self: start; padding: 5px 14px; border-radius: 999px; background: #fff; font-size: 13px; font-weight: 800; letter-spacing: .12em; color: #7b5bd6; box-shadow: 0 8px 18px -10px rgba(96,120,210,.6); }
+.prep__title { margin: 0; font: 900 clamp(34px, 4.2vw, 60px)/1.15 "Noto Sans SC", sans-serif; text-wrap: balance; perspective: 600px; }
+.prep__sub { margin: 0; max-width: 40em; font: 500 17px/1.8 "Noto Sans SC", sans-serif; color: #3d4a44; }
+.prep__meta { display: flex; flex-wrap: wrap; gap: 8px; }
+.prep__intro { display: grid; gap: 8px; max-width: 44em; padding: 18px 20px; border-radius: 22px; background: rgba(255,255,255,.75); box-shadow: inset 0 0 0 1px #fff; }
+.prep__intro h2 { margin: 0; font-size: 14px; font-weight: 800; letter-spacing: .14em; color: #7b5bd6; }
+.prep__intro p { margin: 0; font: 500 16px/1.95 "Noto Sans SC", sans-serif; white-space: pre-wrap; }
+.prep__roles { display: flex; flex-wrap: wrap; gap: 12px; }
+.prep__role { --h: 220; display: grid; justify-items: center; gap: 4px; width: 112px; padding: 14px 8px 12px; border-radius: 20px; background: linear-gradient(170deg, hsl(var(--h) 85% 93%), #fff 70%); box-shadow: var(--soft), inset 0 0 0 1px #fff; text-align: center; }
+.prep__role .bub { width: 48px; height: 48px; display: grid; place-items: center; }
+.prep__role .bub b { position: relative; font: 900 20px "Noto Sans SC", sans-serif; color: rgba(19,32,26,.42); }
+.prep__role > b { font: 800 15px "Noto Sans SC", sans-serif; }
+.prep__role > span { font-size: 12px; font-weight: 700; color: #7b5bd6; }
+.prep__side { display: grid; align-content: center; justify-items: center; gap: 14px; padding: 28px 24px; border-radius: 32px; background: var(--glass); box-shadow: var(--soft), inset 0 0 0 1px #fff; min-height: 0; overflow: auto; }
+.prep__t { font: 800 15px "Noto Sans SC", sans-serif; letter-spacing: .1em; }
+.prep__qr { width: 210px; height: 210px; }
+.prep__n { font: 800 15px "Noto Sans SC", sans-serif; color: var(--muted); }
+.prep__ppl { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; min-height: 76px; max-width: 320px; }
+.prep__p { display: grid; justify-items: center; gap: 4px; width: 62px; border: 0; padding: 0; background: none; }
+.prep__p .bub { width: 50px; height: 50px; display: grid; place-items: center; transition: transform .25s cubic-bezier(.3,1.7,.5,1), box-shadow .25s; }
+.prep__p .bub b { position: relative; font: 800 18px "Noto Sans SC", sans-serif; color: rgba(19,32,26,.45); }
+.prep__p > span { font-size: 12px; font-weight: 700; max-width: 62px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prep__p:hover .bub, .prep__p.is-open .bub { transform: scale(1.12); box-shadow: 0 0 0 3px rgba(111,140,255,.5), var(--soft); }
+.prep__go { min-width: 220px; height: 58px; font-size: 18px; letter-spacing: .1em; }
+.prep__re { height: 40px; }
+@media (max-width: 1100px) { .prep { grid-template-columns: minmax(0, 1fr) 300px; } .prep__cover { padding: 26px; } .prep__qr { width: 180px; height: 180px; } }
 .tb__head { flex-wrap: wrap; row-gap: 8px; }
 .ansbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; background: rgba(111,140,255,.1); }
 .ansbar__n { font-size: 13px; font-weight: 700; color: #3d4a6b; margin-right: auto; }
@@ -365,6 +400,39 @@ button { font: inherit; color: inherit; }
 .whos { display: inline-flex; gap: 4px; flex-wrap: wrap; }
 .whochip { padding: 2px 9px; border-radius: 999px; background: var(--blue); color: #fff; font-size: 12px; font-weight: 800; }
 .whochip.is-done::after { content: ' ✓'; }
+/* 私聊 */
+.plist button.bub { border: 0; padding: 0; transition: transform .25s cubic-bezier(.3,1.7,.5,1), box-shadow .25s; }
+.plist button.bub:hover { transform: scale(1.12); box-shadow: 0 0 0 3px rgba(111,140,255,.45), 0 12px 24px -12px rgba(96,120,210,.8); }
+.plist button.bub.is-open { box-shadow: 0 0 0 3px var(--blue), 0 12px 24px -12px rgba(96,120,210,.8); }
+.ubadge { position: absolute; top: -3px; right: -3px; z-index: 2; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; display: grid; place-items: center; background: #d0457a; color: #fff; font: 800 11px "DM Mono", monospace; box-shadow: 0 0 0 2px #fff; animation: ub 1.6s ease-out infinite; }
+@keyframes ub { 0% { box-shadow: 0 0 0 2px #fff, 0 0 0 2px rgba(208,69,122,.5); } 100% { box-shadow: 0 0 0 2px #fff, 0 0 0 12px rgba(208,69,122,0); } }
+.chatw { position: fixed; right: 28px; bottom: 28px; z-index: 60; width: min(380px, calc(100vw - 40px)); height: min(540px, calc(100vh - 140px)); display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+  border-radius: 26px; background: rgba(255,255,255,.96); backdrop-filter: blur(18px); box-shadow: 0 40px 80px -30px rgba(40,60,120,.55), inset 0 0 0 1px #fff; overflow: hidden; }
+.chat__h { display: flex; align-items: center; gap: 10px; padding: 14px 14px 12px 16px; border-bottom: 1px solid rgba(19,32,26,.06); }
+.chat__av { width: 40px; height: 40px; flex: none; display: grid; place-items: center; }
+.chat__av b { position: relative; font: 800 16px "Noto Sans SC", sans-serif; color: rgba(19,32,26,.45); }
+.chat__t { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.chat__t b { font: 800 16px "Noto Sans SC", sans-serif; }
+.chat__role { padding: 2px 9px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 12px; font-weight: 700; }
+.chat__on { font-size: 12px; font-weight: 700; color: var(--muted); }
+.chat__on.is-on { color: #2f8f5b; }
+.chat__x { margin-left: auto; width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--chip); font-size: 15px; transition: transform .25s, background .2s, color .2s; }
+.chat__x:hover { background: var(--ink); color: #fff; transform: rotate(90deg); }
+.chat__list { display: flex; flex-direction: column; gap: 8px; padding: 14px; overflow-y: auto; overscroll-behavior: contain; }
+.chat__none { margin: auto; color: var(--muted); font-size: 13px; font-weight: 600; }
+.cmsg { max-width: 82%; display: grid; gap: 2px; }
+.cmsg p { margin: 0; padding: 9px 13px; border-radius: 18px; font: 500 14px/1.6 "Noto Sans SC", sans-serif; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cmsg .t { font: 500 10px "DM Mono", monospace; color: var(--muted); padding: 0 6px; }
+.cmsg--me { align-self: flex-end; justify-items: end; }
+.cmsg--me p { background: var(--ink); color: #fff; border-bottom-right-radius: 6px; }
+.cmsg--them { align-self: flex-start; }
+.cmsg--them p { background: var(--chip); border-bottom-left-radius: 6px; }
+.chat__f { display: flex; align-items: flex-end; gap: 8px; padding: 10px 12px 12px; border-top: 1px solid rgba(19,32,26,.06); }
+.chat__in { flex: 1; min-width: 0; resize: none; border: 0; outline: 0; border-radius: 18px; padding: 10px 14px; background: var(--chip); font: 500 14px/1.5 "Noto Sans SC", sans-serif; color: var(--ink); max-height: 120px; }
+.chat__in:focus { box-shadow: 0 0 0 2px rgba(111,140,255,.5); }
+.chat__send { flex: none; height: 40px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--ink); color: #fff; font-weight: 800; font-size: 14px; transition: transform .2s, background .2s, opacity .2s; }
+.chat__send:hover:not(:disabled) { transform: translateY(-2px); background: #2d4136; }
+.chat__send:disabled { opacity: .35; }
 .fstep__a { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; align-items: center; }
 .reqs { display: grid; gap: 8px; margin: 0 0 10px; }
 .req { display: grid; gap: 6px; padding: 10px 12px; border-radius: 14px; background: rgba(255,186,73,.16); box-shadow: inset 0 0 0 1px rgba(255,170,40,.35); }
@@ -493,6 +561,20 @@ mount(document.getElementById('sky'), 'aurora-curtains', { palette: { bg: '#ffff
 </script>
 <script>
 gsap.registerPlugin(CustomEase, CustomWiggle, SplitText, ScrambleTextPlugin, MotionPathPlugin);
+/* 入场动画一律「从某处回到原位」并在结束时清掉行内样式：
+   同一元素连着做两次 from，第二次会把第一次的起点当终点，元素就停在半透明或看不见；
+   元素带 CSS 过渡时，from 也会在过渡半途读到错误的终点；
+   另外动画留下的行内 transform 会盖住 CSS 的悬停效果。 */
+(() => { const N = { x: 0, y: 0, xPercent: 0, yPercent: 0, scale: 1, scaleX: 1, scaleY: 1, rotation: 0, rotationX: 0, rotationY: 0, opacity: 1, autoAlpha: 1 };
+  const META = new Set(['duration', 'ease', 'stagger', 'delay', 'onComplete', 'onStart', 'onUpdate', 'clearProps', 'overwrite', 'transformOrigin', 'immediateRender']);
+  const cssTf = t => { try { return gsap.utils.toArray(t).some(e => e instanceof Element && !e.style.transform && getComputedStyle(e).transform !== 'none'); } catch (_) { return true; } };
+  const conv = (t, v) => { if (!v || typeof v !== 'object') return null; const a = {}, b = {}; let tf = false, n = 0;
+    for (const [k, val] of Object.entries(v)) { if (k in N) { a[k] = val; b[k] = N[k]; n++; if (k !== 'opacity' && k !== 'autoAlpha') tf = true; } else if (META.has(k)) b[k] = val; else return null; }
+    if (!n || (tf && cssTf(t))) return null;
+    if (!('clearProps' in b)) b.clearProps = [tf && 'transform', ('opacity' in a || 'autoAlpha' in a) && 'opacity', 'autoAlpha' in a && 'visibility'].filter(Boolean).join(',');
+    return [a, b]; };
+  const gf = gsap.from.bind(gsap); gsap.from = (t, v) => { const c = conv(t, v); return c ? gsap.fromTo(t, c[0], c[1]) : gf(t, v); };
+  const TL = gsap.core.Timeline.prototype, tf = TL.from; TL.from = function (t, v, pos) { const c = conv(t, v); return c ? this.fromTo(t, c[0], c[1], pos) : tf.call(this, t, v, pos); }; })();
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], R = gsap.utils.random;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const loop = (t, v) => RM ? null : gsap.to(t, { yoyo: true, repeat: -1, ease: 'sine.inOut', ...v });
@@ -507,7 +589,7 @@ const BOOT = window.__JBS_BOOT__ || null, SERVER = !!BOOT;
 const ADDR = BOOT ? (BOOT.lan?.urls?.[0] || location.origin + '/p') : 'http://192.168.1.20:8848/p';
 const QR = typeof BOOT?.lan?.qr === 'string' && BOOT.lan.qr.startsWith('data:image/svg+xml;base64,') ? atob(BOOT.lan.qr.split(',')[1]) : '';
 const TYPES = { trpg: '跑团', soup: '海龟汤', jbs: '剧本杀' };
-const S = { lvl: 0, view: 'lib', items: [], cur: null, busy: false, f: 'all', q: '', posts: [], log: [], players: [], seats: {}, table: null, answers: {}, requests: [] };
+const S = { lvl: 0, view: 'lib', items: [], cur: null, busy: false, f: 'all', q: '', posts: [], log: [], players: [], seats: {}, table: null, answers: {}, requests: [], chats: {}, chatRead: {}, chatOpen: '', seatIds: {} };
 
 /* ---------- 画布 ---------- */
 const canv = ['#sea', '#bubbles', '#trail'].map(s => $(s));
@@ -594,6 +676,7 @@ const api = SERVER ? {
   release: role => post('/api/seat', { host: true, role, release: true }).catch(() => {}),
   clearAnswers: ask => post('/api/answers/clear', { ask }).catch(() => {}),
   resolve: (rid, ok) => post('/api/request/resolve', { rid, ok }).catch(() => {}),
+  chat: (to, text) => post('/api/chat/host', { to, text }).catch(() => toast('没发出去')),
   roll: (expr, skill, hidden) => post('/api/roll', { expr, skill, hidden, host: true }).catch(e => { if (e.code !== 'slow') toast('掷骰失败'); }),
   note: text => post('/api/note', { text }).catch(() => {}),
   quit: () => post('/api/quit', {}),
@@ -607,6 +690,7 @@ const api = SERVER ? {
   release: async () => {},
   clearAnswers: async ask => onLive({ type: 'answers', ask, answers: {} }),
   resolve: async rid => onLive({ type: 'requests', requests: (S.requests || []).filter(r => r.id !== rid) }),
+  chat: async (to, text) => onLive({ type: 'chat', pid: to, name: S.chats[to]?.name || '玩家', msg: { id: rid(), from: 'host', text, t: Date.now() } }),
   roll: async (expr, skill, hidden) => { const [, n, f] = /(\d+)d(\d+)/.exec(expr); const rolls = Array.from({ length: +n }, () => 1 + Math.floor(Math.random() * +f));
     const e = { kind: 'roll', who: '主持人', host: true, expr, rolls, total: rolls.reduce((a, c) => a + c, 0), hidden, t: Date.now(), id: rid() };
     if (+n === 1 && +f === 100 && skill >= 1) { e.skill = skill; e.level = coc(e.total, skill); } onLog(e); },
@@ -619,7 +703,7 @@ const toast = m => { const t = $('#toast'); t.textContent = m; gsap.killTweensOf
 const pill = $('.vtab__pill');
 const movePill = (v, instant) => { const t = $(`.vtab[data-view="${v}"]`); $$('.vtab').forEach(b => { b.classList.toggle('is-on', b === t); b.setAttribute('aria-selected', b === t); });
   gsap.to(pill, { x: t.offsetLeft - 5, width: t.offsetWidth, duration: instant ? 0 : .7, ease: 'back.out(1.7)' }); };
-function go(v) { if (v === S.view || S.busy) return; S.busy = true;
+function go(v) { if (v === S.view || S.busy) return; S.busy = true; if (v !== 'table') closeChat();
   const down = v === 'table', from = $('#view-' + S.view), to = $('#view-' + v);
   S.view = v; movePill(v); if (down) renderTable(); else window.__sky?.resume?.(); syncBgm();
   fizzAt(innerWidth / 2, innerHeight * .8, 20);
@@ -664,9 +748,10 @@ const okSrc = s => typeof s === 'string' && (/^\/_blob\/[a-f0-9]{24}\.(jpg|png|w
 const norm = x => ({ id: txt(x?.id) || rid(), type: TYPES[x?.type] ? x.type : 'trpg', title: txt(x?.title) || '未命名', url: txt(x?.url), host: txt(x?.host), text: typeof x?.text === 'string' ? x.text.slice(0, 200000) : '',
   images: Array.isArray(x?.images) ? x.images.filter(okSrc).slice(0, 300) : [], hue: Math.abs(Number(x?.hue) | 0) % 360, qn: 0, state: x?.state === 'error' ? 'error' : 'ok',
   ...(isFlow(x?.flow) ? { flow: x.flow, play: x.play && typeof x.play === 'object' ? x.play : undefined } : {}),
-  ...(x?.live && typeof x.live === 'object' ? { live: { phase: PHASES.includes(x.live.phase) ? x.live.phase : 'lobby', session: txt(x.live.session) || rid() } } : {}) });
+  ...(x?.live && typeof x.live === 'object' ? { live: { phase: PHASES.includes(x.live.phase) ? x.live.phase : 'lobby', session: txt(x.live.session) || rid(), started: !!x.live.started, begun: !!x.live.begun || ['pick', 'play'].includes(x.live.phase) } } : {}) });
 const PHASES = ['lobby', 'intro', 'pick', 'play'];
-const liveOf = it => { if (!it.live || typeof it.live !== 'object') it.live = { phase: 'lobby', session: rid() }; return it.live; };
+const liveOf = it => { if (!it.live || typeof it.live !== 'object') it.live = { phase: 'lobby', session: rid(), started: false, begun: false }; return it.live; };
+const hasProg = it => !!(it.live?.begun || it.play?.step > 0);
 const isFlow = f => !!f && typeof f === 'object' && Array.isArray(f.steps) && f.steps.length > 0 && Array.isArray(f.roles);
 const persist = () => api.save(S.items.filter(i => i.state !== 'loading').map(({ qn, ...i }) => i));
 const fmtLen = n => n >= 10000 ? (n / 10000).toFixed(1) + ' 万字' : n + ' 字';
@@ -685,9 +770,11 @@ function cardEl(it) {
   const meta = el('p', 'jcard__meta' + (it.state === 'error' ? ' is-err' : ''), it.state === 'error' ? (it.url ? '没能抓取 · ' + it.host : '没能导入') : it.flow ? `${it.flow.steps.length} 步流程 · ${it.flow.roles.length} 个角色` : [it.host, it.text ? fmtLen(it.text.length) : '', it.images.length === 1 ? '1 张图' : ''].filter(Boolean).join(' · ') || ' ');
   const seg = el('div', 'seg');
   for (const [k, v] of Object.entries(TYPES)) seg.append(btn('seg__b' + (it.type === k ? ' is-on' : ''), v, e => { it.type = k; $$('.seg__b', seg).forEach(b => b.classList.toggle('is-on', b === e.currentTarget)); persist(); counts(); applyFilter(); gsap.fromTo(e.currentTarget, { scale: .85 }, { scale: 1, duration: .6, ease: 'elastic.out(1,.4)' }); }));
-  const foot = el('div', 'jcard__foot'), go_ = btn('btn btn--primary jcard__go', '开桌', () => openTable(it.id));
+  const foot = el('div', 'jcard__foot'), act = el('div', 'jcard__act'), prog = hasProg(it), go_ = btn('btn btn--primary jcard__go', prog ? '继续游玩' : '开始游玩', () => openTable(it.id, true));
   if (it.state === 'loading') go_.disabled = true;
-  foot.append(seg, go_);
+  foot.append(seg); act.append(go_);
+  if (prog) { const re = cf(btn('ghost jcard__re', '从头开始'), '确认从头开始', () => { S.cur = it; restart(it); }); re.title = '点两下：清空进度，从头开始'; act.append(re); }
+  foot.append(act);
   const x = btn('jcard__x', null, () => removeItem(it.id, a)); x.setAttribute('aria-label', '移除'); x.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
   a.append(cov, h, meta, foot, x); magnet(go_); tilt(a); return a;
 }
@@ -785,14 +872,16 @@ $$('.side__item').forEach(b => b.addEventListener('click', () => { S.f = b.datas
 /* ---------- 牌桌直播：推送、骰子、玩家 ---------- */
 function onLive(m) {
   if (m.type === 'init' && m.build) { if (S.build && S.build !== m.build) { location.reload(); return; } S.build = m.build; }
-  if (m.type === 'init') { S.posts = Array.isArray(m.posts) ? m.posts : []; S.log = Array.isArray(m.log) ? m.log : []; S.players = Array.isArray(m.players) ? m.players : []; S.seats = m.seats || {}; S.answers = m.answers || {}; S.requests = Array.isArray(m.requests) ? m.requests : []; renderLog(); renderPlayers(); renderPosts(); markLive(); refreshAsks(); renderReqs(); }
+  if (m.type === 'init') { S.posts = Array.isArray(m.posts) ? m.posts : []; S.log = Array.isArray(m.log) ? m.log : []; S.players = Array.isArray(m.players) ? m.players : []; S.seats = m.seats || {}; S.answers = m.answers || {}; S.requests = Array.isArray(m.requests) ? m.requests : []; S.seatIds = m.seatIds || {}; S.chats = m.chats || {};
+    for (const [k, c] of Object.entries(S.chats)) S.chatRead[k] = Math.max(S.chatRead[k] || 0, c.msgs?.at(-1)?.t || 0); renderChat(); renderLog(); renderPlayers(); renderPosts(); markLive(); refreshAsks(); renderReqs(); }
   else if (m.type === 'requests') { const old = new Set((S.requests || []).map(r => r.id)); S.requests = Array.isArray(m.requests) ? m.requests : []; renderReqs(S.requests.filter(r => !old.has(r.id))); }
   else if (m.type === 'answers') { S.answers[m.ask] = m.answers || {}; refreshAsks(m.ask); }
   else if (m.type === 'post') { S.posts.push(m.post); renderPosts(true); markLive(); }
   else if (m.type === 'retract') { const ids = new Set(m.ids || []); S.posts = S.posts.filter(x => !ids.has(x.id)); renderPosts(); markLive(); }
-  else if (m.type === 'reset') { S.posts = []; S.seats = {}; S.answers = {}; S.requests = []; renderPosts(); markLive(); refreshAsks(); renderReqs(); }
+  else if (m.type === 'chat') onChat(m);
+  else if (m.type === 'reset') { S.posts = []; S.seats = {}; S.answers = {}; S.requests = []; S.chats = {}; S.chatRead = {}; closeChat(); renderPosts(); markLive(); refreshAsks(); renderReqs(); }
   else if (m.type === 'log') onLog(m.entry);
-  else if (m.type === 'players' || m.type === 'table') { if (Array.isArray(m.players)) S.players = m.players; if (m.seats) S.seats = m.seats; renderPlayers(); } }
+  else if (m.type === 'players' || m.type === 'table') { if (Array.isArray(m.players)) S.players = m.players; if (m.seats) S.seats = m.seats; if (m.seatIds) S.seatIds = m.seatIds; renderPlayers(); renderChat(); } }
 if (SERVER) { const es = new EventSource('/api/live?role=host'); es.onmessage = e => { try { onLive(JSON.parse(e.data)); } catch (_) {} }; }
 const hhmm = t => { const d = new Date(t || Date.now()); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
 function logRow(e) {
@@ -815,12 +904,13 @@ function showRes(e) { const b = $('#resn'), l = $('#resl'); if (!b) return; cons
   if (e.level === '大成功' || e.level === '大失败') { const c = mid($('#resb')); burst(c.x, c.y, c.r, 30); fizzAt(c.x, c.y, 30); } }
 function renderPlayers() {
   const ul = $('#plist'), pc = $('#pcount'); if (pc) pc.textContent = `在线 ${S.players.length}`;
-  if (!ul) return;
+  if (!ul) { renderPrepPeople(); return; }
   const online = new Set(S.players.map(x => x.role).filter(Boolean));
-  const rows = S.players.map(x => ({ name: x.name, role: x.role, on: true })).concat(Object.entries(S.seats || {}).filter(([r]) => !online.has(r)).map(([r, n]) => ({ name: n, role: r, on: false })));
-  ul.replaceChildren(...rows.map(x => { const li = el('li'); if (!x.on) li.classList.add('is-off'); const b = el('span', 'bub bub--s'); b.append(el('b', '', [...x.name][0] || '?')); li.append(b, el('span', '', x.name));
+  const rows = S.players.map(x => ({ id: x.id, name: x.name, role: x.role, on: true })).concat(Object.entries(S.seats || {}).filter(([r]) => !online.has(r)).map(([r, n]) => ({ id: S.seatIds?.[r] || '', name: n, role: r, on: false })));
+  if (ul) ul.replaceChildren(...rows.map(x => { const li = el('li'); if (!x.on) li.classList.add('is-off'); const b = btn('bub bub--s pchat' + (x.id && x.id === S.chatOpen ? ' is-open' : ''), null, () => x.id && openChat(x.id)); b.dataset.pid = x.id || ''; b.append(el('b', '', [...x.name][0] || '?'));
+    const un = unreadOf(x.id); if (un) b.append(el('span', 'ubadge', un > 9 ? '9+' : String(un))); b.title = `和${x.name}私聊`; b.setAttribute('aria-label', `和${x.name}私聊${un ? `，${un} 条未读` : ''}`); li.append(b, el('span', '', x.name));
     if (x.role) { const r = cf(btn('prole', x.role), '解除', () => api.release(x.role)); r.title = '点两下解除这个座位'; li.append(r); } return li; }));
-  const none = $('#pnone'); if (none) none.hidden = rows.length > 0;
+  const none = $('#pnone'); if (none) none.hidden = rows.length > 0; renderPrepPeople();
   if (S.cur?.flow && $('#roles')) renderRoles(S.cur); }
 /* 玩家申请退回：重选某道题、换角色。主持人同意后才生效 */
 function renderReqs(fresh) { const box = $('#reqs'); if (!box) return; const list = S.requests || [];
@@ -833,6 +923,30 @@ function approveReq(r) { const it = S.cur;
   if (r.kind === 'answer' && it?.flow && revertAnswer(it, r.ask, r.role)) toast(`${r.role} 这道题的结果已退回，等玩家重新选`);
   else toast(r.kind === 'seat' ? `${r.name} 可以重新选角色了` : `${r.name} 可以重新选了`);
   api.resolve(r.id, true); }
+/* 私聊：点玩家头像打开，和这位玩家一对一说话 */
+const unreadOf = pid => pid ? (S.chats[pid]?.msgs || []).filter(m => m.from === 'player' && m.t > (S.chatRead[pid] || 0)).length : 0;
+const chatWho = pid => { const on = S.players.find(x => x.id === pid), role = on?.role || Object.keys(S.seatIds || {}).find(r => S.seatIds[r] === pid) || ''; return { name: on?.name || S.chats[pid]?.name || (role && S.seats?.[role]) || '玩家', role, on: !!on }; };
+function onChat(m) { const c = S.chats[m.pid] ||= { name: m.name, msgs: [] }; c.name = m.name || c.name; c.msgs.push(m.msg); if (c.msgs.length > 200) c.msgs.shift();
+  if (S.chatOpen === m.pid) { S.chatRead[m.pid] = m.msg.t; renderChat(m.msg); }
+  else if (m.msg.from === 'player') { toast(`${c.name}：${m.msg.text.slice(0, 30)}`); renderPlayers(); const a = $(`.pchat[data-pid="${m.pid}"]`); if (a) { gsap.fromTo(a, { scale: 1.35 }, { scale: 1, duration: .9, ease: 'elastic.out(1,.35)' }); const c2 = mid(a); burst(c2.x, c2.y, c2.r, 18); } } }
+function openChat(pid) { if (S.chatOpen === pid) { closeChat(); return; } const first = !S.chatOpen; S.chatOpen = pid; S.chatRead[pid] = S.chats[pid]?.msgs?.at(-1)?.t || Date.now(); renderChat(); renderPlayers();
+  const w = $('#chatw'); if (first && w) gsap.fromTo(w, { y: 40, scale: .9, opacity: 0, transformOrigin: '100% 100%' }, { y: 0, scale: 1, opacity: 1, duration: .6, ease: 'back.out(1.8)' }); setTimeout(() => $('#chatw .chat__in')?.focus(), 60); }
+function closeChat() { const w = $('#chatw'); S.chatOpen = ''; if (!w) return; gsap.to(w, { y: 30, scale: .92, opacity: 0, duration: .25, ease: 'power2.in', onComplete: () => w.remove() }); renderPlayers(); }
+function renderChat(fresh) { const pid = S.chatOpen; if (!pid) return;
+  let w = $('#chatw'); if (!w) { w = el('section', 'chatw'); w.id = 'chatw'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', '私聊'); document.body.append(w);
+    const h = el('div', 'chat__h'), list = el('div', 'chat__list'), f = el('form', 'chat__f'), ta = el('textarea', 'chat__in'), send = el('button', 'chat__send', '发送'); send.type = 'submit';
+    ta.rows = 1; ta.maxLength = 1000; ta.placeholder = '私下说给这位玩家'; ta.setAttribute('aria-label', '私聊内容');
+    ta.addEventListener('input', () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 120) + 'px'; send.disabled = !ta.value.trim(); });
+    ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); f.requestSubmit(); } if (e.key === 'Escape') closeChat(); });
+    f.addEventListener('submit', e => { e.preventDefault(); const t = ta.value.trim(); if (!t || !S.chatOpen) return; api.chat(S.chatOpen, t); ta.value = ''; ta.style.height = 'auto'; send.disabled = true; const c = mid(send); burst(c.x, c.y, 16, 12); });
+    send.disabled = true; f.append(ta, send); w.append(h, list, f); }
+  const who = chatWho(pid), h = w.querySelector('.chat__h'), av = el('span', 'bub bub--s chat__av'); av.append(el('b', '', [...who.name][0] || '?'));
+  const t = el('div', 'chat__t'); t.append(el('b', '', who.name)); if (who.role) t.append(el('span', 'chat__role', who.role)); t.append(el('span', 'chat__on' + (who.on ? ' is-on' : ''), who.on ? '在线' : '离线'));
+  const x = btn('chat__x', '✕', closeChat); x.setAttribute('aria-label', '关闭私聊'); h.replaceChildren(av, t, x);
+  const list = w.querySelector('.chat__list'), msgs = S.chats[pid]?.msgs || [];
+  list.replaceChildren(...(msgs.length ? msgs.map(m => { const d = el('div', 'cmsg ' + (m.from === 'host' ? 'cmsg--me' : 'cmsg--them')); d.append(el('p', '', m.text), el('span', 't', hhmm(m.t))); return d; }) : [el('p', 'chat__none', '还没有消息')]));
+  list.scrollTop = list.scrollHeight;
+  if (fresh && list.lastChild) gsap.from(list.lastChild, { y: 14, scale: .9, opacity: 0, duration: .45, ease: 'back.out(2)' }); }
 function markLive() {
   const imgs = new Set(S.posts.filter(x => x.kind === 'image').map(x => x.src)), txts = new Set(S.posts.filter(x => x.kind === 'text').map(x => x.text));
   $$('.thumb').forEach(b => b.classList.toggle('is-live', imgs.has(b.dataset.src)));
@@ -862,21 +976,35 @@ function syncTable(it) {
       stats[r.name] = { rank: f.ranks ? rankOf(f, st[f.ranks.stat] ?? 0) : '', dead: !!f.death && (st[f.death.stat] ?? 1) <= 0, stats: (f.stats || []).map(x => ({ name: x.name, value: st[x.key] ?? 0 })),
         ...(money ? { silver: `${((st[f.silver.stat] || 0) * (+f.silver.rate || 1) - (p.spent[r.name] || 0)).toLocaleString()} ${f.silver.unit || ''}`.trim(), items: [...p.items[r.name]] } : {}) }; } }
   const lv = liveOf(it), cov = (f && f.cover && typeof f.cover === 'object') ? f.cover : {};
-  api.table({ key: `${it.id}:${lv.session}`, title: it.title, phase: lv.phase, dice: f ? !!f.dice : it.type === 'trpg', pick: S.pickAt || 0, stats,
+  api.table({ key: `${it.id}:${lv.session}`, title: it.title, phase: lv.started ? (['pick', 'play'].includes(lv.phase) ? lv.phase : 'play') : 'lobby', dice: f ? !!f.dice : it.type === 'trpg', pick: S.pickAt || 0, stats,
     cover: { title: cov.title || it.title, subtitle: cov.subtitle || f?.tagline || it.host || '', players: cov.players || f?.players || '', duration: cov.duration || '', genre: cov.genre || TYPES[it.type] || '', intro: cov.intro || '' },
     roles: f ? f.roles.map(r => ({ name: r.name, tag: r.tag || '', intro: r.intro || '', detail: r.detail || '', brief: dtxt(f, r.stats) })) : [] }); }
 /* 开局阶段：大厅 → 开场展示 → 选角色 → 游戏中，主持人推进 */
 const PH_NAME = { lobby: '大厅', intro: '开场展示', pick: '选角色', play: '游戏中' };
 function phaseBar(it) { const lv = liveOf(it), wrap = el('div', 'phase'); wrap.setAttribute('role', 'group'); wrap.setAttribute('aria-label', '开局阶段');
-  PHASES.filter(k => k !== 'pick' || it.flow?.roles?.length).forEach((k, i) => { const b = btn('phase__b' + (lv.phase === k ? ' is-on' : ''), `${i + 1} ${PH_NAME[k]}`);
+  if (!it.flow?.roles?.length) return el('span', 'phase phase--none');
+  ['pick', 'play'].forEach((k, i) => { const b = btn('phase__b' + (lv.phase === k ? ' is-on' : ''), PH_NAME[k]);
     if (lv.phase === k) b.setAttribute('aria-current', 'step'); else cf(b, '确认：' + PH_NAME[k], () => setPhase(it, k)); wrap.append(b); }); return wrap; }
 function setPhase(it, k) { liveOf(it).phase = k; persist(); syncTable(it); $('.phase')?.replaceWith(phaseBar(it));
   toast({ lobby: '玩家回到大厅', intro: '玩家手机上正在展示这个剧本', pick: '玩家手机上弹出了角色卡', play: '游戏开始' }[k]); const c = mid($('.phase') || document.body); burst(c.x, c.y, 30, 18); }
-function restart(it) { if (it.flow) it.play = undefined; it.live = { phase: 'lobby', session: rid() }; it.qn = 0; S.answers = {}; S.requests = []; persist(); renderTable(); enter('table'); toast('已重新开始，玩家回到大厅'); }
+function restart(it) { if (it.flow) it.play = undefined; it.live = { phase: 'lobby', session: rid(), started: false, begun: false }; it.qn = 0; S.answers = {}; S.requests = []; closeChat(); persist();
+  if (S.view !== 'table') go('table'); else { renderTable(); enter('table'); } refreshCard(it); toast('已从头开始，玩家回到剧本介绍'); }
+const refreshCard = it => { const old = findNode(it.id); if (old) old.replaceWith(cardEl(it)); };
+/* 准备页的「开始游玩」：玩家手机同时进入选角色或游戏，主持人进入剧本界面 */
+function startGame(it, b) { const lv = liveOf(it), resume = lv.begun;
+  if (!['pick', 'play'].includes(lv.phase)) lv.phase = it.flow?.roles?.length ? 'pick' : 'play';
+  lv.started = true; lv.begun = true; persist(); syncTable(it); refreshCard(it);
+  if (b) { const c = mid(b); burst(c.x, c.y, c.r * 1.4, 40); fizzAt(c.x, c.y, 60); }
+  toast(resume ? '继续游玩' : lv.phase === 'pick' ? '开始！玩家正在选角色' : '开始！');
+  gsap.timeline().to('.prep__cover', { x: -60, opacity: 0, scale: .94, filter: 'blur(10px)', duration: .55, ease: 'power3.in' }, 0)
+    .to('.prep__side', { x: 60, opacity: 0, scale: .94, filter: 'blur(10px)', duration: .55, ease: 'power3.in' }, .05)
+    .to('#tbl .tb__head', { y: -20, opacity: 0, duration: .4 }, 0)
+    .add(() => { renderTable(); enter('table'); syncBgm(); }); }
 let syncT = 0; const syncSoon = () => { clearTimeout(syncT); syncT = setTimeout(() => syncTable(S.cur), 250); };
 
 /* ---------- 开桌页 ---------- */
-const openTable = id => { S.cur = S.items.find(i => i.id === id) || null; if (S.view === 'table') { renderTable(); enter('table'); syncBgm(); } else go('table'); };
+const openTable = (id, prep) => { const it = S.items.find(i => i.id === id) || null; if (prep && it && !(S.cur === it && liveOf(it).started)) { liveOf(it).started = false; persist(); } S.cur = it;
+  if (S.view === 'table') { renderTable(); enter('table'); syncBgm(); } else go('table'); };
 const qrSVG = seed => { let s = seed || 7, d = ''; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
   const finder = (x, y) => `M${x} ${y}h7v7h-7zM${x + 1} ${y + 1}v5h5v-5zM${x + 2} ${y + 2}h3v3h-3z`;
   for (let y = 0; y < 29; y++) for (let x = 0; x < 29; x++) { const inF = (x < 8 && y < 8) || (x > 20 && y < 8) || (x < 8 && y > 20); if (!inF && rnd() > .55) d += `<rect class="m" x="${x}" y="${y}" width="1" height="1"/>`; }
@@ -947,6 +1075,7 @@ function soupPanes(it) {
 function renderTable() {
   tbl.replaceChildren();
   const it = S.cur && S.items.includes(S.cur) ? S.cur : S.items.find(i => i.state === 'ok') || null; S.cur = it;
+  if (it && !liveOf(it).started) { renderPrep(it); return; }
   if (!it) { const w = el('div', 'tb-empty'), o = el('span', 'bub'); w.append(o, el('p', '', '还没有剧本'), btn('btn btn--primary glow', '去添加', () => go('lib'))); tbl.append(w); loop(o, { y: -14, scaleX: 1.04, scaleY: .96, duration: 1.8 }); return; }
   const head = el('div', 'tb__head'), back = btn('back', null, () => go('lib'));
   back.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg>'; back.append('剧本库');
@@ -959,6 +1088,30 @@ function renderTable() {
   else bodyEl.append(matPane(it), it.type === 'trpg' ? dicePane() : logPane('记录'), playersPane());
   tbl.append(head, bodyEl); if (it.flow) { renderStep(it, true); renderRoles(it); } renderLog(); renderPlayers(); renderPosts(); markLive(); syncTable(it); }
 
+/* ---------- 准备页：剧本介绍、前情提要、扫码入座、到场玩家、开始游玩 ---------- */
+function renderPrep(it) {
+  const f = it.flow, lv = liveOf(it), cov = (f?.cover && typeof f.cover === 'object') ? f.cover : {};
+  const head = el('div', 'tb__head'), back = btn('back', null, () => go('lib'));
+  back.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg>'; back.append('剧本库'); head.append(back);
+  const body = el('div', 'prep'), card = el('section', 'prep__cover'); card.style.setProperty('--h', it.hue);
+  card.append(el('span', 'prep__genre', cov.genre || TYPES[it.type] || ''), el('h1', 'prep__title irid', cov.title || it.title));
+  const sub = cov.subtitle || f?.tagline || ''; if (sub) card.append(el('p', 'prep__sub', sub));
+  const meta = el('div', 'prep__meta'); [cov.players || f?.players, cov.duration, f?.roles?.length ? `${f.roles.length} 个角色` : '', f ? `${f.steps.length} 步` : ''].filter(Boolean).forEach(t => meta.append(el('span', 'chipx', t))); if (meta.children.length) card.append(meta);
+  if (cov.intro) { const ib = el('div', 'prep__intro'); ib.append(el('h2', '', '前情提要'), el('p', '', cov.intro)); card.append(ib); }
+  if (f?.roles?.length) { const rr = el('div', 'prep__roles'); f.roles.forEach(r => { const d = el('div', 'prep__role'), b = el('span', 'bub bub--s'); b.append(el('b', '', [...r.name][0])); d.style.setProperty('--h', ([...r.name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % 360)); d.append(b, el('b', '', r.name), el('span', '', r.tag || '')); rr.append(d); }); card.append(rr); }
+  const side = el('section', 'prep__side'), qr = el('div', 'qr prep__qr'); qr.innerHTML = '<span class="ring"></span><span class="ring"></span><span class="ring"></span>' + (QR || qrSVG(7));
+  const ad = el('div', 'addr'), code = el('code', '', ADDR), cp = btn('copy', '复制', () => { const ok = () => toast('已复制'); try { navigator.clipboard.writeText(ADDR).then(ok, () => sel(code)); } catch (_) { sel(code); } }); ad.append(code, cp);
+  const n = el('b', 'prep__n'); n.id = 'prepn'; const ppl = el('div', 'prep__ppl'); ppl.id = 'prepppl';
+  const goB = btn('btn btn--primary glow prep__go', lv.begun ? '继续游玩' : '开始游玩', e => startGame(it, e.currentTarget)); magnet(goB);
+  side.append(el('b', 'prep__t', '扫码入座'), qr, ad, n, ppl, goB);
+  if (lv.begun) { const re = cf(btn('ghost prep__re', '从头开始'), '确认从头开始（清空进度）', () => restart(it)); side.append(re); }
+  body.append(card, side); tbl.append(head, body); S.prepSeen = new Set(); renderPrepPeople(); syncTable(it); }
+function renderPrepPeople() { const box = $('#prepppl'); if (!box) return; const ppl = S.players || [];
+  $('#prepn').textContent = ppl.length ? `已到 ${ppl.length} 位` : '等玩家扫码';
+  const seen = S.prepSeen || (S.prepSeen = new Set());
+  box.replaceChildren(...ppl.map(x => { const b = btn('prep__p' + (x.id === S.chatOpen ? ' is-open' : ''), null, () => x.id && openChat(x.id)); b.dataset.pid = x.id || ''; const o = el('span', 'bub bub--s'); o.append(el('b', '', [...x.name][0] || '?'));
+    const un = unreadOf(x.id); if (un) o.append(el('span', 'ubadge', un > 9 ? '9+' : String(un))); b.append(o, el('span', '', x.name)); b.title = `和${x.name}私聊`; return b; }));
+  [...box.children].forEach(b => { const id = b.dataset.pid; if (id && !seen.has(id)) { seen.add(id); gsap.from(b, { scale: 0, y: 20, duration: .9, ease: 'elastic.out(1,.45)' }); requestAnimationFrame(() => { const c = mid(b); burst(c.x, c.y, 26, 14); }); } }); }
 /* ---------- 按流程开桌：步骤、选项结果一键生效、角色数值与位分、拍卖成交、结局 ---------- */
 const statName = (f, k) => (f.stats || []).find(s => s.key === k)?.name || k;
 const dtxt = (f, d) => Object.entries(d || {}).filter(([, v]) => typeof v === 'number').map(([k, v]) => `${statName(f, k)} ${v > 0 ? '+' : ''}${v}`).join('，');
@@ -1219,6 +1372,16 @@ try { if (localStorage.getItem('jbs.bgm') === '1') addEventListener('pointerdown
 function enter(v) {
   if (v === 'lib') { gsap.from('.side > *', { x: -30, opacity: 0, stagger: .05, duration: .6, ease: 'back.out(2)' }); gsap.from('.jcard:not([hidden]), #addtile', { y: 40, opacity: 0, stagger: .05, duration: .8, ease: 'back.out(1.6)' }); return; }
   if (!S.cur) { gsap.from('.tb-empty > *', { y: 50, opacity: 0, stagger: .12, duration: .9, ease: 'back.out(1.8)' }); return; }
+  if ($('.prep')) { const chars = SplitText.create('.prep__title', { type: 'chars', charsClass: 'ch' }).chars;
+    gsap.timeline()
+      .from('.prep__cover', { x: -80, opacity: 0, scale: .94, duration: 1.1, ease: 'expo.out' }, 0)
+      .from(chars, { yPercent: 110, rotationX: -90, opacity: 0, stagger: .035, duration: .9, ease: 'expo.out' }, .15)
+      .from('.prep__cover > :not(.prep__title)', { y: 30, opacity: 0, stagger: .08, duration: .8, ease: 'expo.out' }, .3)
+      .from('.prep__role', { scale: .6, opacity: 0, stagger: .06, duration: .7, ease: 'back.out(2)' }, .6)
+      .from('.prep__side', { x: 80, opacity: 0, scale: .94, duration: 1.1, ease: 'expo.out' }, .1)
+      .from('.prep__qr', { rotationY: -60, opacity: 0, duration: 1.1, ease: 'expo.out' }, .35)
+      .from('.prep__go', { scale: .5, opacity: 0, duration: 1, ease: 'elastic.out(1,.5)' }, .6)
+      .from('#tbl .tb__head', { y: -20, opacity: 0, duration: .6, ease: 'back.out(2)' }, 0); return; }
   const chars = SplitText.create('.tb__title', { type: 'chars', charsClass: 'ch' }).chars;
   gsap.timeline()
     .from(chars, { yPercent: 110, rotationX: -90, opacity: 0, stagger: .03, duration: .9, ease: 'expo.out' }, 0)
