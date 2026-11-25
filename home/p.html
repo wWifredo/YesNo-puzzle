@@ -296,13 +296,6 @@ button:not(.vcard):not(.die):not(:disabled):active, .publist li:active, .tag--ro
 .die { transition: transform .25s cubic-bezier(.3, 1.7, .5, 1); }
 /* 鼠标：气泡光标圈，移到能点的东西上会变大；点击时溅起水花 */
 #fx { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 70; pointer-events: none; }
-.cur-dot, .cur-ring { position: fixed; left: 0; top: 0; z-index: 9999; border-radius: 50%; pointer-events: none; opacity: 0; }
-.cur-dot { width: 8px; height: 8px; margin: -4px 0 0 -4px; background: var(--ink); }
-.cur-ring { width: 44px; height: 44px; margin: -22px 0 0 -22px;
-  background: radial-gradient(circle at 32% 28%, rgba(255,255,255,.95) 0 8%, rgba(255,255,255,0) 18%), radial-gradient(circle, rgba(255,255,255,0) 58%, rgba(150,200,255,.35) 78%, rgba(200,160,255,.55) 92%, rgba(130,230,200,.7) 100%);
-  box-shadow: 0 6px 18px -6px rgba(96,120,210,.5); }
-.cur-ring.is-hot { background: radial-gradient(circle, rgba(111,140,255,.2), rgba(167,123,240,.16)); box-shadow: 0 0 0 2px rgba(111,140,255,.6), 0 6px 18px -6px rgba(96,120,210,.5); }
-body.ring, body.ring button, body.ring a, body.ring .vcard, body.ring .rcard, body.ring .publist li, body.ring .post__img, body.ring .tag--role { cursor: none; }
 body[data-view="pick"] main { max-width: 1100px; }
 @media (min-width: 900px) { .vcards { justify-content: center; grid-auto-columns: minmax(0, 250px); gap: 22px; padding-top: 34px; } .vcards.is-many { grid-auto-columns: 230px; justify-content: start; } .pick h1 { font-size: 30px; } }
 /* 和主持人私聊：右下角的气泡，点开才是聊天框 */
@@ -336,7 +329,6 @@ body[data-view="pick"] main { max-width: 1100px; }
 .chat__send { flex: none; height: 42px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--ink); color: #fff; font-weight: 800; font-size: 15px; }
 .chat__send:disabled { opacity: .35; }
 @media (hover: hover) { .chat__send:not(:disabled):hover { transform: translateY(-2px); background: #2a3d33; } }
-body.ring .chatb { cursor: none; }
 /* 进房间第一页：剧本介绍、前情提要、谁到了、等主持人开始 */
 body[data-view="intro"] main { max-width: 880px; }
 .introv { display: grid; gap: 18px; justify-items: center; padding-bottom: 90px; }
@@ -350,6 +342,17 @@ body[data-view="intro"] main { max-width: 880px; }
 @keyframes dot { 0%, 80%, 100% { transform: scale(.45); opacity: .35; } 40% { transform: scale(1); opacity: 1; } }
 .go2 { height: 56px; padding: 0 40px; border: 0; border-radius: 999px; background: var(--ink); color: #fff; font-size: 17px; font-weight: 800; letter-spacing: .12em; box-shadow: 0 18px 34px -14px rgba(19,32,26,.6); }
 @media (hover: hover) { .go2:hover { transform: translateY(-3px); background: #2a3d33; box-shadow: 0 24px 40px -16px rgba(19,32,26,.7); } }
+/* 光标：跟手的小圆点 + 一圈细环；细环移到能点的东西上会变成它的形状把它圈住 */
+html.has-cur, html.has-cur body, html.has-cur a, html.has-cur button, html.has-cur label, html.has-cur select, html.has-cur [role="button"], html.has-cur .vcard, html.has-cur .rcard, html.has-cur .jcard, html.has-cur .jcard__cover, html.has-cur .thumb, html.has-cur .para, html.has-cur .publist li, html.has-cur .post__img, html.has-cur .tag--role { cursor: none; }
+html.has-cur input, html.has-cur textarea, html.has-cur [contenteditable="true"] { cursor: text; }
+.cur, .cur-o { position: fixed; left: 0; top: 0; pointer-events: none; opacity: 0; transition: opacity .2s; }
+html.cur-on .cur, html.cur-on .cur-o { opacity: 1; }
+html.cur-text .cur, html.cur-text .cur-o { opacity: 0 !important; }
+.cur { z-index: 10000; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: #fff; mix-blend-mode: difference; }
+.cur-o { z-index: 9999; box-sizing: border-box; width: 30px; height: 30px; border-radius: 15px; border: 1.5px solid rgba(19,32,26,.32); transition: opacity .2s, border-color .2s, background-color .2s, box-shadow .2s; }
+.cur-o.is-hot { border-color: rgba(111,140,255,.95); background-color: rgba(111,140,255,.08); box-shadow: 0 0 0 4px rgba(111,140,255,.12); }
+.cur-o.is-down { border-color: #7b5bd6; background-color: rgba(123,91,214,.14); box-shadow: 0 0 0 2px rgba(123,91,214,.18); }
+html.has-cur .chatb, html.has-cur .pbw { cursor: none; }
 </style>
 </head>
 <body>
@@ -382,7 +385,6 @@ body[data-view="intro"] main { max-width: 880px; }
   <section id="v-pick" class="pick" hidden>
     <h1 class="irid">选择你的角色</h1>
     <div class="vcards" id="vcards"></div>
-    <p class="hint">点开角色卡看详情，确认后就固定了</p>
     <button class="skip" type="button" id="skip">只围观，不选角色</button>
   </section>
   <section id="v-mycard" class="mycard" hidden></section>
@@ -390,7 +392,7 @@ body[data-view="intro"] main { max-width: 880px; }
    <aside class="side">
     <section class="rcard" id="mine" hidden aria-label="我的角色卡"></section>
     <section class="box" id="dicebox" hidden aria-label="骰子">
-      <input class="skill" id="skill" type="number" inputmode="numeric" min="1" max="99" placeholder="技能值（d100 检定用）" aria-label="d100 检定的技能值">
+      <input class="skill" id="skill" type="number" inputmode="numeric" min="1" max="99" placeholder="技能值" aria-label="d100 检定的技能值">
       <div class="dice" id="dice"></div>
       <div class="rolls" id="rolls"></div>
     </section>
@@ -414,7 +416,7 @@ body[data-view="intro"] main { max-width: 880px; }
 <section class="chatp" id="chatp" hidden role="dialog" aria-label="和主持人私聊">
   <div class="chat__h"><span class="bub chat__av" aria-hidden="true"><b>主</b></span><b>主持人</b><button class="chat__x" id="chatx" type="button" aria-label="收起">✕</button></div>
   <div class="chat__list" id="chatlist"></div>
-  <form class="chat__f" id="chatf" autocomplete="off"><textarea class="chat__in" id="chatin" rows="1" maxlength="500" placeholder="悄悄告诉主持人" aria-label="私聊内容"></textarea><button class="chat__send" id="chatsend" type="submit" disabled>发送</button></form>
+  <form class="chat__f" id="chatf" autocomplete="off"><textarea class="chat__in" id="chatin" rows="1" maxlength="500" aria-label="私聊内容"></textarea><button class="chat__send" id="chatsend" type="submit" disabled>发送</button></form>
 </section>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="/assets/gsap/gsap.min.js"></script>
@@ -465,14 +467,33 @@ gsap.ticker.add(() => { if (!drops.length) return; xx.clearRect(0, 0, xc.width, 
   if (!drops.length) xx.clearRect(0, 0, xc.width, xc.height); });
 const HOT = 'button:not(:disabled), a, input, textarea, .vcard, .rcard, .pbw, .publist li, .post__img, .tag--role';
 const FINE = matchMedia('(hover: hover) and (pointer: fine)').matches;
-let ring = null;
-if (FINE && !RM) { const dot = el('div', 'cur-dot'); ring = el('div', 'cur-ring'); dot.setAttribute('aria-hidden', 'true'); ring.setAttribute('aria-hidden', 'true'); document.body.append(dot, ring); document.body.classList.add('ring');
-  const dx = gsap.quickTo(dot, 'x', { duration: .1 }), dy = gsap.quickTo(dot, 'y', { duration: .1 }), rx = gsap.quickTo(ring, 'x', { duration: .45, ease: 'power3' }), ry = gsap.quickTo(ring, 'y', { duration: .45, ease: 'power3' });
-  addEventListener('pointermove', () => gsap.to([dot, ring], { opacity: 1, duration: .3 }), { once: true });
-  addEventListener('pointermove', e => { dx(e.clientX); dy(e.clientY); rx(e.clientX); ry(e.clientY); });
-  document.addEventListener('pointerover', e => { const hot = !!e.target.closest(HOT); ring.classList.toggle('is-hot', hot); gsap.to(ring, { scale: hot ? 1.9 : 1, duration: .4, ease: 'back.out(2)', overwrite: 'auto' }); gsap.to(dot, { scale: hot ? .3 : 1, duration: .3, overwrite: 'auto' }); });
-  document.addEventListener('pointerleave', () => gsap.to([dot, ring], { opacity: 0, duration: .2 })); document.addEventListener('pointerenter', () => gsap.to([dot, ring], { opacity: 1, duration: .2 })); }
-addEventListener('pointerdown', e => { if (ring) gsap.fromTo(ring, { scale: 2.4 }, { scale: ring.classList.contains('is-hot') ? 1.9 : 1, duration: .7, ease: 'elastic.out(1,.4)' });
+/* 光标：小圆点完全跟手；细环稍微跟随，移到按钮上时变成按钮的形状圈住它（大块区域只放大成圆），按下收紧，输入框里换回系统光标 */
+function makeCursor(HOT) {
+  if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return null;
+  const root = document.documentElement, dot = el('div', 'cur'), ring = el('div', 'cur-o'); dot.setAttribute('aria-hidden', 'true'); ring.setAttribute('aria-hidden', 'true');
+  document.body.append(ring, dot); root.classList.add('has-cur'); gsap.set(ring, { xPercent: -50, yPercent: -50, x: -100, y: -100 });
+  const sx = gsap.quickSetter(dot, 'x', 'px'), sy = gsap.quickSetter(dot, 'y', 'px'), T = { duration: .16, ease: 'power3.out', overwrite: 'auto' };
+  const TEXT = 'input:not([type="button"]):not([type="submit"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), textarea, [contenteditable="true"]';
+  let px = -100, py = -100, hot = null, down = false, first = true;
+  const place = () => {
+    if (hot && hot.isConnected) { const r = hot.getBoundingClientRect();
+      if (r.width && r.width <= 380 && r.height <= 200) { const pad = 5, cx = r.left + r.width / 2, cy = r.top + r.height / 2, w = r.width + pad * 2, h = r.height + pad * 2, rad = Math.min((parseFloat(getComputedStyle(hot).borderTopLeftRadius) || 10) + pad, Math.min(w, h) / 2);
+        gsap.to(ring, { ...T, x: cx + (px - cx) * .1, y: cy + (py - cy) * .1, width: w, height: h, borderRadius: rad, scale: down ? .95 : 1 }); return; }
+      gsap.to(ring, { ...T, x: px, y: py, width: 48, height: 48, borderRadius: 24, scale: down ? .82 : 1 }); return; }
+    gsap.to(ring, { ...T, x: px, y: py, width: 30, height: 30, borderRadius: 15, scale: down ? .7 : 1 }); };
+  const setHot = t => { const h = t?.closest?.(HOT) || null; hot = h && !h.disabled && !h.closest('[aria-disabled="true"]') ? h : null; ring.classList.toggle('is-hot', !!hot); gsap.to(dot, { scale: hot ? .55 : 1, duration: .2, overwrite: 'auto' });
+    root.classList.toggle('cur-text', !!t?.closest?.(TEXT)); };
+  addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; px = e.clientX; py = e.clientY; sx(px); sy(py);
+    if (first) { first = false; gsap.set(ring, { x: px, y: py }); } root.classList.add('cur-on'); place(); }, { passive: true });
+  document.addEventListener('pointerover', e => { if (e.pointerType === 'mouse') { setHot(e.target); place(); } });
+  addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') return; down = true; ring.classList.add('is-down'); gsap.to(dot, { scale: .5, duration: .12, overwrite: 'auto' }); place(); });
+  addEventListener('pointerup', () => { down = false; ring.classList.remove('is-down'); gsap.to(dot, { scale: hot ? .55 : 1, duration: .3, ease: 'back.out(3)', overwrite: 'auto' }); place(); });
+  document.addEventListener('mouseleave', () => root.classList.remove('cur-on')); document.addEventListener('mouseenter', () => root.classList.add('cur-on'));
+  addEventListener('blur', () => root.classList.remove('cur-on'));
+  addEventListener('scroll', () => { if (hot) place(); }, { passive: true, capture: true });
+  return { refresh: () => { setHot(document.elementFromPoint(px, py)); place(); } }; }
+const CUR = makeCursor(HOT);
+addEventListener('pointerdown', e => {
   const t = e.target.closest(HOT); if (t) { burst(e.clientX, e.clientY, 8, 9); if (e.pointerType === 'touch') navigator.vibrate?.(6); } else if (!RM) fzAt(e.clientX, e.clientY, 6); });
 document.addEventListener('touchstart', () => {}, { passive: true });
 const toast = m => { const t = $('#toast'); t.textContent = m; gsap.killTweensOf(t); gsap.timeline().fromTo(t, { y: -20, opacity: 0, scale: .9 }, { y: 0, opacity: 1, scale: 1, duration: .5, ease: 'back.out(2)' }).to(t, { y: -10, opacity: 0, duration: .4 }, '+=2.4'); };
@@ -492,10 +513,10 @@ function armTap(b, hint, fn) { b.addEventListener('click', () => { if (b.classLi
 const pkey = (kind, ask) => kind === 'seat' ? 'seat' : 'answer:' + ask;
 async function request(kind, ask) {
   try { const r = await fetch('/api/request', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: pid, kind, ask }) });
-    if (!r.ok) { toast(r.status === 400 ? '这道题已经不用申请了' : '没发出去，再试一次'); return; }
-    pend.add(pkey(kind, ask)); toast('已发给主持人，等主持人同意'); fzAt(innerWidth / 2, innerHeight * .5, 24); navigator.vibrate?.(15); refresh(); } catch (_) { toast('连不上工坊'); } }
+    if (!r.ok) { toast(r.status === 400 ? '不用申请了' : '没发出去'); return; }
+    pend.add(pkey(kind, ask)); toast('已发出'); fzAt(innerWidth / 2, innerHeight * .5, 24); navigator.vibrate?.(15); refresh(); } catch (_) { toast('连不上工坊'); } }
 function reqBtn(kind, ask, label) { const wait = pend.has(pkey(kind, ask)), b = el('button', 'rq' + (wait ? ' is-wait' : '')); b.type = 'button';
-  b.append(el('span', '', wait ? '已申请，等主持人同意' : label)); if (wait) b.disabled = true; else confirmTap(b, '再点一次：发给主持人', () => request(kind, ask)); return b; }
+  b.append(el('span', '', wait ? '已申请' : label)); if (wait) b.disabled = true; else confirmTap(b, '确认申请', () => request(kind, ask)); return b; }
 const setPend = list => { pend = new Set((Array.isArray(list) ? list : []).map(x => pkey(x.kind, x.ask))); };
 
 /* 画面：入座 → 开场展示 → 选角色 → 游戏中 */
@@ -537,7 +558,7 @@ $('#jf').addEventListener('submit', e => { e.preventDefault(); const v = $('#nm'
 $('#skip').addEventListener('click', () => { skipped = true; route(); });
 
 /* 大厅：谁已经进来了 */
-function renderLobby() { const ppl = table?.people || []; $('#lobbyn').textContent = ppl.length ? `已经来了 ${ppl.length} 位` : '主持人开桌后就能开始';
+function renderLobby() { const ppl = table?.people || []; $('#lobbyn').textContent = ppl.length ? `已经来了 ${ppl.length} 位` : '';
   $('#people').replaceChildren(...ppl.map(n => { const d = el('div', 'person' + (n === name ? ' is-me' : '')), b = el('span', 'bub'); b.append(el('b', '', [...n][0] || '?')); d.append(b, el('span', '', n)); return d; })); }
 /* 开场展示：玩的是哪一本 */
 function renderCover() { const c = table?.cover || {}, box = $('#cover'), ph = table?.phase || 'lobby', started = ph === 'pick' || ph === 'play'; box.replaceChildren();
@@ -568,7 +589,6 @@ function openSheet(r) { $$('.sheet').forEach(x => x.remove());
   inn.append(h, el('p', '', r.detail || r.intro || '')); if (r.brief) inn.append(el('div', 'br', '初始：' + r.brief));
   const go = el('button', 'go', mineR ? '这是你的角色' : taker ? `${taker} 已经选了` : `确认选择 · ${r.name}`); go.type = 'button'; if (mineR || taker || role) go.disabled = true;
   inn.append(go); if (mineR && !SCREEN) inn.append(reqBtn('seat', '', '申请换角色'));
-  inn.append(el('div', 'warn', mineR ? '换角色要主持人同意' : role ? `你已经是 ${role}，要换请先在自己的角色卡里申请` : '选定后要换，需要主持人同意'));
   sh.append(inn); document.body.append(sh);
   const close = () => gsap.to(inn, { y: 60, opacity: 0, duration: .25, onComplete: () => sh.remove() });
   x.addEventListener('click', close); sh.addEventListener('click', e => { if (e.target === sh) close(); });
@@ -579,12 +599,12 @@ async function pick(r, done) {
     const j = await res.json().catch(() => ({}));
     if (res.status === 409 && j.code === 'taken') { toast(`${r} 已被 ${j.by || '别人'} 选了`); return; }
     if (res.status === 409 && j.code === 'locked') { toast(`你已经是 ${j.role}，不能再换`); return; }
-    if (!res.ok) { toast('没选上，再试一次'); return; }
+    if (!res.ok) { toast('没选上'); return; }
     role = r; done?.(); fzAt(innerWidth / 2, innerHeight / 2, 60); navigator.vibrate?.(30); route(); } catch (_) { toast('连不上工坊'); } }
 function renderMyCard() { const r = (table?.roles || []).find(x => x.name === role), box = $('#v-mycard'); if (!r) { box.replaceChildren(); return; }
   const others = Object.entries(seats).filter(([k]) => k !== role).map(([k, v]) => `${v} → ${k}`);
   const c = vcard(r, { view: true }); c.addEventListener('click', () => openSheet(r));
-  box.replaceChildren(el('div', 'hint', '你的角色'), c, reqBtn('seat', '', '申请换角色'), el('p', 'hint', others.length ? '其他人：' + others.join('，') : '等其他人选角色'), el('p', 'hint', '等主持人开始游戏')); }
+  box.replaceChildren(c, reqBtn('seat', '', '申请换角色')); if (others.length) box.append(el('p', 'hint', others.join('　'))); }
 
 /* 实时连接 */
 function connect() {
@@ -597,7 +617,7 @@ function connect() {
     if (m.type === 'init') { inited = true; posts = Array.isArray(m.posts) ? m.posts : []; rolls = Array.isArray(m.rolls) ? m.rolls : []; mine = m.mine || {}; setPend(m.pending); chat = Array.isArray(m.chat) ? m.chat : []; setTable(m, true); route(); renderChat(); }
     else if (m.type === 'table') { if (Array.isArray(m.posts)) { posts = m.posts; mine = m.mine || {}; setPend(m.pending); openId = ''; $('#stage').dataset.id = ''; } setTable(m); route(); if (Array.isArray(m.posts)) refresh(); playFx(); }
     else if (m.type === 'reqres') { pend.delete(pkey(m.kind, m.ask));
-      const say = m.ok ? (m.kind === 'seat' ? '主持人同意了，重新选角色吧' : '主持人同意了，重新选吧') : '主持人没有同意'; hold = { text: say, until: Date.now() + 2500 }; toast(say); navigator.vibrate?.(m.ok ? [20, 30, 20] : 40);
+      const say = m.ok ? (m.kind === 'seat' ? '可以重新选角色了' : '可以重新选了') : '主持人没有同意'; hold = { text: say, until: Date.now() + 2500 }; toast(say); navigator.vibrate?.(m.ok ? [20, 30, 20] : 40);
       if (m.ok) fzAt(innerWidth / 2, innerHeight * .4, 40); refresh(); }
     else if (m.type === 'post' && m.post) { posts.push(m.post); if (view === 'room') { renderRoom(false, m.post); if (m.post.ask && role) { gsap.fromTo('#choose', { scale: .9, y: -10 }, { scale: 1, y: 0, duration: .9, ease: 'elastic.out(1,.5)' }); navigator.vibrate?.([20, 30, 20]); } } if (m.post.to !== 'all') { toast('收到一条私人消息'); navigator.vibrate?.([30, 40, 30]); } }
     else if (m.type === 'retract') { const ids = new Set(m.ids || []); posts = posts.filter(p => !ids.has(p.id)); if (ids.has(openId)) openId = ''; if (view === 'room') renderRoom(); }
@@ -668,10 +688,10 @@ function playFx() { const q = fxq; fxq = null; if (!q || view !== 'room' || $('#
   const m = mid($('#mine')); fzAt(m.x, m.y + m.r, 18); }
 async function answer(askId, i) {
   try { const r = await fetch('/api/answer', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: pid, ask: askId, choice: i }) }); const j = await r.json().catch(() => ({}));
-    if (r.status === 403) { toast('选好角色后才能作答'); return; }
+    if (r.status === 403) { toast('先选角色'); return; }
     if (r.status === 409) { mine[askId] = j.choice; toast('你已经答过了'); }
-    else if (!r.ok) { toast('没提交上，再试一次'); return; }
-    else { mine[askId] = i; toast('已提交，等主持人结算'); fzAt(innerWidth / 2, innerHeight * .5, 30); navigator.vibrate?.(20); }
+    else if (!r.ok) { toast('没提交上'); return; }
+    else { mine[askId] = i; toast('已提交'); fzAt(innerWidth / 2, innerHeight * .5, 30); navigator.vibrate?.(20); }
     $('#stage').dataset.id = ''; renderRoom(); } catch (_) { toast('连不上工坊'); } }
 const qText = p => (p.text || '').split('\n\n')[0];
 function renderChoose() { const box = $('#choose'); if (SCREEN || !role) { box.hidden = true; return; }
@@ -682,9 +702,8 @@ function renderChoose() { const box = $('#choose'); if (SCREEN || !role) { box.h
   box.classList.toggle('is-open', my == null);
   p.ask.options.forEach((lab, i) => { const b = el('button', 'op' + (my === i ? ' is-mine' : '')); b.type = 'button'; b.append(el('span', 'ix', String.fromCharCode(65 + i)), el('span', '', lab.replace(/^[A-Za-z0-9]+[.、．]\s*/, '')));
     if (my != null) b.disabled = true; else armTap(b, '再点一次确认', () => { const m = mid(b); burst(m.x, m.y, m.r, 26); fzAt(m.x, m.y, 30); answer(p.ask.id, i); }); box.append(b); });
-  if (my != null) box.append(el('p', 'done', `你选了：${p.ask.options[my]}，等主持人结算`), reqBtn('answer', p.ask.id, '申请重选')); }
+  if (my != null) box.append(el('p', 'done', `你选了：${p.ask.options[my]}`), reqBtn('answer', p.ask.id, '申请重选')); }
 function askEl(p) { const box = el('div', 'ask'), my = mine[p.ask.id];
-  if (!role && !SCREEN) box.append(el('p', 'muted', '选好角色后才能作答'));
   p.ask.options.forEach((lab, i) => { const b = el('button', 'op' + (my === i ? ' is-mine' : ''), lab); b.type = 'button';
     if (my != null || !role || SCREEN) b.disabled = true; else confirmTap(b, `确认选：${lab}`, () => answer(p.ask.id, i)); box.append(b); });
   if (my != null) box.append(el('p', 'done', `你选了：${p.ask.options[my]}${p.ask.mode === 'vote' ? '（投票）' : ''}`));
@@ -695,7 +714,7 @@ function postEl(p, big) {
   if (p.kind === 'image' && p.src) { const im = el('img', 'post__img'); im.src = p.src; im.alt = p.title || '图片'; im.loading = 'lazy'; im.addEventListener('click', () => zoom(p.src)); c.append(im); }
   else if (p.kind === 'answer') { c.append(el('div', 'st-ans st-ans--' + p.text, p.text)); if (p.n) c.append(el('div', 'st-n', `第 ${p.n} 问`)); }
   else { const tx = el('p', 'post__t', p.ask ? qText(p) : (p.text || '')); if (!big) tx.classList.add('clamp'); c.append(tx); }
-  if (p.ask) c.append(el('span', 'anote', mine[p.ask.id] != null ? `你选了：${p.ask.options[mine[p.ask.id]]}` : role ? '请在上方「请你选择」里作答' : '选好角色后才能作答'));
+  if (p.ask && mine[p.ask.id] != null) c.append(el('span', 'anote', `你选了：${p.ask.options[mine[p.ask.id]]}`));
   return c; }
 const shortLabel = p => (p.title || KIND[p.kind] || '消息').replace(/^[A-Za-z0-9]+[.、．]\s*/, '').replace(/\s/g, '').slice(0, 4);
 function roleCardEl() { const r = (table?.roles || []).find(x => x.name === role), me = table?.me, c = el('div', 'rolecard'); if (!r) return c;
@@ -757,20 +776,22 @@ const chatKey = () => 'jbs.chat.' + (table?.key || '');
 const chatSeen = () => +store.get(chatKey()) || 0;
 const unread = () => chat.filter(m => m.from === 'host' && m.t > chatSeen()).length;
 function renderChat(fresh) {
-  const b = $('#chatb'), on = !SCREEN && !!name && view !== 'join'; b.hidden = !on; if (!on) { setChat(false); return; }
+  const b = $('#chatb'), on = !SCREEN && !!name && view !== 'join' && chat.some(m => m.from === 'host'); b.hidden = !on; if (!on) { setChat(false); return; }
   if (chatOn && chat.length) store.set(chatKey(), String(chat[chat.length - 1].t));
   const n = unread(), bd = $('#cbadge'); bd.hidden = !n; bd.textContent = n > 9 ? '9+' : String(n); b.setAttribute('aria-label', `和主持人私聊${n ? `，${n} 条未读` : ''}`);
   if (!chatOn) return;
   const list = $('#chatlist');
-  list.replaceChildren(...(chat.length ? chat.map(m => { const d = el('div', 'cmsg ' + (m.from === 'player' ? 'cmsg--me' : 'cmsg--them')); d.append(el('p', '', m.text), el('span', 't', hhmm(m.t))); return d; }) : [el('p', 'chat__none', '还没有消息')]));
+  list.replaceChildren(...(chat.length ? chat.map(m => { const d = el('div', 'cmsg ' + (m.from === 'player' ? 'cmsg--me' : 'cmsg--them')); d.append(el('p', '', m.text), el('span', 't', hhmm(m.t))); return d; }) : []));
   list.scrollTop = list.scrollHeight;
   if (fresh && list.lastChild) gsap.from(list.lastChild, { y: 14, scale: .9, opacity: 0, duration: .45, ease: 'back.out(2)' }); }
 function setChat(open) { if (open === chatOn) return; chatOn = open; const p = $('#chatp'), b = $('#chatb'); b.classList.toggle('is-open', open);
   if (open) { p.hidden = false; renderChat(); gsap.fromTo(p, { y: 40, scale: .85, opacity: 0, transformOrigin: '100% 100%' }, { y: 0, scale: 1, opacity: 1, duration: .6, ease: 'back.out(1.8)' }); if (FINE) setTimeout(() => $('#chatin').focus(), 80); }
   else gsap.to(p, { y: 30, scale: .9, opacity: 0, duration: .22, ease: 'power2.in', onComplete: () => { if (!chatOn) p.hidden = true; } }); }
-function onChat(msg) { chat.push(msg); if (chat.length > 200) chat.shift();
-  if (msg.from === 'host' && !chatOn) { toast('主持人：' + msg.text.slice(0, 26)); navigator.vibrate?.([30, 40, 30]); const b = $('#chatb'); gsap.fromTo(b, { scale: 1.4, rotation: -14 }, { scale: 1, rotation: 0, duration: 1, ease: 'elastic.out(1,.35)', clearProps: 'transform' }); const c = mid(b); burst(c.x, c.y, c.r, 20); fzAt(c.x, c.y, 24); }
-  renderChat(true); }
+/* 主持人发起私聊后，右下角才出现这个气泡；之后一直留着，随时可以点开看 */
+function onChat(msg) { const b = $('#chatb'), was = !b.hidden; chat.push(msg); if (chat.length > 200) chat.shift(); renderChat(true);
+  if (msg.from === 'host' && !chatOn && !b.hidden) { toast('主持人：' + msg.text.slice(0, 26)); navigator.vibrate?.([30, 40, 30]);
+    gsap.fromTo(b, was ? { scale: 1.4, rotation: -14 } : { scale: 0, rotation: -120 }, { scale: 1, rotation: 0, duration: was ? 1 : 1.3, ease: 'elastic.out(1,.35)', clearProps: 'transform' });
+    requestAnimationFrame(() => { const c = mid(b); burst(c.x, c.y, c.r * (was ? 1 : 1.6), was ? 20 : 32); fzAt(c.x, c.y, was ? 24 : 50); }); } }
 $('#chatb').addEventListener('click', () => setChat(!chatOn));
 $('#chatx').addEventListener('click', () => setChat(false));
 { const ta = $('#chatin'), send = $('#chatsend'), f = $('#chatf');
@@ -778,7 +799,7 @@ $('#chatx').addEventListener('click', () => setChat(false));
   ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && FINE) { e.preventDefault(); f.requestSubmit(); } if (e.key === 'Escape') setChat(false); });
   f.addEventListener('submit', async e => { e.preventDefault(); const t = ta.value.trim(); if (!t) return; send.disabled = true;
     try { const r = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: pid, text: t }) });
-      if (r.status === 429) { toast('慢一点'); send.disabled = false; return; } if (!r.ok) { toast('没发出去，再试一次'); send.disabled = false; return; }
+      if (r.status === 429) { toast('慢一点'); send.disabled = false; return; } if (!r.ok) { toast('没发出去'); send.disabled = false; return; }
       ta.value = ''; ta.style.height = 'auto'; const c = mid(send); burst(c.x, c.y, 16, 12); } catch (_) { toast('连不上工坊'); send.disabled = false; } }); }
 $('#roletag').addEventListener('click', () => { if (view !== 'room' || $('#mine').hidden) return; const c = $('#mine'); c.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' }); setTimeout(() => { gsap.fromTo(c, { scale: .95 }, { scale: 1, duration: .9, ease: 'elastic.out(1,.4)' }); const m = mid(c); burst(m.x, m.y, m.r * .6, 20); }, 350); });
 if (SCREEN || name) connect();

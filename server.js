@@ -63,13 +63,50 @@ const readBody = (req, limit) => new Promise((ok, bad) => { const parts = []; le
   req.on("end", () => ok(Buffer.concat(parts))); req.on("error", bad); });
 
 let PORT = Number(process.env.PORT) || 8848;
+// 局域网地址：Wi-Fi、有线网卡排前面；VMware、VirtualBox、Hyper-V、VPN、代理软件的虚拟网卡排后面；主持人选过的地址排第一
+const VIRT = /vmware|virtualbox|vbox|vethernet|hyper-v|wsl|docker|loopback|tailscale|zerotier|radmin|hamachi|npcap|bluetooth|蓝牙|vpn|wintun|clash|mihomo|sing-?box|v2ray|\btap\b|tap-windows|\btun\b|utun|vnic|virtual|虚拟|bridge|^br-|^veth|awdl|llw|wireguard|host-only|仅主机/i;
+const REAL = /wi-?fi|wlan|无线|wireless|ethernet|以太网|^eth\d|^en\d|^wl/i;
+function lanList(){
+  const out = [];
+  for (const [name, list] of Object.entries(os.networkInterfaces())) for (const i of list || []) {
+    if (!(i.family === "IPv4" || i.family === 4) || i.internal || i.address.startsWith("169.254.")) continue;
+    const a = i.address, priv = a.startsWith("192.168.") || a.startsWith("10.") || /^172\.(1[6-9]|2\d|3[01])\./.test(a);
+    let sc = 0; if (VIRT.test(name)) sc += 100; else if (REAL.test(name)) sc -= 20; if (!priv) sc += 40; if (/^198\.1[89]\./.test(a)) sc += 80; if (/\.1$/.test(a)) sc += 8; if (cfg.lanIp === a) sc -= 1000;
+    out.push({ ip:a, name, sc });
+  }
+  return out.sort((x, y) => x.sc - y.sc);
+}
+const qrOf = url => { const q = qrcode(0, "M"); q.addData(url); q.make(); return "data:image/svg+xml;base64," + Buffer.from(q.createSvgTag({ cellSize:4, margin:2, scalable:true })).toString("base64"); };
 function lan(suffix = "/#play"){
-  const rank = a => a.startsWith("192.168.") ? 0 : a.startsWith("10.") ? 1 : /^172\.(1[6-9]|2\d|3[01])\./.test(a) ? 2 : 3;
-  const ips = Object.values(os.networkInterfaces()).flat().filter(i => i && (i.family === "IPv4" || i.family === 4) && !i.internal && !i.address.startsWith("169.254.")).map(i => i.address).sort((a, b) => rank(a) - rank(b));
-  const urls = ips.map(ip => `http://${ip}:${PORT}${suffix}`);
-  let qr = "";
-  if (urls[0]) { const q = qrcode(0, "M"); q.addData(urls[0]); q.make(); qr = "data:image/svg+xml;base64," + Buffer.from(q.createSvgTag({ cellSize:4, margin:2, scalable:true })).toString("base64"); }
-  return { urls, qr };
+  const list = lanList().map(x => ({ ip:x.ip, name:x.name, url:`http://${x.ip}:${PORT}${suffix}` }));
+  return { urls:list.map(x => x.url), qr:list[0] ? qrOf(list[0].url) : "", list:list.map(x => ({ ...x, qr:qrOf(x.url) })) };
+}
+// 主持人选定的地址：记下来，下次排第一
+async function setLan(req, res){
+  let b; try { b = JSON.parse(await readBody(req, 1024)); } catch { return json(res, 400, { code:"bad_json" }); }
+  const ip = String(b.ip || ""); if (!lanList().some(x => x.ip === ip)) return json(res, 400, { code:"bad_ip" });
+  cfg = { ...cfg, lanIp:ip }; try { fs.writeFileSync(CFG_F, JSON.stringify(cfg, null, 2), { mode:0o600 }); } catch {}
+  json(res, 200, { ok:true });
+}
+// 放行防火墙：Windows 弹出管理员确认，点「是」后给这个程序加一条入站允许规则（所有网络类型）
+const FW = "JBS Workshop";
+const fwHas = () => new Promise(r => exec(`netsh advfirewall firewall show rule name="${FW}"`, { windowsHide:true }, e => r(!e)));
+async function firewall(req, res){
+  if (process.platform !== "win32") return json(res, 200, { win:false });
+  if (req.method === "GET") return json(res, 200, { win:true, rule:await fwHas() });
+  askFirewall(); json(res, 200, { ok:true });
+}
+function askFirewall(){
+  const exe = process.execPath.replace(/'/g, "''");
+  const ps = `Start-Process -FilePath 'netsh.exe' -Verb RunAs -WindowStyle Hidden -ArgumentList 'advfirewall firewall add rule name="${FW}" dir=in action=allow program="${exe}" enable=yes profile=any'`;
+  try { const c = spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-EncodedCommand", Buffer.from(ps, "utf16le").toString("base64")], { windowsHide:true, stdio:"ignore" });
+    c.on("error", e => console.error("[firewall]", e.message)); } catch (e) { console.error("[firewall]", e.message); }
+}
+// 第一次在这台电脑上运行这个程序时：防火墙里没有放行规则，就请 Windows 弹一次确认，点「是」后玩家手机才连得进来
+async function autoFirewall(){
+  if (process.platform !== "win32" || process.env.JBS_NO_OPEN || cfg.fwFor === process.execPath) return;
+  cfg = { ...cfg, fwFor:process.execPath }; try { fs.writeFileSync(CFG_F, JSON.stringify(cfg, null, 2), { mode:0o600 }); } catch {}
+  if (!(await fwHas())) askFirewall();
 }
 
 /* ---------------- 页面 ---------------- */
@@ -86,7 +123,7 @@ function serveIndex(req, res){
 let homeTpl = null;
 function serveHome(req, res){
   homeTpl ||= fs.readFileSync(path.join(PUB, "home.html"), "utf8");
-  const boot = { host: true, lan: lan("/p"), gui: IS_GUI };
+  const boot = { host: true, lan: lan("/p"), gui: IS_GUI, win: process.platform === "win32" };
   const html = homeTpl.replace("<!--BOOT-->", `<script>window.__JBS_BOOT__=${JSON.stringify(boot).replace(/</g, "\\u003c")}</script>`);
   res.writeHead(200, { "content-type":MIME[".html"], "cache-control":"no-store" }); res.end(html);
 }
@@ -448,6 +485,8 @@ const server = http.createServer(async (req, res) => {
       if (p === "/api/note" && req.method === "POST") { let b; try { b = JSON.parse(await readBody(req, 8192)); } catch { return json(res, 400, { code:"bad_json" }); } pushLog({ kind:"note", who:"主持人", text:String(b.text || "").slice(0, 300) }); return json(res, 200, { ok:true }); }
       if (p === "/api/library") return library(req, res);
       if (p === "/api/fetch" && req.method === "POST") return fetchPage(req, res);
+      if (p === "/api/lan" && req.method === "POST") return setLan(req, res);
+      if (p === "/api/firewall") return firewall(req, res);
       if (p === "/api/quit" && req.method === "POST") { json(res, 200, { ok:true }); setTimeout(() => process.exit(0), 300); return; }
       return json(res, 404, { code:"not_found" });
     }
@@ -481,5 +520,6 @@ server.on("listening", () => {
   console.log("\n  数据保存在：" + DATA);
   console.log("  关闭这个窗口即可退出。\n");
   if (!process.env.JBS_NO_OPEN) openApp(local);
+  setTimeout(autoFirewall, 2500);
 });
 server.listen(PORT, "0.0.0.0");
