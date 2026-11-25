@@ -621,6 +621,16 @@ html.cur-text .cur, html.cur-text .cur-o { opacity: 0 !important; }
 .mapov__b .fm { height: 100%; }
 .fstep__why { margin-top: 6px; padding: 6px 10px; border-radius: 10px; background: rgba(123,91,214,.1); color: #5b3fb8; font-size: 12px; font-weight: 700; line-height: 1.6; }
 .fnav__s.is-skip { opacity: .38; }
+.nett { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(19,32,26,.06); }
+.nett__b { border: 0; border-radius: 999px; padding: 6px 14px; background: none; font-weight: 700; font-size: 13px; color: rgba(19,32,26,.6); transition: background .25s, color .25s, transform .2s cubic-bezier(.3,1.7,.5,1); }
+.nett__b:hover { transform: translateY(-1px); color: var(--ink); }
+.nett__b.is-on { background: #fff; color: var(--ink); box-shadow: 0 6px 14px -8px rgba(19,32,26,.4); }
+.qr[hidden], .addr[hidden], .wan[hidden] { display: none !important; }
+.qr.is-empty::after { content: "外网"; position: absolute; inset: 12px; display: grid; place-items: center; border-radius: 12px; background: rgba(19,32,26,.04); color: rgba(19,32,26,.3); font-weight: 800; font-size: 22px; letter-spacing: .3em; }
+.wan { display: grid; justify-items: center; gap: 8px; width: 100%; }
+.wan__in { width: 100%; height: 36px; padding: 0 12px; border: 0; border-radius: 12px; background: rgba(19,32,26,.05); box-shadow: inset 0 0 0 1px rgba(19,32,26,.08); font: 500 13px var(--font-mono); text-align: center; outline: none; transition: box-shadow .2s, background .2s; }
+.wan__in:focus { background: #fff; box-shadow: inset 0 0 0 2px #7b5bd6; }
+.wan__p { font-size: 12px; font-weight: 700; color: rgba(19,32,26,.5); }
 </style>
 </head>
 <body>
@@ -729,6 +739,7 @@ const txt = v => typeof v === 'string' ? v.trim() : '';
 const BOOT = window.__JBS_BOOT__ || null, SERVER = !!BOOT;
 let ADDR = BOOT ? (BOOT.lan?.urls?.[0] || location.origin + '/p') : 'http://192.168.1.20:8848/p';
 let QR = typeof BOOT?.lan?.qr === 'string' && BOOT.lan.qr.startsWith('data:image/svg+xml;base64,') ? atob(BOOT.lan.qr.split(',')[1]) : '';
+const WAN = BOOT?.wan && typeof BOOT.wan === 'object' ? BOOT.wan : null;
 const NETS = (Array.isArray(BOOT?.lan?.list) ? BOOT.lan.list : []).filter(x => typeof x?.qr === 'string' && x.qr.startsWith('data:image/svg+xml;base64,') && typeof x.url === 'string');
 const TYPES = { trpg: '跑团', soup: '海龟汤', jbs: '剧本杀' };
 const S = { lvl: 0, view: 'lib', items: [], cur: null, busy: false, f: 'all', q: '', posts: [], log: [], players: [], seats: {}, table: null, answers: {}, requests: [], chats: {}, chatRead: {}, chatOpen: '', seatIds: {}, auction: null };
@@ -1228,8 +1239,7 @@ function qrBubble() {
   const wrap = el('div', 'qrw'), b = btn('qrb bub bub--s', null), pop = el('div', 'qrpop'); pop.hidden = true;
   b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 20h2M20 14v2"/></svg>';
   b.setAttribute('aria-label', '邀请玩家：显示二维码'); b.setAttribute('aria-expanded', 'false'); b.title = '邀请玩家';
-  const qr = el('div', 'qr'); qr.innerHTML = '<span class="ring"></span><span class="ring"></span><span class="ring"></span>' + (QR || qrSVG(7));
-  pop.append(el('b', 'qrpop__t', '扫码入座'), qr, addrBox(qr));
+  pop.append(el('b', 'qrpop__t', '扫码入座'), ...inviteEl(''));
   const set = open => { pop.hidden = !open; b.setAttribute('aria-expanded', String(open)); if (open) { gsap.fromTo(pop, { scale: .4, opacity: 0, transformOrigin: '90% 0%' }, { scale: 1, opacity: 1, duration: .7, ease: 'elastic.out(1,.6)' }); const c = mid(b); burst(c.x, c.y, 20, 12); } };
   b.addEventListener('click', e => { e.stopPropagation(); set(pop.hidden); });
   pop.addEventListener('click', e => e.stopPropagation());
@@ -1244,12 +1254,28 @@ async function copyText(text, b, codeEl) { let ok = false;
     gsap.fromTo(b, { scale: .8 }, { scale: 1, duration: .6, ease: 'elastic.out(1,.4)', clearProps: 'transform' }); b._ct = setTimeout(() => { b.textContent = '复制'; b.classList.remove('is-ok', 'is-bad'); }, 1800); }
   if (!ok && codeEl) sel(codeEl); }
 /* 二维码地址：有好几块网卡时，点地址换下一个，换过的记下来 */
+const svgOf = d => d && d.startsWith('data:image/svg+xml;base64,') ? atob(d.split(',')[1]) : '';
+function inviteEl(extra) {
+  const mkQr = (svg, k) => { const q = el('div', `qr ${extra} is-${k}`); q.innerHTML = '<span class="ring"></span><span class="ring"></span><span class="ring"></span>' + svg; return q; };
+  const lanQ = mkQr(QR || qrSVG(7), 'lan'), lanA = addrBox(lanQ); if (!WAN) return [lanQ, lanA];
+  const wanQ = mkQr('', 'wan'), wanA = el('div', 'wan'), tabs = el('div', 'nett');
+  const draw = () => { wanQ.querySelector('svg')?.remove(); wanQ.insertAdjacentHTML('beforeend', svgOf(WAN.qr)); wanQ.classList.toggle('is-empty', !WAN.qr);
+    const inp = el('input', 'wan__in'); inp.value = (WAN.addr || '').replace(/^http:\/\//, ''); inp.placeholder = '穿透地址，如 xxx.natfrp.cloud:12345'; inp.spellcheck = false; inp.setAttribute('aria-label', '外网穿透地址');
+    const save = async () => { const v = inp.value.trim(); if (v === (WAN.addr || '').replace(/^http:\/\//, '') || v === WAN.addr) return;
+      try { Object.assign(WAN, await post('/api/wan', { addr: v })); $$('.wan').forEach(w => w._draw?.()); toast(v ? '外网地址已保存' : '已清除'); } catch (_) { toast('地址不对'); } };
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') inp.blur(); }); inp.addEventListener('change', save);
+    const rows = []; if (WAN.url) { const ad = el('div', 'addr'), code = el('code', '', WAN.url); ad.append(code, btn('copy', '复制', e => copyText(WAN.url, e.currentTarget, code))); rows.push(ad); }
+    rows.push(inp, el('span', 'wan__p', `穿透到本机端口 ${WAN.port}`)); wanA.replaceChildren(...rows); };
+  wanA._draw = draw;
+  const show = k => { S.net = k; [lanQ, lanA].forEach(n => { n.hidden = k !== 'lan'; }); [wanQ, wanA].forEach(n => { n.hidden = k !== 'wan'; }); $$('.nett__b', tabs).forEach(b => b.classList.toggle('is-on', b.dataset.k === k)); };
+  [['lan', '同一 Wi-Fi'], ['wan', '外网']].forEach(([k, t]) => { const b = btn('nett__b', t, () => { show(k); const q = k === 'lan' ? lanQ : wanQ; gsap.fromTo(q, { rotationY: -70, opacity: .2 }, { rotationY: 0, opacity: 1, duration: .7, ease: 'expo.out', clearProps: 'transform,opacity' }); }); b.dataset.k = k; tabs.append(b); });
+  draw(); show(S.net || 'lan'); return [tabs, lanQ, wanQ, lanA, wanA]; }
 function addrBox(qrEl) {
   const ad = el('div', 'addr'), code = el('code', '', ADDR), cp = btn('copy', '复制', e => copyText(ADDR, e.currentTarget, code)); ad.append(code, cp);
   if (NETS.length > 1) { code.classList.add('is-multi'); code.tabIndex = 0;
     const next = () => { const i = NETS.findIndex(x => x.url === ADDR), x = NETS[(i + 1) % NETS.length]; ADDR = x.url; QR = atob(x.qr.split(',')[1]);
       $$('.addr code').forEach(n => { n.textContent = ADDR; gsap.fromTo(n, { y: 8, opacity: 0 }, { y: 0, opacity: 1, duration: .4, ease: 'back.out(2)', clearProps: 'transform,opacity' }); });
-      $$('.qr').forEach(q => { q.querySelector('svg')?.remove(); q.insertAdjacentHTML('beforeend', QR); gsap.fromTo(q, { rotationY: -70, opacity: .2 }, { rotationY: 0, opacity: 1, duration: .8, ease: 'expo.out', clearProps: 'transform,opacity' }); });
+      $$('.qr.is-lan').forEach(q => { q.querySelector('svg')?.remove(); q.insertAdjacentHTML('beforeend', QR); gsap.fromTo(q, { rotationY: -70, opacity: .2 }, { rotationY: 0, opacity: 1, duration: .8, ease: 'expo.out', clearProps: 'transform,opacity' }); });
       if (SERVER) post('/api/lan', { ip: x.ip }).catch(() => {}); };
     code.addEventListener('click', next); code.addEventListener('keydown', e => { if (e.key === 'Enter') next(); }); }
   return ad; }
@@ -1304,11 +1330,10 @@ function renderPrep(it) {
   const meta = el('div', 'prep__meta'); [cov.players || f?.players, cov.duration, f?.roles?.length ? `${f.roles.length} 个角色` : '', f ? `${f.steps.length} 步` : ''].filter(Boolean).forEach(t => meta.append(el('span', 'chipx', t))); if (meta.children.length) card.append(meta);
   if (cov.intro) { const ib = el('div', 'prep__intro'); ib.append(el('h2', '', '前情提要'), el('p', '', cov.intro)); card.append(ib); }
   if (f?.roles?.length) { const rr = el('div', 'prep__roles'); f.roles.forEach(r => { const d = el('div', 'prep__role'), b = el('span', 'bub bub--s'); b.append(el('b', '', [...r.name][0])); d.style.setProperty('--h', ([...r.name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % 360)); d.append(b, el('b', '', r.name), el('span', '', r.tag || '')); rr.append(d); }); card.append(rr); }
-  const side = el('section', 'prep__side'), qr = el('div', 'qr prep__qr'); qr.innerHTML = '<span class="ring"></span><span class="ring"></span><span class="ring"></span>' + (QR || qrSVG(7));
-  const ad = addrBox(qr);
+  const side = el('section', 'prep__side');
   const n = el('b', 'prep__n'); n.id = 'prepn'; const ppl = el('div', 'prep__ppl'); ppl.id = 'prepppl';
   const goB = btn('btn btn--primary glow prep__go', lv.begun ? '继续游玩' : '开始游玩', e => startGame(it, e.currentTarget)); magnet(goB);
-  side.append(el('b', 'prep__t', '扫码入座'), qr, ad, n, ppl, goB);
+  side.append(el('b', 'prep__t', '扫码入座'), ...inviteEl('prep__qr'), n, ppl, goB);
   if (lv.begun) { const re = cf(btn('ghost prep__re', '从头开始'), '确认从头开始', () => restart(it)); side.append(re); }
   body.append(card, side); tbl.append(head, body); S.prepSeen = new Set(); renderPrepPeople(); syncTable(it); }
 function renderPrepPeople() { const box = $('#prepppl'); if (!box) return; const ppl = S.players || [];

@@ -51,7 +51,7 @@ const openBrowser = url => {
 let cfg = readJSON(CFG_F, {});
 
 const MIME = { ".html":"text/html; charset=utf-8", ".js":"text/javascript; charset=utf-8", ".css":"text/css; charset=utf-8", ".json":"application/json", ".woff2":"font/woff2", ".png":"image/png", ".jpg":"image/jpeg", ".jpeg":"image/jpeg", ".webp":"image/webp", ".gif":"image/gif", ".svg":"image/svg+xml", ".ico":"image/x-icon" };
-const isLocal = req => ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(req.socket.remoteAddress || "");
+const isLocal = req => !req.wan && ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(req.socket.remoteAddress || "");
 const json = (res, code, obj) => { res.writeHead(code, { "content-type":"application/json; charset=utf-8", "cache-control":"no-store" }); res.end(JSON.stringify(obj)); };
 const readBody = (req, limit) => new Promise((ok, bad) => { const parts = []; let n = 0;
   req.on("data", c => { n += c.length; if (n > limit) { bad(Object.assign(new Error("too large"), { code:"prompt_too_large" })); req.destroy(); } else parts.push(c); });
@@ -75,6 +75,17 @@ const qrOf = url => { const q = qrcode(0, "M"); q.addData(url); q.make(); return
 function lan(suffix = "/#play"){
   const list = lanList().map(x => ({ ip:x.ip, name:x.name, url:`http://${x.ip}:${PORT}${suffix}` }));
   return { urls:list.map(x => x.url), qr:list[0] ? qrOf(list[0].url) : "", list:list.map(x => ({ ...x, qr:qrOf(x.url) })) };
+}
+// 外网（樱花等内网穿透）：穿透到 WAN_PORT；主持人填上穿透给的地址，生成玩家链接和二维码
+let WAN_PORT = 0;
+const wanInfo = () => { const a = cfg.wanAddr || "", url = a ? a + "/p" : ""; return { port:WAN_PORT, addr:a, url, qr:url ? qrOf(url) : "" }; };
+async function setWan(req, res){
+  let b; try { b = JSON.parse(await readBody(req, 1024)); } catch { return json(res, 400, { code:"bad_json" }); }
+  let a = String(b.addr || "").trim().replace(/\/+$/, "").replace(/\/p$/, "");
+  if (a && !/^https?:\/\//i.test(a)) a = "http://" + a;
+  if (a && !/^https?:\/\/[a-z0-9.-]+(:\d{1,5})?$/i.test(a)) return json(res, 400, { code:"bad_addr" });
+  cfg = { ...cfg, wanAddr:a.toLowerCase() }; try { fs.writeFileSync(CFG_F, JSON.stringify(cfg, null, 2), { mode:0o600 }); } catch {}
+  json(res, 200, wanInfo());
 }
 // 主持人选定的地址：记下来，下次排第一
 async function setLan(req, res){
@@ -109,7 +120,7 @@ async function autoFirewall(){
 let homeTpl = null;
 function serveHome(req, res){
   homeTpl ||= fs.readFileSync(path.join(PUB, "home.html"), "utf8");
-  const boot = { host: true, lan: lan("/p"), gui: IS_GUI, win: process.platform === "win32" };
+  const boot = { host: true, lan: lan("/p"), wan: WAN_PORT ? wanInfo() : null, gui: IS_GUI, win: process.platform === "win32" };
   const html = homeTpl.replace("<!--BOOT-->", `<script>window.__JBS_BOOT__=${JSON.stringify(boot).replace(/</g, "\\u003c")}</script>`);
   res.writeHead(200, { "content-type":MIME[".html"], "cache-control":"no-store" }); res.end(html);
 }
@@ -416,7 +427,7 @@ function blob(req, res, id){
   fs.readFile(path.join(BLOBS, id), (e, buf) => { if (e) return json(res, 404, { code:"not_found" }); res.writeHead(200, { "content-type":MIME[path.extname(id)], "cache-control":"public, max-age=31536000, immutable" }); res.end(buf); });
 }
 
-const server = http.createServer(async (req, res) => {
+const handle = async (req, res) => {
   try {
     const url = new URL(req.url, "http://x"), p = url.pathname;
     if (p === "/" || p === "/index.html") { if (isLocal(req)) return serveHome(req, res); res.writeHead(302, { location:"/p" }); return res.end(); }
@@ -446,6 +457,7 @@ const server = http.createServer(async (req, res) => {
       if (p === "/api/library") return library(req, res);
       if (p === "/api/fetch" && req.method === "POST") return fetchPage(req, res);
       if (p === "/api/lan" && req.method === "POST") return setLan(req, res);
+      if (p === "/api/wan" && req.method === "POST") return setWan(req, res);
       if (p === "/api/firewall") return firewall(req, res);
       if (p === "/api/quit" && req.method === "POST") { json(res, 200, { ok:true }); setTimeout(() => process.exit(0), 300); return; }
       return json(res, 404, { code:"not_found" });
@@ -453,8 +465,13 @@ const server = http.createServer(async (req, res) => {
     if (req.method !== "GET" && req.method !== "HEAD") return json(res, 405, { code:"method" });
     serveStatic(req, res, p);
   } catch (e) { console.error(e); if (!res.headersSent) json(res, 500, { code:"server" }); else res.end(); }
-});
+};
+const server = http.createServer(handle);
 server.requestTimeout = 0; // 实时推送是长连接
+const wan = http.createServer((req, res) => { req.wan = true; handle(req, res); });
+wan.requestTimeout = 0; let wanTries = 0;
+wan.on("error", e => { if (e.code === "EADDRINUSE" && wanTries++ < 10) { WAN_PORT++; setTimeout(() => wan.listen(WAN_PORT, "127.0.0.1"), 50); } else { console.error("外网端口启动失败：", e.message); WAN_PORT = 0; } });
+wan.on("listening", () => console.log("  外网穿透：把穿透指向本机 127.0.0.1:" + WAN_PORT + "\n"));
 
 let tries = 0; const replaced = new Set();
 server.on("error", async e => {
@@ -479,6 +496,7 @@ server.on("listening", () => {
   l.urls.forEach(u => console.log("  玩家（同一 Wi-Fi）：" + u));
   console.log("\n  数据保存在：" + DATA);
   console.log("  关闭这个窗口即可退出。\n");
+  if (!WAN_PORT) { WAN_PORT = Number(process.env.WAN_PORT) || PORT + 1; wan.listen(WAN_PORT, "127.0.0.1"); }
   if (!process.env.JBS_NO_OPEN) openApp(local);
   setTimeout(autoFirewall, 2500);
 });
