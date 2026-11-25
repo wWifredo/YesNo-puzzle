@@ -394,7 +394,33 @@ html.has-cur .chatb, html.has-cur .pbw { cursor: none; }
 .rc__items .item { border: 0; cursor: pointer; transition: background .2s, color .2s, transform .2s; }
 .rc__items .item.is-on { background: var(--violet); color: #fff; }
 @media (hover: hover) { .rc__items .item:hover { transform: translateY(-2px); } }
-.rc__itemd { position: relative; margin: 0; padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.92); font: 500 13px/1.75 "Noto Sans SC", sans-serif; white-space: pre-wrap; }
+.rc__itemd { position: relative; display: grid; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.92); }
+.rc__itemd p { margin: 0; font: 500 13px/1.75 "Noto Sans SC", sans-serif; white-space: pre-wrap; }
+.rc__use { justify-self: start; height: 36px; padding: 0 22px; border: 0; border-radius: 999px; background: var(--ink); color: #fff; font-size: 14px; font-weight: 800; letter-spacing: .1em; }
+.rc__use.is-wait { background: rgba(255,186,73,.22); color: #9a5b00; }
+@media (hover: hover) { .rc__use:not(:disabled):hover { transform: translateY(-2px); background: #2a3d33; } }
+.use__seg { display: flex; flex-wrap: wrap; gap: 8px; }
+.use__opt, .use__t { height: 42px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--chip); font-size: 15px; font-weight: 800; }
+.use__opt.is-on { background: var(--violet); color: #fff; }
+.use__t.is-on { background: var(--ink); color: #fff; }
+@media (hover: hover) { .use__opt:not(.is-on):hover, .use__t:not(.is-on):hover { background: #fff; box-shadow: 0 0 0 2px var(--blue); transform: translateY(-2px); } }
+.use__one { font-size: 14px; font-weight: 800; color: var(--muted); }
+/* 死亡 */
+.death { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 24px; background: radial-gradient(circle at 50% 45%, rgba(60,10,22,.78), rgba(8,6,10,.94) 70%); transition: background 1s; }
+.death.is-up { background: radial-gradient(circle at 50% 45%, rgba(255,255,255,.96), rgba(232,244,252,.9) 70%); }
+.death__in { display: grid; justify-items: center; gap: 14px; text-align: center; }
+.death__t { font: 900 clamp(56px, 16vw, 120px)/1 "Noto Sans SC", sans-serif; color: #fff; letter-spacing: .12em; text-shadow: 0 0 40px rgba(208,69,122,.8); }
+.death.is-up .death__t { color: #2f8f5b; text-shadow: 0 0 40px rgba(130,230,200,.9); }
+.death.is-out .death__t { color: #c9cfd8; text-shadow: none; }
+.death__s { margin: 0; max-width: 26em; font: 600 16px/1.7 "Noto Sans SC", sans-serif; color: rgba(255,255,255,.82); }
+.death.is-up .death__s { color: var(--ink); }
+.rcard.is-dead .rcard__f { filter: grayscale(.9) brightness(.92); }
+.rc__sts { position: relative; display: flex; flex-wrap: wrap; gap: 6px; }
+.stb { padding: 4px 10px; border-radius: 999px; background: #eef3fa; font-size: 12px; font-weight: 800; }
+.stb.st-guard, .stb.st-reflect, .stb.st-redirect { background: rgba(111,140,255,.16); color: #3d55c8; }
+.stb.st-dot { background: rgba(208,69,122,.14); color: #b0305f; }
+.stb.st-skip, .stb.st-hide { background: rgba(255,186,73,.2); color: #8a5300; }
+.stb.st-boost { background: rgba(47,143,91,.14); color: #2f8f5b; }
 </style>
 </head>
 <body>
@@ -461,6 +487,7 @@ html.has-cur .chatb, html.has-cur .pbw { cursor: none; }
   <div class="chat__list" id="chatlist"></div>
   <form class="chat__f" id="chatf" autocomplete="off"><textarea class="chat__in" id="chatin" rows="1" maxlength="500" aria-label="私聊内容"></textarea><button class="chat__send" id="chatsend" type="submit" disabled>发送</button></form>
 </section>
+<div class="death" id="death" hidden role="alert"><div class="death__in"><b class="death__t"></b><p class="death__s"></p></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="/assets/gsap/gsap.min.js"></script>
 <script>
@@ -485,7 +512,7 @@ const SCREEN = new URLSearchParams(location.search).has('screen');
 const store = { get: k => { try { return localStorage.getItem(k) || ''; } catch (_) { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} } };
 let name = store.get('jbs.name'), pid = store.get('jbs.pid');
 if (!pid) { pid = Math.random().toString(36).slice(2, 12); store.set('jbs.pid', pid); }
-let es = null, posts = [], table = null, seats = {}, role = '', skipped = false, prevMe = null, rolls = [], view = '', openId = '', mine = {}, pend = new Set(), hold = null, build0 = '', fxq = null, prevRole = '', chat = [], chatOn = false, auction = null, aucDone = 0, waited = false, arriveSeen = new Set(), inited = false;
+let es = null, posts = [], table = null, seats = {}, role = '', skipped = false, prevMe = null, rolls = [], view = '', openId = '', mine = {}, pend = new Set(), hold = null, build0 = '', fxq = null, prevRole = '', chat = [], chatOn = false, auction = null, aucDone = 0, fxSeen = null, waited = false, arriveSeen = new Set(), inited = false;
 const inKey = () => 'jbs.in.' + (table?.key || ''), isIn = () => store.get(inKey()) === '1', setIn = () => store.set(inKey(), '1');
 const KIND = { image: '图片', text: '文字', answer: '回答', reveal: '揭晓' };
 const hue = s => [...(s || '')].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % 360;
@@ -561,7 +588,7 @@ function renderAuc() { const box = $('#auc'), a = auction;
   if (lot.intro?.length) { const i = el('div', 'auc__i'); lot.intro.forEach(x => { const q = el('p'); q.append(el('b', '', x.k + '：'), x.v); i.append(q); }); box.append(i); }
   const val = a.status === 'sold' ? a.winner.amount : top ? top.amount : lot.price, pr = el('div', 'auc__p');
   pr.append(el('span', '', a.status === 'sold' ? '成交价' : top ? '最高' : '起拍'), el('b', 'auc__v', `${val.toLocaleString()} ${u}`)); const who = a.status === 'sold' ? a.winner.role : top?.role; if (who) pr.append(el('span', 'auc__who' + (who === role ? ' is-me' : ''), who === role ? '你' : who)); box.append(pr);
-  if (a.status === 'open' && !SCREEN && role) {
+  if (a.status === 'open' && !SCREEN && role && !table?.me?.dead) {
     if (bal != null) { const wl = el('div', 'auc__w'); wl.append(el('span', '', '我的银两'), el('b', '', `${bal.toLocaleString()} ${u}`)); box.append(wl); }
     const next = top ? top.amount + lot.step : lot.price, poor = bal != null && next > bal, row = el('div', 'auc__b');
     [next, next + lot.step, next + lot.step * 4].forEach(v => { const b = el('button', 'op bidb'); b.type = 'button'; b.append(el('span', '', v.toLocaleString()));
@@ -585,15 +612,40 @@ function onAuction(a) { const prev = auction; auction = a;
   if (a._new) { gsap.fromTo(box, { y: -24, scale: .92, opacity: 0 }, { y: 0, scale: 1, opacity: 1, duration: .9, ease: 'elastic.out(1,.6)', clearProps: 'transform,opacity' }); box.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'start' }); const m = mid(box); fzAt(m.x, m.y, 40); }
   if (a._pop) { gsap.fromTo('.auc__v', { scale: 1.6 }, { scale: 1, duration: .9, ease: 'elastic.out(1,.4)' }); const m = mid($('.auc__v')); burst(m.x, m.y, 30, 18); }
   if (a._win) { const m = mid(box); burst(m.x, m.y, m.r * .8, 50); fzAt(m.x, m.y, 90); gsap.fromTo(box, { scale: 1.06 }, { scale: 1, duration: 1.2, ease: 'elastic.out(1,.35)', clearProps: 'transform' }); } }
+/* 用道具：选效果、选对象，发给主持人，主持人同意后生效 */
+function openUseSheet(n) { $$('.sheet').forEach(x => x.remove());
+  const opts = table?.me?.itemUse?.[n] || [], names = (table?.roles || []).map(r => r.name); let ei = 0, tg = '';
+  const sh = el('div', 'sheet'), inn = el('div', 'sheet__in use'); sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-label', '使用 ' + n);
+  const close = () => gsap.to(inn, { y: 60, opacity: 0, duration: .25, onComplete: () => sh.remove() });
+  sh.addEventListener('click', e => { if (e.target === sh) close(); });
+  const draw = () => { const o = opts[ei], on = o?.on || 'any', tgs = on === 'self' ? [role] : on.startsWith('role:') ? [on.slice(5)] : on === 'other' ? names.filter(x => x !== role) : names; if (!tgs.includes(tg)) tg = tgs[0] || role;
+    const h = el('div', 'sheet__h'), x = el('button', 'x', '✕'); x.type = 'button'; x.setAttribute('aria-label', '关闭'); x.addEventListener('click', close); const tt = el('div'); tt.append(el('h2', '', n)); h.append(tt, x);
+    const parts = [h];
+    if (opts.length > 1) { const seg = el('div', 'use__seg'); opts.forEach((op, k) => { const b = el('button', 'use__opt' + (k === ei ? ' is-on' : ''), op.for || '使用'); b.type = 'button'; b.addEventListener('click', () => { ei = k; draw(); }); seg.append(b); }); parts.push(seg); }
+    if (tgs.length > 1) { const tr = el('div', 'use__seg'); tgs.forEach(r => { const b = el('button', 'use__t' + (r === tg ? ' is-on' : ''), r === role ? '自己' : r); b.type = 'button'; b.addEventListener('click', () => { tg = r; draw(); }); tr.append(b); }); parts.push(tr); }
+    else parts.push(el('div', 'use__one', '对 ' + (tg === role ? '自己' : tg)));
+    const go = el('button', 'go', '申请使用'); go.type = 'button'; confirmTap(go, '确认', async () => {
+      try { const r = await fetch('/api/request', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: pid, kind: 'item', item: n, eff: o ? o.i : -1, target: tg }) });
+        if (!r.ok) { toast('没发出去'); return; } pend.add(pkey('item', '', n)); toast('已发出'); const m = mid(go); burst(m.x, m.y, 30, 20); close(); refresh(); } catch (_) { toast('连不上工坊'); } });
+    parts.push(go); inn.replaceChildren(...parts); };
+  draw(); sh.append(inn); document.body.append(sh); gsap.from(inn, { y: 120, duration: .6, ease: 'expo.out' }); gsap.from(sh, { opacity: 0, duration: .3 }); }
+/* 死了：全屏暗下来「你死了」；有复活就接着亮起来「复活」；出局就停在「出局」，点一下关掉 */
+function deathFx(fx) { const o = $('#death'), t = o.querySelector('.death__t'), sub = o.querySelector('.death__s'); gsap.killTweensOf([o, t]);
+  o.hidden = false; o.className = 'death is-' + fx.k; t.textContent = fx.k === 'out' ? '出局' : '你死了'; sub.textContent = fx.k === 'revive' ? '' : fx.text || ''; navigator.vibrate?.([220, 80, 220]);
+  const tl = gsap.timeline(); tl.fromTo(o, { opacity: 0 }, { opacity: 1, duration: .5 }).fromTo(t, { scale: 1.9, opacity: 0, filter: 'blur(14px)' }, { scale: 1, opacity: 1, filter: 'blur(0px)', duration: 1, ease: 'expo.out' }, .1)
+    .fromTo('main', { x: -12 }, { x: 0, duration: .7, ease: 'elastic.out(1,.2)', clearProps: 'transform' }, .1);
+  if (fx.k === 'revive') tl.add(() => { o.classList.add('is-up'); t.textContent = '复活'; sub.textContent = fx.text || ''; fzAt(innerWidth / 2, innerHeight * .65, 140); burst(innerWidth / 2, innerHeight / 2, Math.min(innerWidth, innerHeight) * .25, 48); navigator.vibrate?.([30, 40, 30]); }, 1.7)
+      .fromTo(t, { scale: .5 }, { scale: 1, duration: 1.1, ease: 'elastic.out(1,.4)' }, 1.7).to(o, { opacity: 0, duration: .6, onComplete: () => { o.hidden = true; } }, 3.9); }
+$('#death').addEventListener('click', () => { const o = $('#death'); if (o.classList.contains('is-revive')) return; gsap.to(o, { opacity: 0, duration: .3, onComplete: () => { o.hidden = true; } }); });
 /* 申请退回：发给主持人，同意后才生效 */
-const pkey = (kind, ask) => kind === 'seat' ? 'seat' : 'answer:' + ask;
+const pkey = (kind, ask, item) => kind === 'seat' ? 'seat' : kind === 'item' ? 'item:' + item : 'answer:' + ask;
 async function request(kind, ask) {
   try { const r = await fetch('/api/request', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: pid, kind, ask }) });
     if (!r.ok) { toast(r.status === 400 ? '不用申请了' : '没发出去'); return; }
     pend.add(pkey(kind, ask)); toast('已发出'); fzAt(innerWidth / 2, innerHeight * .5, 24); navigator.vibrate?.(15); refresh(); } catch (_) { toast('连不上工坊'); } }
 function reqBtn(kind, ask, label) { const wait = pend.has(pkey(kind, ask)), b = el('button', 'rq' + (wait ? ' is-wait' : '')); b.type = 'button';
   b.append(el('span', '', wait ? '已申请' : label)); if (wait) b.disabled = true; else confirmTap(b, '确认申请', () => request(kind, ask)); return b; }
-const setPend = list => { pend = new Set((Array.isArray(list) ? list : []).map(x => pkey(x.kind, x.ask))); };
+const setPend = list => { pend = new Set((Array.isArray(list) ? list : []).map(x => pkey(x.kind, x.ask, x.item))); };
 
 /* 画面：入座 → 开场展示 → 选角色 → 游戏中 */
 const VIEWS = ['join', 'lobby', 'intro', 'pick', 'mycard', 'room'];
@@ -692,8 +744,8 @@ function connect() {
     if (m.type === 'init' && m.build) { if (build0 && build0 !== m.build) { location.reload(); return; } build0 = m.build; }
     if (m.type === 'init') { inited = true; posts = Array.isArray(m.posts) ? m.posts : []; rolls = Array.isArray(m.rolls) ? m.rolls : []; mine = m.mine || {}; setPend(m.pending); chat = Array.isArray(m.chat) ? m.chat : []; auction = m.auction || null; setTable(m, true); route(); renderChat(); }
     else if (m.type === 'table') { if (Array.isArray(m.posts)) { posts = m.posts; mine = m.mine || {}; setPend(m.pending); openId = ''; $('#stage').dataset.id = ''; } setTable(m); route(); if (Array.isArray(m.posts)) refresh(); playFx(); }
-    else if (m.type === 'reqres') { pend.delete(pkey(m.kind, m.ask));
-      const say = m.ok ? (m.kind === 'seat' ? '可以重新选角色了' : '可以重新选了') : '主持人没有同意'; hold = { text: say, until: Date.now() + 2500 }; toast(say); navigator.vibrate?.(m.ok ? [20, 30, 20] : 40);
+    else if (m.type === 'reqres') { pend.delete(pkey(m.kind, m.ask, m.item));
+      const say = m.kind === 'item' ? (m.ok ? `${m.item} 已使用` : `${m.item} 没有用成`) : m.ok ? (m.kind === 'seat' ? '可以重新选角色了' : '可以重新选了') : '主持人没有同意'; hold = { text: say, until: Date.now() + 2500 }; toast(say); navigator.vibrate?.(m.ok ? [20, 30, 20] : 40);
       if (m.ok) fzAt(innerWidth / 2, innerHeight * .4, 40); refresh(); }
     else if (m.type === 'post' && m.post) { posts.push(m.post); if (view === 'room') { renderRoom(false, m.post); if (m.post.ask && role) { gsap.fromTo('#choose', { scale: .9, y: -10 }, { scale: 1, y: 0, duration: .9, ease: 'elastic.out(1,.5)' }); navigator.vibrate?.([20, 30, 20]); } } if (m.post.to !== 'all') { toast('收到一条私人消息'); navigator.vibrate?.([30, 40, 30]); } }
     else if (m.type === 'retract') { const ids = new Set(m.ids || []); posts = posts.filter(p => !ids.has(p.id)); if (ids.has(openId)) openId = ''; if (view === 'room') renderRoom(); }
@@ -713,6 +765,7 @@ function setTable(m, first) {
     if (me.silver != null && prevMe.silver != null && me.silver !== prevMe.silver) q.silver = true;
     if (q.stats.length || q.rank || q.dead || q.silver) fxq = q;
     if (diffs.length) { toast((hold && Date.now() < hold.until ? hold.text + ' · ' : '') + diffs.join(' · ')); navigator.vibrate?.(20); } }
+  const fx = me?.fx; if (fxSeen === null || first || prevRole !== role) fxSeen = fx?.t || 0; else if (fx && fx.t > fxSeen) { fxSeen = fx.t; setTimeout(() => deathFx(fx), 60); }
   prevMe = me; prevRole = role; }
 
 /* 游戏中：我的数值、私人消息（小气泡）、公共消息 */
@@ -728,15 +781,18 @@ function renderMine() {
   box.style.setProperty('--h', hue(role)); box.classList.toggle('is-dead', !!me?.dead);
   const inn = el('div', 'rcard__in'), f = el('div', 'rcard__f'), b = el('div', 'rcard__b');
   const top = el('div', 'rc__top'), av = el('span', 'rc__av bub'); av.append(el('b', '', [...r.name][0]));
-  const nm = el('div', 'rc__nm'), bd = el('div', 'rc__bd'); if (r.tag) bd.append(el('span', 'tg', r.tag)); if (me?.rank) bd.append(el('span', 'rank', me.rank)); if (me?.dead) bd.append(el('span', 'dead', '已死亡'));
+  const nm = el('div', 'rc__nm'), bd = el('div', 'rc__bd'); if (r.tag) bd.append(el('span', 'tg', r.tag)); if (me?.rank) bd.append(el('span', 'rank', me.rank)); if (me?.dead) bd.append(el('span', 'dead', me.out ? '已出局' : '已死亡'));
   nm.append(el('span', 'rc__k', '我的角色卡'), el('h2', '', r.name), bd); top.append(av, nm); f.append(top);
   const st = el('div', 'rc__stats');
   for (const x of me?.stats || []) { const d = el('div', 'rc__stat'); d.dataset.k = x.name; d.append(el('span', '', x.name), el('b', '', fmtN(x.value))); st.append(d); }
   if (me?.silver != null) { const d = el('div', 'rc__stat rc__stat--m'); d.dataset.k = '银两'; d.append(el('span', '', '银两'), el('b', '', me.silver)); st.append(d); }
   if (st.children.length) f.append(st);
+  if (me?.status?.length) { const sb = el('div', 'rc__sts'); me.status.forEach(x => sb.append(el('span', 'stb st-' + x.kind, `${x.name} · ${x.text}${x.left < 90 ? ' ' + x.left : ''}`))); f.append(sb); }
   if (me?.items?.length) { const it = el('div', 'rc__items'); me.items.forEach(n => { const b = el('button', 'item', n); b.type = 'button';
       b.addEventListener('click', () => { const old = f.querySelector('.rc__itemd'), same = old?.dataset.n === n; old?.remove(); $$('.rc__items .item').forEach(x => x.classList.remove('is-on')); const t = me.itemInfo?.[n]; if (same || !t) return;
-        b.classList.add('is-on'); const d = el('p', 'rc__itemd', t); d.dataset.n = n; it.after(d); gsap.from(d, { y: -8, opacity: 0, duration: .4, ease: 'back.out(2)' }); }); it.append(b); }); f.append(it); }
+        b.classList.add('is-on'); const d = el('div', 'rc__itemd'); d.dataset.n = n; d.append(el('p', '', t));
+        if (!SCREEN && !me.dead) { const wait = pend.has(pkey('item', '', n)), u = el('button', 'rc__use' + (wait ? ' is-wait' : ''), wait ? '已申请' : '使用'); u.type = 'button'; if (wait) u.disabled = true; else u.addEventListener('click', () => openUseSheet(n)); d.append(u); }
+        it.after(d); gsap.from(d, { y: -8, opacity: 0, duration: .4, ease: 'back.out(2)' }); }); it.append(b); }); f.append(it); }
   if (r.intro || r.detail) f.append(el('p', 'rc__intro', r.intro || r.detail));
   const fl = el('button', 'rc__flip', '角色介绍'); fl.type = 'button'; f.append(fl);
   b.append(el('h3', '', r.name)); if (r.tag) b.append(el('span', 'tg', r.tag)); b.append(el('p', '', r.detail || r.intro || '')); if (r.brief) b.append(el('div', 'br', '初始：' + r.brief));
@@ -780,7 +836,7 @@ function renderChoose() { const box = $('#choose'); if (SCREEN || !role) { box.h
   box.replaceChildren(h, el('p', 'q', `${p.title ? p.title + '\n' : ''}${qText(p)}`));
   box.classList.toggle('is-open', my == null);
   p.ask.options.forEach((lab, i) => { const b = el('button', 'op' + (my === i ? ' is-mine' : '')); b.type = 'button'; b.append(el('span', 'ix', String.fromCharCode(65 + i)), el('span', '', lab.replace(/^[A-Za-z0-9]+[.、．]\s*/, '')));
-    if (my != null) b.disabled = true; else armTap(b, '再点一次确认', () => { const m = mid(b); burst(m.x, m.y, m.r, 26); fzAt(m.x, m.y, 30); answer(p.ask.id, i); }); box.append(b); });
+    if (my != null || (table?.me?.dead && !p.ask.id.startsWith('revive:'))) b.disabled = true; else armTap(b, '再点一次确认', () => { const m = mid(b); burst(m.x, m.y, m.r, 26); fzAt(m.x, m.y, 30); answer(p.ask.id, i); }); box.append(b); });
   if (my != null) box.append(el('p', 'done', `你选了：${p.ask.options[my]}`), reqBtn('answer', p.ask.id, '申请重选')); }
 function askEl(p) { const box = el('div', 'ask'), my = mine[p.ask.id];
   p.ask.options.forEach((lab, i) => { const b = el('button', 'op' + (my === i ? ' is-mine' : ''), lab); b.type = 'button';
