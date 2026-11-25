@@ -784,6 +784,7 @@ $$('.side__item').forEach(b => b.addEventListener('click', () => { S.f = b.datas
 
 /* ---------- 牌桌直播：推送、骰子、玩家 ---------- */
 function onLive(m) {
+  if (m.type === 'init' && m.build) { if (S.build && S.build !== m.build) { location.reload(); return; } S.build = m.build; }
   if (m.type === 'init') { S.posts = Array.isArray(m.posts) ? m.posts : []; S.log = Array.isArray(m.log) ? m.log : []; S.players = Array.isArray(m.players) ? m.players : []; S.seats = m.seats || {}; S.answers = m.answers || {}; S.requests = Array.isArray(m.requests) ? m.requests : []; renderLog(); renderPlayers(); renderPosts(); markLive(); refreshAsks(); renderReqs(); }
   else if (m.type === 'requests') { const old = new Set((S.requests || []).map(r => r.id)); S.requests = Array.isArray(m.requests) ? m.requests : []; renderReqs(S.requests.filter(r => !old.has(r.id))); }
   else if (m.type === 'answers') { S.answers[m.ask] = m.answers || {}; refreshAsks(m.ask); }

@@ -10,6 +10,7 @@ const qrcode = require("qrcode-generator");
 
 const MODEL = "claude-opus-5-5";
 const PUB = path.join(__dirname, "public");
+const BUILD = (() => { try { const h = require("crypto").createHash("sha1"); for (const f of [__filename, path.join(PUB, "home.html"), path.join(PUB, "p.html")]) h.update(fs.readFileSync(f)); return h.digest("hex").slice(0, 12); } catch { return "dev"; } })();
 const DATA = process.env.JBS_DATA || path.join(os.homedir(), ".jubensha-workshop");
 const BLOBS = path.join(DATA, "blobs");
 fs.mkdirSync(BLOBS, { recursive: true });
@@ -118,13 +119,13 @@ function liveEvents(req, res, url){
   const role = url.searchParams.get("role"), host = role === "host" && isLocal(req);
   res.writeHead(200, { "content-type":"text/event-stream; charset=utf-8", "cache-control":"no-store", connection:"keep-alive", "x-accel-buffering":"no" });
   res.write("retry: 2000\n\n");
-  if (host) { live.hosts.add(res); sendTo(res, { type:"init", posts:live.posts, log:live.log, players:roster(), table:live.table, seats:seatsPub(), answers:live.answers, requests:live.requests }); }
-  else if (role === "screen") { live.screens.add(res); sendTo(res, { type:"init", posts:live.posts.filter(p => p.to === "all"), rolls:live.log.filter(e => e.kind === "roll" && !e.hidden).slice(-20), table:tableFor(""), seats:seatsPub(), role:"" }); }
+  if (host) { live.hosts.add(res); sendTo(res, { type:"init", build:BUILD, posts:live.posts, log:live.log, players:roster(), table:live.table, seats:seatsPub(), answers:live.answers, requests:live.requests }); }
+  else if (role === "screen") { live.screens.add(res); sendTo(res, { type:"init", build:BUILD, posts:live.posts.filter(p => p.to === "all"), rolls:live.log.filter(e => e.kind === "roll" && !e.hidden).slice(-20), table:tableFor(""), seats:seatsPub(), role:"" }); }
   else {
     const id = String(url.searchParams.get("id") || "").replace(/[^\w-]/g, "").slice(0, 40) || crypto.randomBytes(6).toString("hex");
     const name = String(url.searchParams.get("name") || "").trim().slice(0, 16) || "玩家";
     const seat = roleOf(id); live.players.set(res, { id, name, sent:seat }); if (seat) live.seats[seat].name = name;
-    sendTo(res, { type:"init", posts:live.posts.filter(p => seen(p, seat)), rolls:live.log.filter(e => e.kind === "roll" && !e.hidden).slice(-20), table:tableFor(seat), seats:seatsPub(), role:seat, mine:answersOf(seat), pending:reqFor(id) });
+    sendTo(res, { type:"init", build:BUILD, posts:live.posts.filter(p => seen(p, seat)), rolls:live.log.filter(e => e.kind === "roll" && !e.hidden).slice(-20), table:tableFor(seat), seats:seatsPub(), role:seat, mine:answersOf(seat), pending:reqFor(id) });
     syncTable();
   }
   const beat = setInterval(() => res.write(": k\n\n"), 20000);
@@ -396,7 +397,7 @@ const server = http.createServer(async (req, res) => {
     if (p === "/console") return serveIndex(req, res);
     if (p === "/home.html") return json(res, 404, { code:"not_found" });
     if (p === "/p") return servePlayer(req, res);
-    if (p === "/api/ping") return json(res, 200, { app:"jbs-workshop" });
+    if (p === "/api/ping") return json(res, 200, { app:"jbs-workshop", build:BUILD });
     if (p === "/api/live") return liveEvents(req, res, url);
     if (p === "/api/roll" && req.method === "POST") return roll(req, res);
     if (p === "/api/seat" && req.method === "POST") return seat(req, res);
@@ -430,11 +431,18 @@ const server = http.createServer(async (req, res) => {
 });
 server.requestTimeout = 0; // 长剧本整理可能持续十几分钟
 
-let tries = 0;
+let tries = 0; const replaced = new Set();
 server.on("error", async e => {
   if (e.code === "EADDRINUSE" && tries++ < 10) {
     // 已经开着一个工坊：直接打开它，不再起第二个
-    try { const r = await fetch(`http://127.0.0.1:${PORT}/api/ping`, { signal:AbortSignal.timeout(1500) }); if ((await r.json()).app === "jbs-workshop") { if (!process.env.JBS_NO_OPEN) openApp(`http://localhost:${PORT}/`, true); setTimeout(() => process.exit(0), 1500); return; } } catch {}
+    let info = null; try { const r = await fetch(`http://127.0.0.1:${PORT}/api/ping`, { signal:AbortSignal.timeout(1500) }); info = await r.json(); } catch {}
+    if (info?.app === "jbs-workshop") {
+      if (info.build === BUILD) { if (!process.env.JBS_NO_OPEN) openApp(`http://localhost:${PORT}/`, true); setTimeout(() => process.exit(0), 1500); return; }
+      if (!replaced.has(PORT)) { replaced.add(PORT); console.log("关闭旧版本工坊", info.build || "(旧)", "端口", PORT);
+        try { await fetch(`http://127.0.0.1:${PORT}/api/quit`, { method:"POST", headers:{ "content-type":"application/json" }, body:"{}", signal:AbortSignal.timeout(2000) }); } catch {}
+        for (let i = 0; i < 40; i++) { await new Promise(r => setTimeout(r, 150)); try { await fetch(`http://127.0.0.1:${PORT}/api/ping`, { signal:AbortSignal.timeout(400) }); } catch { break; } }
+        setTimeout(() => server.listen(PORT, "0.0.0.0"), 200); return; }
+    }
     PORT++; setTimeout(() => server.listen(PORT, "0.0.0.0"), 50); return;
   }
   console.error("启动失败：", e.message); process.exitCode = 1;
