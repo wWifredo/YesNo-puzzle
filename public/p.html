@@ -232,10 +232,11 @@ main > * { min-width: 0; }
 .bp__b.is-on { background: var(--ink); color: #fff; }
 .bp__b.is-bon.is-on { background: #2f8f5b; }
 .bp__b.is-pen.is-on { background: var(--pink); }
-.dice { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
-.die { aspect-ratio: 1; border: 0; padding: 0; display: grid; place-items: center; font: 700 15px var(--mono); color: var(--ink); background-color: transparent; }
-.die span { position: relative; text-align: center; line-height: 1.1; }
-.die small { display: block; font-size: 10px; font-weight: 800; color: var(--violet); }
+.dice { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.die { aspect-ratio: auto; min-height: 54px; border: 0; border-radius: 18px; padding: 6px 4px; display: grid; place-items: center; font: 700 14px var(--mono); color: var(--ink); background-color: rgba(255,255,255,.88); }
+.die.bub, .die.bub::after { border-radius: 18px; }
+.die span { position: relative; text-align: center; line-height: 1.15; }
+.die small { display: block; margin-top: 2px; font: 700 10px/1.1 var(--sans); color: var(--violet); }
 .rollf { display: flex; gap: 6px; }
 .rollf input { flex: 1; min-width: 0; height: 38px; border: 0; outline: 0; border-radius: 999px; padding: 0 14px; background: #fff; box-shadow: inset 0 0 0 1px rgba(19,32,26,.08); font: 500 14px var(--mono); color: var(--ink); }
 .rollf button { flex: none; height: 38px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--ink); color: #fff; font-size: 13px; font-weight: 800; }
@@ -614,12 +615,13 @@ body.peek .chatb { display: none; }
    <aside class="side">
     <section class="rcard" id="mine" hidden aria-label="我的角色卡"></section>
     <section class="box" id="dicebox" hidden aria-label="骰子">
+      <div class="boxh"><h2>掷骰检定</h2><span class="n">点技能芯片填值，再点下方骰子</span></div>
       <div class="schips" id="schips" hidden></div>
       <div class="skillrow">
-        <input class="skill" id="skill" type="number" inputmode="numeric" min="1" max="999" placeholder="技能值" aria-label="d100 检定的技能值">
+        <input class="skill" id="skill" type="number" inputmode="numeric" min="1" max="999" placeholder="技能值（用于 d100 自动判等级）" aria-label="d100 检定的技能值">
         <button class="sktag" id="sktag" type="button" hidden title="清除已选技能"></button>
       </div>
-      <div class="bprow" id="bprow" role="group" aria-label="奖惩骰"></div>
+      <div class="bprow" id="bprow" role="group" aria-label="d100 奖惩骰"></div>
       <div class="dice" id="dice"></div>
       <form class="rollf" id="rollf" autocomplete="off"><input id="rexpr" placeholder="自定义：3d6 / 1d4+1d6" aria-label="自定义骰子表达式"><button type="submit">掷</button></form>
       <div class="rolls" id="rolls"></div>
@@ -1373,17 +1375,19 @@ async function sendRoll(expr, isD100) {
     else { const j = await r.json().catch(() => ({})); if (j.code === 'bad_dice') toast('骰子格式不对，例如 3d6 或 1d4+1d6'); }
   } catch (_) {}
 }
-const dice = $('#dice'), bprow = $('#bprow'); let d100Span = null;
+const DIE_FACES = [[100, '百分检定'], [20, '20面'], [12, '12面'], [10, '10面'], [8, '8面'], [6, '6面'], [4, '4面'], [3, '3面']];
+const dice = $('#dice'), bprow = $('#bprow'); let d100Sub = null;
 const updBp = () => {
   $$('.bp__b', bprow).forEach(b => b.classList.toggle('is-on', +b.dataset.v === diceBp));
-  if (d100Span) { const t = bpLabel(diceBp); d100Span.replaceChildren(document.createTextNode('d100'), ...(t ? [el('small', '', t)] : [])); }
+  if (d100Sub) { const t = bpLabel(diceBp); d100Sub.textContent = t ? `百分 · ${t}` : '百分检定'; }
 };
 [[-2, '惩2', 'is-pen'], [-1, '惩1', 'is-pen'], [0, '正常', ''], [1, '奖1', 'is-bon'], [2, '奖2', 'is-bon']].forEach(([v, t, cls]) => {
   const b = el('button', 'bp__b ' + cls, t); b.type = 'button'; b.dataset.v = v;
   b.addEventListener('click', () => { diceBp = diceBp === v && v !== 0 ? 0 : v; updBp(); }); bprow.append(b);
 });
-[100, 20, 12, 10, 8, 6, 4, 3].forEach(f => { const b = el('button', 'die bub'), sp = el('span', '', 'd' + f); b.type = 'button';
-  if (f === 100) d100Span = sp; b.append(sp); b.setAttribute('aria-label', '掷 d' + f); dice.append(b);
+DIE_FACES.forEach(([f, sub]) => { const b = el('button', 'die bub'), sp = el('span'), sm = el('small', '', sub); b.type = 'button';
+  sp.append(document.createTextNode('d' + f), sm); if (f === 100) d100Sub = sm; b.append(sp);
+  b.title = `点击掷 1d${f}（${sub}）`; b.setAttribute('aria-label', `掷 1d${f}，${sub}`); dice.append(b);
   b.addEventListener('click', () => { gsap.fromTo(b, { rotation: -25, scale: .8 }, { rotation: 0, scale: 1, duration: .8, ease: 'elastic.out(1,.35)', clearProps: 'transform' });
     sendRoll('1d' + f, f === 100); }); });
 updBp();
