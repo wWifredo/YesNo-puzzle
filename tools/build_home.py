@@ -17,6 +17,8 @@ def copy(src, dst):
 
 copy(os.path.join(HOME, "index.html"), os.path.join(PUB, "home.html"))
 copy(os.path.join(HOME, "p.html"), os.path.join(PUB, "p.html"))
+copy(os.path.join(HOME, "start.html"), os.path.join(PUB, "start.html"))
+copy(os.path.join(HOME, "install.html"), os.path.join(PUB, "install.html"))
 copy(os.path.join(HOME, "favicon.svg"), os.path.join(PUB, "favicon.svg"))
 copy(os.path.join(HOME, "icon.ico"), os.path.join(PUB, "icon.ico"))
 import json, datetime

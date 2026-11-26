@@ -1104,7 +1104,7 @@ function onLive(m) {
   else if (m.type === 'reads') { S.reads[m.gate] = m.ids || []; onReads(m.gate); }
   else if (m.type === 'rolloff') { S.rolloff = m.rolloff || null; onRolloff(); }
   else if (m.type === 'players' || m.type === 'table') { if (Array.isArray(m.players)) { const n0 = S.players.length; S.players = m.players; S.peekDraw?.(); if (S.players.length < n0) setTimeout(recheck, 300); } if (m.seats) S.seats = m.seats; if (m.seatIds) S.seatIds = m.seatIds; renderPlayers(); renderChat(); } }
-if (SERVER) { const es = new EventSource('/api/live?role=host'); es.onmessage = e => { try { onLive(JSON.parse(e.data)); } catch (_) {} }; }
+if (SERVER) { const es = new EventSource('/api/live?role=host'); es.onmessage = e => { try { const m = JSON.parse(e.data); if (m.type === 'login') { es.close(); location.href = '/start'; return; } onLive(m); } catch (_) {} }; }
 const hhmm = t => { const d = new Date(t || Date.now()); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
 function logRow(e) {
   const li = el('li'); li.append(el('span', 'who', e.who || ''));
@@ -1178,7 +1178,7 @@ function cmItems(e) { const t = e.target, it = S.cur, out = [], sel = String(get
   if (ci) { add({ head: ci.title }, [hasProg(ci) ? '继续游玩' : '开始游玩', () => openTable(ci.id, true)]); if (hasProg(ci)) add(['从头开始', () => { restart(ci); openTable(ci.id, true); }, '', true]); add(['移除', () => removeItem(ci.id, card), '', true], '-'); }
   if (S.view === 'table' && it?.flow) add(['下一步', () => nextStep(it), '→'], ['玩家视角', () => openPeek()], ['邀请玩家', () => $('.qrb')?.click()], '-');
   add([S.view === 'lib' ? '去开桌' : '回剧本库', () => go(S.view === 'lib' ? 'table' : 'lib')], ['配乐 开 / 关', () => $('#mus')?.click()], [document.fullscreenElement ? '退出全屏' : '全屏', () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}), 'F11'], ['刷新', () => location.reload(), 'F5']);
-  if (SERVER) add('-', ['退出工坊', () => doQuit(), '', true]); if (VER) add({ head: '版本 ' + VER, foot: true });
+  if (SERVER) add('-', ['回到开始页', () => { location.href = '/start'; }], ['退出主持人登录', async () => { try { await fetch('/api/host-logout', { method: 'POST' }); } catch (_) {} location.href = '/start'; }], ['退出工坊', () => doQuit(), '', true]); if (VER) add({ head: '版本 ' + VER, foot: true });
   return out; }
 function cmOpen(e) { const items = cmItems(e); while (items.length && items[items.length - 1] === '-') items.pop(); if (!items.length) return;
   CM.replaceChildren(...items.map(x => { if (x === '-') return el('hr'); if (x.head && !x.foot) return el('div', 'cmenu__h', x.head);

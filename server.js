@@ -8,7 +8,7 @@ const { exec, spawn } = require("child_process");
 const qrcode = require("qrcode-generator");
 
 const PUB = path.join(__dirname, "public");
-const BUILD = (() => { try { const h = require("crypto").createHash("sha1"); for (const f of [__filename, path.join(PUB, "home.html"), path.join(PUB, "p.html"), path.join(PUB, "assets/flowmap.js")]) h.update(fs.readFileSync(f)); return h.digest("hex").slice(0, 12); } catch { return "dev"; } })();
+const BUILD = (() => { try { const h = require("crypto").createHash("sha1"); for (const f of [__filename, path.join(PUB, "home.html"), path.join(PUB, "p.html"), path.join(PUB, "start.html"), path.join(PUB, "install.html"), path.join(PUB, "assets/flowmap.js")]) h.update(fs.readFileSync(f)); return h.digest("hex").slice(0, 12); } catch { return "dev"; } })();
 const DATA = process.env.JBS_DATA || path.join(os.homedir(), ".jubensha-workshop");
 const BLOBS = path.join(DATA, "blobs");
 fs.mkdirSync(BLOBS, { recursive: true });
@@ -22,46 +22,120 @@ if (IS_GUI) {
   console.log = console.info = console.warn = console.error = w;
   process.on("uncaughtException", e => w("[uncaught]", e));
 }
-// Windows：exe 把自己装到本机固定的位置，桌面和开始菜单放「剧本杀工坊」快捷方式。
-// 双击下载的新版本 → 覆盖装好的那个；双击旧版本 → 直接打开装好的新版本。以后只用桌面图标就行。
-const APP_DIR = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), "AppData", "Local"), "剧本杀工坊");
-const APP_EXE = path.join(APP_DIR, "剧本杀工坊.exe"), APP_VER = path.join(APP_DIR, "version.json");
+// ---------- Windows 安装：双击下载的 exe 弹出安装窗口（选安装位置、快捷方式），装好后从桌面打开 ----------
+// 双击新版本 → 弹出「更新」；双击旧版本或同版本 → 直接打开装好的那个。可以在「设置 → 应用」里卸载。
+const LOCAL = process.env.LOCALAPPDATA || path.join(os.homedir(), "AppData", "Local");
+const DEF_DIR = path.join(LOCAL, "剧本杀工坊"), PTR = path.join(DEF_DIR, "install.json"), EXE_NAME = "剧本杀工坊.exe";
+const UNINST = "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\JBSWorkshop";
 const BUILD_TIME = readJSON(path.join(PUB, "build.json"), {}).time || "";
-let installedNote = process.env.JBS_INSTALLED || "";
+let installedNote = process.env.JBS_INSTALLED || "", MODE = "app", installHow = "";
+const installDir = () => { const d = readJSON(PTR, {}).dir; if (d && fs.existsSync(path.join(d, EXE_NAME))) return d; return fs.existsSync(path.join(DEF_DIR, EXE_NAME)) ? DEF_DIR : ""; };
+const verOf = dir => readJSON(path.join(dir, "version.json"), {}).time || "";
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const psq = s => "'" + String(s).replace(/'/g, "''") + "'";
-function psRun(script, ms = 20000) { return new Promise(ok => {
-  const c = spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-EncodedCommand", Buffer.from(script, "utf16le").toString("base64")], { windowsHide:true, stdio:"ignore" });
-  const t = setTimeout(() => { try { c.kill(); } catch {} ok(false); }, ms); c.on("exit", code => { clearTimeout(t); ok(code === 0); }); c.on("error", () => { clearTimeout(t); ok(false); }); }); }
-const makeShortcuts = () => psRun(`$ws = New-Object -ComObject WScript.Shell
-foreach ($d in @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs'))) {
-  if (-not $d) { continue }
+// 跑一段 PowerShell，拿回它打印的文字（UTF-8）
+function psOut(script, ms = 120000) { return new Promise(ok => { let out = "";
+  const c = spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-STA", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-EncodedCommand", Buffer.from("[Console]::OutputEncoding = [System.Text.Encoding]::UTF8\n" + script, "utf16le").toString("base64")], { windowsHide:true, stdio:["ignore", "pipe", "ignore"] });
+  c.stdout.on("data", d => { out += d.toString("utf8"); });
+  const t = setTimeout(() => { try { c.kill(); } catch {} ok(out); }, ms); c.on("exit", () => { clearTimeout(t); ok(out); }); c.on("error", () => { clearTimeout(t); ok(out); }); }); }
+const lnkPaths = `@([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs'))`;
+const makeShortcuts = (dir, desktop, menu) => psOut(`$ws = New-Object -ComObject WScript.Shell
+$want = @(); if (${desktop ? "$true" : "$false"}) { $want += [Environment]::GetFolderPath('Desktop') }; if (${menu ? "$true" : "$false"}) { $want += [Environment]::GetFolderPath('Programs') }
+foreach ($d in $want) { if (-not $d) { continue }
   $s = $ws.CreateShortcut((Join-Path $d '剧本杀工坊.lnk'))
-  $s.TargetPath = ${psq(APP_EXE)}; $s.WorkingDirectory = ${psq(APP_DIR)}; $s.IconLocation = ${psq(path.join(APP_DIR, "icon.ico") + ",0")}; $s.Description = '剧本杀工坊'
-  $s.Save() }`);
+  $s.TargetPath = ${psq(path.join(dir, EXE_NAME))}; $s.WorkingDirectory = ${psq(dir)}; $s.IconLocation = ${psq(path.join(dir, "icon.ico") + ",0")}; $s.Description = '剧本杀工坊'
+  $s.Save() }
+Write-Output 'ok'`, 30000);
+const registerUninstall = dir => psOut(`$k = ${psq(UNINST)}
+New-Item -Path $k -Force | Out-Null
+Set-ItemProperty -Path $k -Name DisplayName -Value '剧本杀工坊'
+Set-ItemProperty -Path $k -Name DisplayVersion -Value ${psq(BUILD_TIME.slice(0, 16).replace("T", " "))}
+Set-ItemProperty -Path $k -Name Publisher -Value '剧本杀工坊'
+Set-ItemProperty -Path $k -Name DisplayIcon -Value ${psq(path.join(dir, "icon.ico"))}
+Set-ItemProperty -Path $k -Name InstallLocation -Value ${psq(dir)}
+Set-ItemProperty -Path $k -Name UninstallString -Value ${psq('"' + path.join(dir, EXE_NAME) + '" --uninstall')}
+New-ItemProperty -Path $k -Name NoModify -Value 1 -PropertyType DWord -Force | Out-Null
+New-ItemProperty -Path $k -Name NoRepair -Value 1 -PropertyType DWord -Force | Out-Null
+Write-Output 'ok'`, 30000);
 async function quitRunning() { for (let port = 8848; port < 8860; port++) { try {
   const j = await (await fetch(`http://127.0.0.1:${port}/api/ping`, { signal:AbortSignal.timeout(400) })).json(); if (j?.app !== "jbs-workshop") continue;
   await fetch(`http://127.0.0.1:${port}/api/quit`, { method:"POST", headers:{ "content-type":"application/json" }, body:"{}", signal:AbortSignal.timeout(1500) }).catch(() => {});
   for (let i = 0; i < 30; i++) { await sleep(150); try { await fetch(`http://127.0.0.1:${port}/api/ping`, { signal:AbortSignal.timeout(300) }); } catch { break; } } } catch {} } }
+// 开始时决定：正常运行 / 打开装好的那个 / 弹出安装窗口 / 卸载
 async function launcher() {
-  if (!process.pkg || process.platform !== "win32" || process.env.JBS_NO_INSTALL) return false;
-  if (path.resolve(process.execPath).toLowerCase() === path.resolve(APP_EXE).toLowerCase()) return false;
-  try {
-    fs.mkdirSync(APP_DIR, { recursive:true });
-    const have = readJSON(APP_VER, {}).time || "", exists = fs.existsSync(APP_EXE); let how = "";
-    if (!exists || BUILD_TIME > have) {
-      for (let i = 0; i < 12 && !how; i++) {
-        try { fs.copyFileSync(process.execPath, APP_EXE + ".new"); fs.renameSync(APP_EXE + ".new", APP_EXE); how = exists ? "update" : "new"; }
-        catch { if (i === 1) await quitRunning(); await sleep(400); } }
-      if (!how) return false;
-      fs.writeFileSync(APP_VER, JSON.stringify({ time:BUILD_TIME, build:BUILD }));
-    }
-    try { fs.writeFileSync(path.join(APP_DIR, "icon.ico"), fs.readFileSync(path.join(PUB, "icon.ico"))); } catch {}
-    await makeShortcuts();
-    spawn(APP_EXE, [], { detached:true, stdio:"ignore", cwd:APP_DIR, env:{ ...process.env, JBS_INSTALLED:how } }).unref();
-    return true;
-  } catch (e) { console.error("装到本机失败：", e?.message || e); return false; }
+  if (!process.pkg || process.platform !== "win32" || process.env.JBS_NO_INSTALL) return "app";
+  if (process.argv.includes("--uninstall")) { await uninstall(); return "exit"; }
+  const dir = installDir();
+  if (dir && path.resolve(dir, EXE_NAME).toLowerCase() === path.resolve(process.execPath).toLowerCase()) return "app";
+  if (BUILD_TIME && verOf(path.dirname(process.execPath)) === BUILD_TIME) return "app";
+  if (dir && BUILD_TIME && verOf(dir) >= BUILD_TIME) { spawn(path.join(dir, EXE_NAME), [], { detached:true, stdio:"ignore", cwd:dir }).unref(); return "exit"; }
+  return "install";
 }
+async function doInstall(dir, desktop, menu) {
+  const exe = path.join(dir, EXE_NAME), existed = !!installDir();
+  try { fs.mkdirSync(dir, { recursive:true }); } catch (e) { return { ok:false, code:["EPERM", "EACCES"].includes(e.code) ? "perm" : "mkdir" }; }
+  let done = false, perm = false;
+  for (let i = 0; i < 12 && !done; i++) {
+    try { fs.copyFileSync(process.execPath, exe + ".new"); fs.renameSync(exe + ".new", exe); done = true; }
+    catch (e) { if (["EPERM", "EACCES"].includes(e.code) && !fs.existsSync(exe)) { perm = true; break; } if (i === 1) await quitRunning(); await sleep(400); } }
+  if (!done) return { ok:false, code:perm ? "perm" : "copy" };
+  try { fs.writeFileSync(path.join(dir, "icon.ico"), fs.readFileSync(path.join(PUB, "icon.ico"))); } catch {}
+  fs.writeFileSync(path.join(dir, "version.json"), JSON.stringify({ time:BUILD_TIME, build:BUILD }));
+  try { fs.mkdirSync(DEF_DIR, { recursive:true }); fs.writeFileSync(PTR, JSON.stringify({ dir, desktop:!!desktop, menu:!!menu })); } catch {}
+  await makeShortcuts(dir, desktop, menu); await registerUninstall(dir);
+  installHow = existed ? "update" : "new"; return { ok:true, how:installHow, dir };
+}
+async function uninstall() {
+  const yes = (await psOut(`Add-Type -AssemblyName PresentationFramework
+[System.Windows.MessageBox]::Show('确定卸载剧本杀工坊吗？剧本库和存档会保留。', '卸载剧本杀工坊', 'YesNo', 'Question')`)).includes("Yes");
+  if (!yes) return; await quitRunning();
+  const dir = path.dirname(process.execPath);
+  await psOut(`foreach ($d in ${lnkPaths}) { if ($d) { Remove-Item -LiteralPath (Join-Path $d '剧本杀工坊.lnk') -Force -ErrorAction SilentlyContinue } }
+Remove-Item -Path ${psq(UNINST)} -Recurse -Force -ErrorAction SilentlyContinue
+Write-Output 'ok'`, 30000);
+  try { fs.unlinkSync(PTR); } catch {}
+  // 只删自己装的三个文件，文件夹空了才删（不会删别的东西）
+  const files = [EXE_NAME, "icon.ico", "version.json"].map(f => `"${path.join(dir, f)}"`).join(" ");
+  spawn("cmd.exe", ["/c", `ping 127.0.0.1 -n 3 >nul & del /f /q ${files} & rmdir "${dir}"`], { detached:true, stdio:"ignore", windowsHide:true }).unref();
+  await psOut(`Add-Type -AssemblyName PresentationFramework
+[System.Windows.MessageBox]::Show('剧本杀工坊已卸载。', '卸载剧本杀工坊') | Out-Null`);
+}
+async function installEp(req, res, p) {
+  if (!isLocal(req)) return json(res, 403, { code:"local_only" });
+  let b = {}; if (req.method === "POST") { try { b = JSON.parse(await readBody(req, 8192) || "{}"); } catch { return json(res, 400, { code:"bad_json" }); } }
+  if (p === "/api/install/info") { const dir = installDir(); return json(res, 200, { desktop:true, menu:true, ...readJSON(PTR, {}), dir:dir || DEF_DIR, update:!!dir, have:dir ? verOf(dir) : "", ver:BUILD_TIME }); }
+  if (p === "/api/install/browse") {
+    const out = (await psOut(`Add-Type -AssemblyName System.Windows.Forms
+$f = New-Object System.Windows.Forms.Form; $f.TopMost = $true; $f.ShowInTaskbar = $false; $f.Opacity = 0; $f.Show(); $f.Activate()
+$d = New-Object System.Windows.Forms.FolderBrowserDialog
+$d.Description = '选择安装位置'; $d.ShowNewFolderButton = $true; $d.SelectedPath = ${psq(String(b.dir || DEF_DIR))}
+if ($d.ShowDialog($f) -eq [System.Windows.Forms.DialogResult]::OK) { Write-Output $d.SelectedPath }
+$f.Close()`)).trim().split(/\r?\n/).pop() || "";
+    if (!out) return json(res, 200, { cancel:true });
+    return json(res, 200, { dir:path.basename(out) === "剧本杀工坊" ? out : path.join(out, "剧本杀工坊") });
+  }
+  if (p === "/api/install/run") { const dir = String(b.dir || ""); if (!path.isAbsolute(dir) || dir.length < 4) return json(res, 400, { code:"bad_dir" }); return json(res, 200, await doInstall(path.normalize(dir), b.desktop !== false, b.menu !== false)); }
+  if (p === "/api/install/open") { const dir = installDir(); if (!dir) return json(res, 404, { code:"not_installed" });
+    spawn(path.join(dir, EXE_NAME), [], { detached:true, stdio:"ignore", cwd:dir, env:{ ...process.env, JBS_INSTALLED:installHow || "new" } }).unref(); json(res, 200, { ok:true }); setTimeout(() => process.exit(0), 1200); return; }
+  json(res, 404, { code:"not_found" });
+}
+// ---------- 主持人登录：开始页输入代码，记在这台电脑上 ----------
+const HOST_CODE = () => String(cfg.hostCode || "1250621975");
+const cookieOf = req => Object.fromEntries(String(req.headers.cookie || "").split(";").map(x => x.trim().split("=")).filter(x => x[0]).map(([k, ...v]) => [k, decodeURIComponent(v.join("="))]));
+const isHost = req => isLocal(req) && !!cfg.hostToken && cookieOf(req).jbs_host === cfg.hostToken;
+let loginFails = [];
+async function hostLogin(req, res){
+  if (!isLocal(req)) return json(res, 403, { code:"local_only" });
+  loginFails = loginFails.filter(t => Date.now() - t < 60000); if (loginFails.length >= 8) return json(res, 429, { code:"slow" });
+  let b; try { b = JSON.parse(await readBody(req, 1024)); } catch { return json(res, 400, { code:"bad_json" }); }
+  if (String(b.code || "").trim() !== HOST_CODE()) { loginFails.push(Date.now()); return json(res, 401, { code:"wrong" }); }
+  if (!cfg.hostToken) { cfg = { ...cfg, hostToken:crypto.randomBytes(18).toString("hex") }; try { fs.writeFileSync(CFG_F, JSON.stringify(cfg, null, 2), { mode:0o600 }); } catch {} }
+  res.writeHead(200, { "content-type":"application/json; charset=utf-8", "cache-control":"no-store", "set-cookie":`jbs_host=${cfg.hostToken}; Path=/; Max-Age=31536000; SameSite=Strict; HttpOnly` }); res.end(JSON.stringify({ ok:true }));
+}
+function servePage(file, boot){ return (req, res) => { fs.readFile(path.join(PUB, file), "utf8", (e, html) => { if (e) return json(res, 404, { code:"not_found" });
+  res.writeHead(200, { "content-type":MIME[".html"], "cache-control":"no-store" }); res.end(html.replace("<!--BOOT-->", `<script>window.__JBS_BOOT__=${JSON.stringify(boot(req)).replace(/</g, "\\u003c")}</script>`)); }); }; }
+const serveStart = servePage("start.html", req => ({ ver:BUILD_TIME, host:isHost(req), gui:IS_GUI }));
+const serveInstall = servePage("install.html", () => ({ ver:BUILD_TIME }));
 // 应用窗口：Edge / Chrome 的独立窗口模式，没有地址栏和标签页；窗口关了程序就退出
 const findBrowser = () => {
   if (process.platform !== "win32") return null;
@@ -72,14 +146,14 @@ const findBrowser = () => {
 // 主持人页面连上过、又断开超过 limit 秒，就当窗口关了，程序退出；一直没连上的话 90 秒后退出
 let watching = false;
 const quitWhenHostGone = (limit = 4) => { if (watching) return; watching = true; let gone = 0, seen = false;
-  setInterval(() => { if (live.hosts.size) { seen = true; gone = 0; return; } gone++;
+  setInterval(() => { if (live.hosts.size || live.apps.size) { seen = true; gone = 0; return; } gone++;
     if ((seen && gone >= limit) || gone >= 90) { console.log("窗口已关闭，退出"); process.exit(0); } }, 1000); };
 // handoff：第二次双击时由马上要退出的进程打开窗口，窗口不能跟着它一起被关掉
-const openApp = (url, handoff) => {
+const openApp = (url, handoff, size = "1440,900") => {
   const exe = findBrowser();
   if (!exe) { openBrowser(url); if (!handoff) quitWhenHostGone(20); return; }
   try {
-    const c = spawn(exe, [`--app=${url}`, `--user-data-dir=${path.join(DATA, "window")}`, "--no-first-run", "--no-default-browser-check", "--disable-background-mode", "--disable-extensions", "--disable-sync", "--window-size=1440,900", "--lang=zh-CN"], { stdio:"ignore", windowsHide:false, detached:!!handoff });
+    const c = spawn(exe, [`--app=${url}`, `--user-data-dir=${path.join(DATA, "window")}`, "--no-first-run", "--no-default-browser-check", "--disable-background-mode", "--disable-extensions", "--disable-sync", `--window-size=${size}`, "--lang=zh-CN"], { stdio:"ignore", windowsHide:false, detached:!!handoff });
     c.on("error", e => { console.error("[window]", e.message); openBrowser(url); });
     if (handoff) c.unref(); else quitWhenHostGone();
   } catch (e) { console.error("[window]", e.message); openBrowser(url); }
@@ -158,7 +232,9 @@ async function autoFirewall(){
 /* ---------------- 页面 ---------------- */
 // 主持人这台电脑打开 / 是剧本库主界面；地址和二维码由这里注入
 let homeTpl = null;
+let fwAsked = false;
 function serveHome(req, res){
+  if (!fwAsked) { fwAsked = true; setTimeout(autoFirewall, 1500); }
   homeTpl ||= fs.readFileSync(path.join(PUB, "home.html"), "utf8");
   const boot = { host: true, lan: lan("/p"), wan: WAN_PORT ? wanInfo() : null, gui: IS_GUI, win: process.platform === "win32", ver: BUILD_TIME, installed: installedNote };
   installedNote = "";
@@ -170,7 +246,7 @@ function servePlayer(req, res){
 }
 
 /* ---------------- 牌桌直播：主持人推送内容、所有人掷骰 ---------------- */
-const live = { posts:[], log:[], table:null, seats:{}, answers:{}, requests:[], chats:{}, auction:null, hosts:new Set(), players:new Map(), screens:new Set(), peeks:new Map(), closed:{}, reads:{}, rolloff:null, banned:new Set(), members:new Map() };
+const live = { posts:[], log:[], table:null, seats:{}, answers:{}, requests:[], chats:{}, auction:null, hosts:new Set(), players:new Map(), screens:new Set(), peeks:new Map(), apps:new Set(), closed:{}, reads:{}, rolloff:null, banned:new Set(), members:new Map() };
 const reqFor = id => live.requests.filter(r => r.pid === id).map(r => ({ id:r.id, kind:r.kind, ask:r.ask, item:r.item || "" }));
 const answersOf = role => Object.fromEntries(Object.entries(live.answers).filter(([, a]) => role && a[role] != null).map(([k, a]) => [k, a[role]]));
 const OFFLINE_MS = Number(process.env.JBS_OFFLINE_MS) || 5 * 60 * 1000; // 掉线留位 5 分钟
@@ -200,11 +276,13 @@ const syncTable = () => { if (live.table?.shared) for (const ask of Object.keys(
   toScreens({ type:"table", table:tableFor(""), seats:seatsPub(), role:"" });
 };
 function liveEvents(req, res, url){
-  const role = url.searchParams.get("role"), host = role === "host" && isLocal(req);
+  const role = url.searchParams.get("role"), host = role === "host" && isHost(req);
   res.writeHead(200, { "content-type":"text/event-stream; charset=utf-8", "cache-control":"no-store", connection:"keep-alive", "x-accel-buffering":"no" });
   res.write("retry: 2000\n\n");
   if (host) { live.hosts.add(res); sendTo(res, { type:"init", build:BUILD, posts:live.posts, log:live.log, players:roster(), table:live.table, seats:seatsPub(), answers:live.answers, requests:live.requests, chats:live.chats, seatIds:seatIds(), auction:live.auction , reads:Object.fromEntries(Object.entries(live.reads).map(([g, x]) => [g, [...x]])), rolloff:rollState() }); }
-  else if (role === "peek" && isLocal(req)) {
+  else if (role === "host") { sendTo(res, { type:"login" }); return res.end(); }
+  else if (role === "app" && isLocal(req)) { live.apps.add(res); sendTo(res, { type:"init", build:BUILD }); }
+  else if (role === "peek" && isHost(req)) {
     const id = String(url.searchParams.get("id") || "").replace(/[^\w-]/g, "").slice(0, 40) || "peek", seat = roleOf(id), name = [...live.players.values()].find(x => x.id === id)?.name || "玩家";
     live.peeks.set(res, { id, name, sent:seat });
     sendTo(res, { type:"init", build:BUILD, posts:live.posts.filter(p => seen(p, seat)), rolls:live.log.filter(e => e.kind === "roll" && !e.hidden).slice(-20), table:tableFor(seat), seats:seatsPub(), role:seat, mine:answersFor(seat, id), pending:reqFor(id), chat:live.chats[id]?.msgs || [], auction:live.auction, closed:Object.keys(live.closed), votes:Object.keys(live.answers).map(votesOf), reads:readsFor(id), rolloff:rollState(), peek:{ id, name } });
@@ -220,7 +298,7 @@ function liveEvents(req, res, url){
     syncTable();
   }
   const beat = setInterval(() => res.write(": k\n\n"), 20000);
-  res.on("close", () => { clearInterval(beat); live.hosts.delete(res); live.screens.delete(res); live.peeks.delete(res); const pl = live.players.get(res);
+  res.on("close", () => { clearInterval(beat); live.hosts.delete(res); live.screens.delete(res); live.peeks.delete(res); live.apps.delete(res); const pl = live.players.get(res);
     if (live.players.delete(res)) { const m = pl && live.members.get(pl.id); if (m && ![...live.players.values()].some(x => x.id === pl.id)) { m.on = false; m.offSince = Date.now(); pushLog({ kind:"note", who:"工坊", text:`${m.name} 掉线了，5 分钟内回来不影响` }); } syncTable(); } });
 }
 const pushLog = e => { e.t = Date.now(); e.id = crypto.randomBytes(4).toString("hex"); live.log.push(e); if (live.log.length > 300) live.log.shift();
@@ -234,7 +312,7 @@ async function roll(req, res){
   const m = /^\s*(\d{0,2})d(\d{1,3})\s*([+-]\s*\d{1,3})?\s*$/i.exec(String(b.expr || ""));
   const n = m ? Math.min(Math.max(+(m[1] || 1), 1), 20) : 0, f = m ? +m[2] : 0, mod = m && m[3] ? +m[3].replace(/\s/g, "") : 0;
   if (!m || ![2, 3, 4, 6, 8, 10, 12, 20, 100].includes(f)) return json(res, 400, { code:"bad_dice" });
-  const host = isLocal(req) && b.host === true;
+  const host = isHost(req) && b.host === true;
   const rolls = Array.from({ length:n }, () => crypto.randomInt(1, f + 1));
   const e = { kind:"roll", who:host ? "主持人" : (String(b.name || "").trim().slice(0, 16) || "玩家"), host, expr:`${n}d${f}${mod ? (mod > 0 ? "+" : "") + mod : ""}`, rolls, total:rolls.reduce((a, c) => a + c, 0) + mod, hidden:host && b.hidden === true };
   const skill = Math.floor(Number(b.skill)); if (n === 1 && f === 100 && !mod && skill >= 1 && skill <= 999) { e.skill = skill; e.level = coc(e.total, skill); }
@@ -458,7 +536,7 @@ async function closeAsk(req, res){
 async function seat(req, res){
   let b; try { b = JSON.parse(await readBody(req, 4096)); } catch { return json(res, 400, { code:"bad_json" }); }
   const role = str(b.role, 16);
-  if (isLocal(req) && b.host === true) { if (b.release) delete live.seats[role]; syncTable(); return json(res, 200, { ok:true }); }
+  if (isHost(req) && b.host === true) { if (b.release) delete live.seats[role]; syncTable(); return json(res, 200, { ok:true }); }
   const id = str(b.id, 40).replace(/[^\w-]/g, ""), name = str(b.name, 16).trim() || "玩家";
   if (!id) return json(res, 400, { code:"bad_id" });
   const cur = roleOf(id);
@@ -541,7 +619,20 @@ function blob(req, res, id){
 const handle = async (req, res) => {
   try {
     const url = new URL(req.url, "http://x"), p = url.pathname;
-    if (p === "/" || p === "/index.html") { if (isLocal(req)) return serveHome(req, res); res.writeHead(302, { location:"/p" }); return res.end(); }
+    if (MODE === "install") {
+      if (p === "/" || p === "/install") return serveInstall(req, res);
+      if (p.startsWith("/api/install/")) return installEp(req, res, p);
+      if (p === "/api/live") return liveEvents(req, res, url);
+      if (p === "/api/ping") return json(res, 200, { app:"jbs-installer", build:BUILD });
+      if (p.startsWith("/assets/") || p === "/favicon.svg") return serveStatic(req, res, p);
+      return json(res, 404, { code:"not_found" });
+    }
+    const go = loc => { res.writeHead(302, { location:loc }); res.end(); };
+    if (p === "/" || p === "/index.html") { if (!isLocal(req)) return go("/p"); return isHost(req) ? serveHome(req, res) : go("/start"); }
+    if (p === "/start") return isLocal(req) ? serveStart(req, res) : go("/p");
+    if (p === "/api/host-login" && req.method === "POST") return hostLogin(req, res);
+    if (p === "/api/quit" && req.method === "POST") { if (!isLocal(req)) return json(res, 403, { code:"local_only" }); json(res, 200, { ok:true }); setTimeout(() => process.exit(0), 300); return; }
+    if (p === "/api/host-logout" && req.method === "POST") { if (!isLocal(req)) return json(res, 403, { code:"local_only" }); res.writeHead(200, { "content-type":"application/json", "set-cookie":"jbs_host=; Path=/; Max-Age=0; SameSite=Strict; HttpOnly" }); return res.end("{}"); }
     if (p === "/home.html") return json(res, 404, { code:"not_found" });
     if (p === "/p") return servePlayer(req, res);
     if (p === "/api/ping") return json(res, 200, { app:"jbs-workshop", build:BUILD });
@@ -557,7 +648,7 @@ const handle = async (req, res) => {
     if (p === "/api/bid" && req.method === "POST") return bidEp(req, res);
     if (p.startsWith("/_blob/")) return blob(req, res, p.slice(7));
     if (p.startsWith("/api/")) {
-      if (!isLocal(req)) return json(res, 403, { code:"host_only" });
+      if (!isHost(req)) return json(res, 403, { code:"host_only" });
       if (p === "/api/assets" && req.method === "POST") return upload(req, res);
       if (p === "/api/post" && req.method === "POST") return postEp(req, res);
       if (p === "/api/retract" && req.method === "POST") return retract(req, res);
@@ -576,7 +667,6 @@ const handle = async (req, res) => {
       if (p === "/api/lan" && req.method === "POST") return setLan(req, res);
       if (p === "/api/wan" && req.method === "POST") return setWan(req, res);
       if (p === "/api/firewall") return firewall(req, res);
-      if (p === "/api/quit" && req.method === "POST") { json(res, 200, { ok:true }); setTimeout(() => process.exit(0), 300); return; }
       return json(res, 404, { code:"not_found" });
     }
     if (req.method !== "GET" && req.method !== "HEAD") return json(res, 405, { code:"method" });
@@ -607,6 +697,7 @@ server.on("error", async e => {
   console.error("启动失败：", e.message); process.exitCode = 1;
 });
 server.on("listening", () => {
+  if (MODE === "install") { PORT = server.address().port; if (!process.env.JBS_NO_OPEN) openApp(`http://localhost:${PORT}/install`, false, "820,600"); console.log("安装窗口：http://localhost:" + PORT + "/install"); return; }
   const local = `http://localhost:${PORT}/`, l = lan();
   console.log("\n  剧本杀工坊已启动\n");
   console.log("  主持人（这台电脑）：" + local);
@@ -614,7 +705,6 @@ server.on("listening", () => {
   console.log("\n  数据保存在：" + DATA);
   console.log("  关闭这个窗口即可退出。\n");
   if (!WAN_PORT) { WAN_PORT = Number(process.env.WAN_PORT) || PORT + 1; wan.listen(WAN_PORT, "127.0.0.1"); }
-  if (!process.env.JBS_NO_OPEN) openApp(local);
-  setTimeout(autoFirewall, 2500);
+  if (!process.env.JBS_NO_OPEN) openApp(local + "start");
 });
-launcher().then(handed => { if (handed) setTimeout(() => process.exit(0), 300); else server.listen(PORT, "0.0.0.0"); });
+launcher().then(r => { if (r === "exit") { setTimeout(() => process.exit(0), 300); return; } if (r === "install" || process.env.JBS_FORCE_INSTALL) { MODE = "install"; server.listen(0, "127.0.0.1"); return; } server.listen(PORT, "0.0.0.0"); });
