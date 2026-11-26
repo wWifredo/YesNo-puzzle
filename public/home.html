@@ -659,6 +659,10 @@ html.cur-text .cur, html.cur-text .cur-o { opacity: 0 !important; }
 .cmenu__i.is-arm { background: #d0345c; color: #fff; }
 .cmenu hr { height: 1px; margin: 5px 6px; border: 0; background: rgba(19,32,26,.08); }
 .chat__kick { margin-left: auto; }
+.poff { display: block; font: 700 11px var(--font-mono); color: #b2384c; }
+#plist li.is-off .bub { filter: grayscale(1); opacity: .55; }
+.prep__p.is-off { opacity: .45; filter: grayscale(1); }
+.chipx.is-warn { background: #fff0f3; color: #b2384c; }
 </style>
 </head>
 <body>
@@ -1120,12 +1124,12 @@ function showRes(e) { const b = $('#resn'), l = $('#resl'); if (!b) return; cons
   if (e.level) { l.append(' · '); l.append(el('span', 'lv lv--' + e.level, e.level)); }
   if (e.level === '大成功' || e.level === '大失败') { const c = mid($('#resb')); burst(c.x, c.y, c.r, 30); fizzAt(c.x, c.y, 30); } }
 function renderPlayers() {
-  const ul = $('#plist'), pc = $('#pcount'); if (pc) pc.textContent = `在线 ${S.players.length}`;
+  const ul = $('#plist'), pc = $('#pcount'), offN = S.players.filter(x => x.on === false).length; if (pc) { pc.textContent = `在线 ${S.players.length - offN}${offN ? ` · 掉线 ${offN}` : ''}`; pc.classList.toggle('is-warn', !!offN); }
   if (!ul) { renderPrepPeople(); return; }
   const online = new Set(S.players.map(x => x.role).filter(Boolean));
-  const rows = S.players.map(x => ({ id: x.id, name: x.name, role: x.role, on: true })).concat(Object.entries(S.seats || {}).filter(([r]) => !online.has(r)).map(([r, n]) => ({ id: S.seatIds?.[r] || '', name: n, role: r, on: false })));
+  const rows = S.players.map(x => ({ id: x.id, name: x.name, role: x.role, on: x.on !== false, left: x.left || 0, at: Date.now() })).concat(Object.entries(S.seats || {}).filter(([r]) => !online.has(r)).map(([r, n]) => ({ id: S.seatIds?.[r] || '', name: n, role: r, on: false })));
   if (ul) ul.replaceChildren(...rows.map(x => { const li = el('li'); if (!x.on) li.classList.add('is-off'); const b = btn('bub bub--s pchat' + (x.id && x.id === S.chatOpen ? ' is-open' : ''), null, () => x.id && openChat(x.id)); b.dataset.pid = x.id || ''; b.append(el('b', '', [...x.name][0] || '?'));
-    const un = unreadOf(x.id); if (un) b.append(el('span', 'ubadge', un > 9 ? '9+' : String(un))); b.title = `和${x.name}私聊`; b.setAttribute('aria-label', `和${x.name}私聊${un ? `，${un} 条未读` : ''}`); li.append(b, el('span', '', x.name));
+    const un = unreadOf(x.id); if (un) b.append(el('span', 'ubadge', un > 9 ? '9+' : String(un))); b.title = `和${x.name}私聊`; b.setAttribute('aria-label', `和${x.name}私聊${un ? `，${un} 条未读` : ''}`); li.append(b, el('span', '', x.name)); if (x.left) { const t = el('span', 'poff'); t.dataset.end = String(x.at + x.left); li.append(t); }
     if (x.role) { const r = cf(btn('prole', x.role), '解除', () => api.release(x.role)); li.append(r); } return li; }));
   const none = $('#pnone'); if (none) none.hidden = rows.length > 0; renderPrepPeople();
   if (S.cur?.flow && $('#roles')) renderRoles(S.cur);
@@ -1148,6 +1152,8 @@ const chatWho = pid => { const on = S.players.find(x => x.id === pid), role = on
 function onChat(m) { const c = S.chats[m.pid] ||= { name: m.name, msgs: [] }; c.name = m.name || c.name; c.msgs.push(m.msg); if (c.msgs.length > 200) c.msgs.shift();
   if (S.chatOpen === m.pid) { S.chatRead[m.pid] = m.msg.t; renderChat(m.msg); }
   else if (m.msg.from === 'player') { toast(`${c.name}：${m.msg.text.slice(0, 30)}`); renderPlayers(); if (S.chatOpen) renderChat(); const a = $(`.pchat[data-pid="${m.pid}"]`); if (a) { gsap.fromTo(a, { scale: 1.35 }, { scale: 1, duration: .9, ease: 'elastic.out(1,.35)' }); const c2 = mid(a); burst(c2.x, c2.y, c2.r, 18); } } }
+/* 掉线倒计时：每秒刷新「掉线 4:32」 */
+setInterval(() => $$('.poff[data-end]').forEach(t => { const s = Math.max(0, Math.round((+t.dataset.end - Date.now()) / 1000)); t.textContent = `掉线 ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }), 1000);
 function kick(pid, name) { if (!pid) return; api.kick(pid); toast(`已把 ${name || '玩家'} 移出房间`); api.note(`移出 ${name || '玩家'}`); if (S.chatOpen === pid) closeChat(); }
 function recheck() { const it = S.cur; if (!it?.flow) return; const p = playOf(it), s = it.flow.steps[p.step]; if (!s) return;
   for (const id of Object.keys(S.answers || {})) if (id.startsWith(s.id + '#') && !p.picked[id] && p.amap[id]) autoApply(id); if (p.gate?.id) onReads(p.gate.id); }
@@ -1197,7 +1203,7 @@ function renderChat(fresh) { const pid = S.chatOpen; if (!pid) return;
     send.disabled = true; f.append(ta, send); w.append(h, el('div', 'chat__tabs'), list, f); }
   const who = chatWho(pid), h = w.querySelector('.chat__h'), av = el('span', 'bub bub--s chat__av'); av.append(el('b', '', [...who.name][0] || '?'));
   const t = el('div', 'chat__t'); t.append(el('b', '', who.name)); if (who.role) t.append(el('span', 'chat__role', who.role)); t.append(el('span', 'chat__on' + (who.on ? ' is-on' : ''), who.on ? '在线' : '离线'));
-  const x = btn('chat__x', '✕', closeChat); x.setAttribute('aria-label', '关闭私聊'); const kk = cf(btn('mini-b mini-b--ghost chat__kick', '移出房间'), '确认移出', () => kick(pid, who.name)); kk.hidden = !who.on; h.replaceChildren(av, t, kk, x);
+  const x = btn('chat__x', '✕', closeChat); x.setAttribute('aria-label', '关闭私聊'); const kk = cf(btn('mini-b mini-b--ghost chat__kick', '移出房间'), '确认移出', () => kick(pid, who.name));  h.replaceChildren(av, t, kk, x);
   const ids = [...new Set([...S.players.map(p => p.id), ...Object.keys(S.chats)].filter(Boolean))], tabs = w.querySelector('.chat__tabs'); tabs.hidden = ids.length < 2;
   tabs.replaceChildren(...ids.map(id => { const wh = chatWho(id), un = unreadOf(id), b = btn('chat__tab' + (id === pid ? ' is-on' : '') + (wh.on ? '' : ' is-off'), null, () => { if (id !== S.chatOpen) { openChat(id, true); const c = mid(b); burst(c.x, c.y, 14, 10); } });
     b.append(el('b', '', [...wh.name][0] || '?'), el('span', '', wh.name)); if (un && id !== pid) b.append(el('i', 'chat__un', un > 9 ? '9+' : String(un))); b.title = `和${wh.name}私聊`; return b; }));
@@ -1410,7 +1416,7 @@ function renderPrep(it) {
 function renderPrepPeople() { const box = $('#prepppl'); if (!box) return; const ppl = S.players || [];
   $('#prepn').textContent = ppl.length ? `已到 ${ppl.length} 位` : '';
   const seen = S.prepSeen || (S.prepSeen = new Set());
-  box.replaceChildren(...ppl.map(x => { const b = btn('prep__p' + (x.id === S.chatOpen ? ' is-open' : ''), null, () => x.id && openChat(x.id)); b.dataset.pid = x.id || ''; const o = el('span', 'bub bub--s'); o.append(el('b', '', [...x.name][0] || '?'));
+  box.replaceChildren(...ppl.map(x => { const b = btn('prep__p' + (x.id === S.chatOpen ? ' is-open' : '') + (x.on === false ? ' is-off' : ''), null, () => x.id && openChat(x.id)); b.dataset.pid = x.id || ''; const o = el('span', 'bub bub--s'); o.append(el('b', '', [...x.name][0] || '?'));
     const un = unreadOf(x.id); if (un) o.append(el('span', 'ubadge', un > 9 ? '9+' : String(un))); b.append(o, el('span', '', x.name)); b.title = `和${x.name}私聊`; return b; }));
   [...box.children].forEach(b => { const id = b.dataset.pid; if (id && !seen.has(id)) { seen.add(id); gsap.from(b, { scale: 0, y: 20, duration: .9, ease: 'elastic.out(1,.45)' }); requestAnimationFrame(() => { const c = mid(b); burst(c.x, c.y, 26, 14); }); } }); }
 /* ---------- 拍卖：开拍 → 玩家手机出价 → 落槌（钱不够不成交）/ 流拍 ---------- */
