@@ -462,6 +462,46 @@ body.peek .chatb { display: none; }
 .okb:not(:disabled):active { transform: scale(.96); }
 .okb:disabled { opacity: .3; box-shadow: none; }
 .vleft { margin: 0; text-align: center; font-size: 13px; font-weight: 700; color: var(--muted); }
+/* 不能选的选项、取消重选 */
+.choose .op.is-off { opacity: .55; background: rgba(19,32,26,.04); }
+.op__why { flex-basis: 100%; padding-left: 42px; font-size: 12px; font-weight: 600; line-height: 1.6; color: #b2384c; white-space: pre-wrap; text-align: left; }
+.is-typing::after { content: "▍"; margin-left: 1px; color: var(--violet); animation: blink .8s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+/* 阅读完毕 */
+.readbar { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 8px; margin-top: 14px; padding-top: 12px; border-top: 1px dashed rgba(19,32,26,.12); }
+.readbar .readb { width: min(100%, 320px); }
+.rb__ok { padding: 4px 12px; border-radius: 999px; background: #2f8f5b; color: #fff; font-weight: 800; font-size: 13px; }
+.rb__n { font-size: 13px; font-weight: 700; color: var(--muted); }
+.readbar i { font-style: normal; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(47,143,91,.12); color: #2a7650; }
+/* 新的一天的大字 */
+.dayban { position: fixed; inset: 0; z-index: 44; display: grid; place-items: center; padding: 24px; background: rgba(255,255,255,.88); backdrop-filter: blur(10px); cursor: pointer; }
+.dayban[hidden] { display: none; }
+.dayban__in { display: grid; justify-items: center; gap: 10px; text-align: center; }
+.dayban__t { margin: 0; font-size: 16px; font-weight: 800; letter-spacing: .3em; color: var(--muted); }
+.dayban__big { font-size: clamp(48px, 14vw, 96px); font-weight: 900; line-height: 1.05; letter-spacing: .02em; color: #d0345c; text-shadow: 0 18px 40px rgba(208,52,92,.25); }
+.dayban__sub { margin: 0; font-size: 15px; font-weight: 700; color: rgba(19,32,26,.6); max-width: 30em; }
+.dayban.is-bad { background: rgba(28,8,14,.86); }
+.dayban.is-bad .dayban__t, .dayban.is-bad .dayban__sub { color: rgba(255,255,255,.75); }
+.dayban.is-bad .dayban__big { color: #ff5c86; }
+/* 平票掷骰 */
+.roll { display: grid; gap: 12px; padding: 16px; border-radius: 22px; border: 2px solid transparent; background: linear-gradient(#fff, #fff) padding-box, linear-gradient(120deg, #f2b705, #e27bb7, #7b5bd6) border-box; box-shadow: var(--soft); }
+.roll[hidden] { display: none; }
+.roll__h { display: flex; align-items: center; gap: 8px; }
+.roll__h h2 { margin: 0; font-size: 18px; font-weight: 800; }
+.roll__h .k { margin-left: auto; font: 700 12px var(--mono); color: var(--muted); }
+.roll__t { margin: 0; font-size: 14px; font-weight: 600; color: rgba(19,32,26,.7); }
+.dice { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; padding: 6px 0; }
+.die-c { display: grid; justify-items: center; gap: 4px; min-width: 84px; padding: 10px 8px; border-radius: 18px; transition: background .3s, box-shadow .3s; }
+.die-c b { font-size: 14px; } .die-c span { font-size: 11px; font-weight: 700; color: var(--muted); max-width: 120px; text-align: center; }
+.die-c.is-me { background: rgba(123,91,214,.07); }
+.die-c.is-win { background: linear-gradient(135deg, rgba(242,183,5,.18), rgba(226,123,183,.16)); box-shadow: 0 0 0 2px #f2b705, 0 16px 30px -16px rgba(242,183,5,.9); }
+.die { width: 58px; height: 58px; padding: 8px; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); place-items: center; border-radius: 16px; background: #fff; box-shadow: 0 12px 24px -12px rgba(40,60,120,.55), inset 0 0 0 1px rgba(19,32,26,.08), inset 0 -4px 0 rgba(19,32,26,.06); }
+.die i { width: 10px; height: 10px; border-radius: 50%; background: transparent; }
+.die i.on { background: var(--ink); box-shadow: inset 0 -2px 0 rgba(255,255,255,.25); }
+.die[data-v=""]::after { content: "?"; grid-area: 1 / 1 / 4 / 4; font-size: 24px; font-weight: 900; color: rgba(19,32,26,.25); }
+.die-c.is-win .die i.on { background: #d0345c; }
+.roll .rollb { justify-self: center; width: min(100%, 320px); }
+.roll__w { margin: 0; text-align: center; font-size: 15px; font-weight: 800; color: #8a5300; }
 </style>
 </head>
 <body>
@@ -508,6 +548,7 @@ body.peek .chatb { display: none; }
    </aside>
    <div class="feed">
     <section class="auc" id="auc" hidden aria-label="拍卖"></section>
+    <section class="roll" id="rolloff" hidden aria-label="平票掷骰"></section>
     <section class="choose" id="choose" hidden aria-label="请你选择"></section>
     <section class="box box--priv" id="privbox" hidden aria-label="私人消息">
       <div class="boxh"><h2>私人消息</h2><span class="n" id="privn"></span></div>
@@ -531,6 +572,7 @@ body.peek .chatb { display: none; }
   <div class="chat__list" id="chatlist"></div>
   <form class="chat__f" id="chatf" autocomplete="off"><textarea class="chat__in" id="chatin" rows="1" maxlength="500" aria-label="私聊内容"></textarea><button class="chat__send" id="chatsend" type="submit" disabled>发送</button></form>
 </section>
+<div class="dayban" id="dayban" hidden role="alert"><div class="dayban__in"><p class="dayban__t"></p><b class="dayban__big"></b><p class="dayban__sub"></p></div></div>
 <div class="death" id="death" hidden role="alert"><div class="death__in"><b class="death__t"></b><p class="death__s"></p></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="/assets/gsap/gsap.min.js"></script>
@@ -562,7 +604,7 @@ if (PEEK != null) { document.documentElement.classList.add('peek'); addEventList
   addEventListener('click', e => { const b = e.target.closest('button, .op, a'); if (b && !b.closest(ok)) { e.preventDefault(); e.stopImmediatePropagation(); toast('玩家视角只能看'); } }, true);
   const f0 = fetch; window.fetch = (u, o) => (String(u).startsWith('/api/') && (o?.method || 'GET') !== 'GET') ? Promise.resolve(new Response('{}', { status: 409 })) : f0(u, o); }
 let es = null, posts = [], table = null, seats = {}, role = '', skipped = false, prevMe = null, rolls = [], view = '', openId = '', mine = {}, pend = new Set(), hold = null, build0 = '', fxq = null, prevRole = '', chat = [], chatOn = false, auction = null, aucDone = 0, fxSeen = null, waited = false, arriveSeen = new Set(), inited = false;
-const meRole = () => role || table?.shared || ''; let closed = new Set(), votes = {}, pickSel = { ask: '', i: -1 };
+const meRole = () => role || table?.shared || ''; let closed = new Set(), votes = {}, pickSel = { ask: '', i: -1 }, reads = {}, rolloff = null, rollSeen = {}, typed = new Set(), typing = null, typingId = '', holdUntil = 0;
 const inKey = () => 'jbs.in.' + (table?.key || ''), isIn = () => PEEK != null || store.get(inKey()) === '1', setIn = () => store.set(inKey(), '1');
 const KIND = { image: '图片', text: '文字', answer: '回答', reveal: '揭晓', map: '结局流程' };
 const hue = s => [...(s || '')].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % 360;
@@ -792,19 +834,21 @@ function connect() {
   es.onerror = () => document.body.classList.add('is-off');
   es.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (_) { return; }
     if (m.type === 'init' && m.build) { if (build0 && build0 !== m.build) { location.reload(); return; } build0 = m.build; }
-    if (m.type === 'init') { if (m.peek) name = m.peek.name || '玩家'; closed = new Set(m.closed || []); votes = Object.fromEntries((m.votes || []).map(v => [v.ask, v])); inited = true; posts = Array.isArray(m.posts) ? m.posts : []; rolls = Array.isArray(m.rolls) ? m.rolls : []; mine = m.mine || {}; setPend(m.pending); chat = Array.isArray(m.chat) ? m.chat : []; auction = m.auction || null; setTable(m, true); route(); renderChat(); }
-    else if (m.type === 'table') { if (Array.isArray(m.posts)) { posts = m.posts; mine = m.mine || {}; setPend(m.pending); openId = ''; $('#stage').dataset.id = ''; } setTable(m); route(); if (Array.isArray(m.posts)) refresh(); playFx(); }
+    if (m.type === 'init') { if (m.peek) name = m.peek.name || '玩家'; closed = new Set(m.closed || []); reads = Object.fromEntries((m.reads || []).map(r => [r.gate, r])); rolloff = m.rolloff || null; typed = new Set((m.posts || []).map(x => x.id)); votes = Object.fromEntries((m.votes || []).map(v => [v.ask, v])); inited = true; posts = Array.isArray(m.posts) ? m.posts : []; rolls = Array.isArray(m.rolls) ? m.rolls : []; mine = m.mine || {}; setPend(m.pending); chat = Array.isArray(m.chat) ? m.chat : []; auction = m.auction || null; setTable(m, true); route(); renderChat(); }
+    else if (m.type === 'table') { if (Array.isArray(m.posts)) { m.posts.forEach(x => typed.add(x.id)); posts = m.posts; mine = m.mine || {}; setPend(m.pending); openId = ''; $('#stage').dataset.id = ''; } setTable(m); route(); if (Array.isArray(m.posts)) refresh(); playFx(); }
     else if (m.type === 'reqres') { pend.delete(pkey(m.kind, m.ask, m.item));
       const say = m.kind === 'item' ? (m.ok ? `${m.item} 已使用` : `${m.item} 没有用成`) : m.ok ? (m.kind === 'seat' ? '可以重新选角色了' : '可以重新选了') : '主持人没有同意'; hold = { text: say, until: Date.now() + 2500 }; toast(say); navigator.vibrate?.(m.ok ? [20, 30, 20] : 40);
       if (m.ok) fzAt(innerWidth / 2, innerHeight * .4, 40); refresh(); }
-    else if (m.type === 'post' && m.post) { posts.push(m.post); if (view === 'room') { renderRoom(false, m.post); if (m.post.ask && role) { gsap.fromTo('#choose', { scale: .9, y: -10 }, { scale: 1, y: 0, duration: .9, ease: 'elastic.out(1,.5)' }); navigator.vibrate?.([20, 30, 20]); } } if (m.post.to !== 'all') { toast('收到一条私人消息'); navigator.vibrate?.([30, 40, 30]); } }
+    else if (m.type === 'post' && m.post) { if (m.post.banner && view === 'room') showBanner(m.post.banner); posts.push(m.post); if (view === 'room') { renderRoom(false, m.post); if (m.post.ask && role) { gsap.fromTo('#choose', { scale: .9, y: -10 }, { scale: 1, y: 0, duration: .9, ease: 'elastic.out(1,.5)' }); navigator.vibrate?.([20, 30, 20]); } } if (m.post.to !== 'all') { toast('收到一条私人消息'); navigator.vibrate?.([30, 40, 30]); } }
     else if (m.type === 'retract') { const ids = new Set(m.ids || []); posts = posts.filter(p => !ids.has(p.id)); if (ids.has(openId)) openId = ''; if (view === 'room') renderRoom(); }
     else if (m.type === 'myanswer') { if (m.choice == null) delete mine[m.ask]; else mine[m.ask] = m.choice; $('#stage').dataset.id = ''; if (view === 'room') renderRoom(); }
+    else if (m.type === 'reads') { reads[m.gate] = m; renderReadBar(); }
+    else if (m.type === 'rolloff') { rolloff = m.rolloff || null; if (view === 'room') renderRoll(); }
     else if (m.type === 'votes') { votes[m.ask] = m; if (view === 'room') renderChoose(); }
     else if (m.type === 'closed') { if (m.on) closed.add(m.ask); else closed.delete(m.ask); if (view === 'room') renderRoom(); }
     else if (m.type === 'chat' && m.msg) onChat(m.msg);
     else if (m.type === 'auction') onAuction(m.auction || null);
-    else if (m.type === 'reset') { posts = []; role = ''; skipped = false; prevMe = null; openId = ''; mine = {}; pend = new Set(); chat = []; auction = null; renderChat(); route(); }
+    else if (m.type === 'reset') { reads = {}; rolloff = null; rollSeen = {}; posts = []; role = ''; skipped = false; prevMe = null; openId = ''; mine = {}; pend = new Set(); chat = []; auction = null; renderChat(); route(); }
     else if (m.type === 'roll' && m.entry) { rolls.push(m.entry); renderRolls(); if (SCREEN || m.entry.who !== rollName() || m.entry.host) popRoll(m.entry, true); } };
 }
 function setTable(m, first) {
@@ -888,18 +932,25 @@ function renderChoose() { const box = $('#choose'); if (SCREEN || !meRole()) { b
   if (!p || (!open && (posts[posts.length - 1] !== p || mine[p.ask.id] == null))) { box.hidden = true; box.dataset.pid = ''; return; } box.hidden = false; const my = mine[p.ask.id];
   const h = el('div', 'choose__h'); h.append(el('h2', '', my == null ? '请你选择' : '你已作答'), el('span', 'k', p.ask.mode === 'vote' ? '投票' : '各自选择'));
   const q = qText(p), lead = p.ask.q != null && (p.text || '').endsWith(q) ? p.text.slice(0, p.text.length - q.length).trim() : '';
-  box.dataset.pid = p.id; box.replaceChildren(h, ...(p.title ? [el('p', 'ttl', p.title)] : []), ...(lead ? [el('p', 'lead', lead)] : []), el('p', 'q', q));
+  const leadEl = lead ? el('p', 'lead', lead) : null, qEl = el('p', 'q', q), fresh = !typed.has(p.id) && my == null; if (fresh) typed.add(p.id);
+  box.dataset.pid = p.id; box.replaceChildren(h, ...(p.title ? [el('p', 'ttl', p.title)] : []), ...(leadEl ? [leadEl] : []), qEl);
   box.classList.toggle('is-open', my == null);
   p.ask.options.forEach((lab, i) => { const b = el('button', 'op' + (my === i ? ' is-mine' : '')); b.type = 'button'; b.append(el('span', 'ix', String.fromCharCode(65 + i)), el('span', '', lab.replace(/^[A-Za-z0-9]+[.、．]\s*/, '')));
     const v = votes[p.ask.id], who = v?.by?.[i] || []; if (who.length) { const w = el('span', 'vby'); who.forEach(n => w.append(el('i', '', n))); b.append(w); }
-    if (pickSel.ask === p.ask.id && pickSel.i === i && my == null) b.classList.add('is-sel');
-    if (my != null || closed.has(p.ask.id) || (table?.me?.dead && !p.ask.id.startsWith('revive:'))) b.disabled = true;
+    if (pickSel.ask === p.ask.id && pickSel.i === i && my == null) b.classList.add('is-sel'); const off = p.ask.off?.[i];
+    if (off) { b.classList.add('is-off'); b.append(el('span', 'op__why', off)); }
+    if (off || my != null || closed.has(p.ask.id) || (table?.me?.dead && !p.ask.id.startsWith('revive:'))) b.disabled = true;
     else b.addEventListener('click', () => { pickSel = { ask: p.ask.id, i }; $$('#choose .op').forEach(x => x.classList.toggle('is-sel', x === b)); const ok = $('#choose .okb'); if (ok) { ok.disabled = false; gsap.fromTo(ok, { scale: .94 }, { scale: 1, duration: .5, ease: 'elastic.out(1,.5)', clearProps: 'transform' }); } const m = mid(b); burst(m.x, m.y, m.r * .6, 12); navigator.vibrate?.(10); });
     box.append(b); });
   const v = votes[p.ask.id], left = v && v.total > v.n ? v.total - v.n : 0;
   if (my == null && !closed.has(p.ask.id) && !(table?.me?.dead && !p.ask.id.startsWith('revive:'))) { const ok = el('button', 'okb', '确定'); ok.type = 'button'; ok.disabled = !(pickSel.ask === p.ask.id && pickSel.i >= 0);
     ok.addEventListener('click', () => { if (ok.disabled) return; const m = mid(ok); burst(m.x, m.y, m.r, 26); fzAt(m.x, m.y, 30); ok.disabled = true; answer(p.ask.id, pickSel.i); }); box.append(ok); if (v?.n) box.append(el('p', 'vleft', `已确定 ${v.n} / ${v.total}`)); }
-  if (my != null) { box.append(el('p', 'done', `已确定：${p.ask.options[my]}`)); if (left) box.append(el('p', 'vleft', `等其他人确定 ${v.n} / ${v.total}`)); box.append(reqBtn('answer', p.ask.id, '申请重选')); } }
+  if (my != null) { box.append(el('p', 'done', `已确定：${p.ask.options[my]}`)); if (left) box.append(el('p', 'vleft', `等其他人确定 ${v.n} / ${v.total}`));
+    if (!closed.has(p.ask.id) && !SCREEN) { const c = el('button', 'rq', '取消，重新选'); c.type = 'button'; c.addEventListener('click', async () => { c.disabled = true;
+      try { const r = await fetch('/api/answer/cancel', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: pid, ask: p.ask.id }) });
+        if (r.ok) { pickSel = { ask: p.ask.id, i: my }; delete mine[p.ask.id]; renderChoose(); toast('可以重新选了'); } else { c.disabled = false; toast(r.status === 409 ? '已经定下来了' : '没取消成功'); } } catch (_) { c.disabled = false; toast('连不上工坊'); } }); box.append(c); } }
+  if (fresh) { const rest = [...box.children].filter(x => !x.matches('.choose__h, .ttl, .lead, .q')); rest.forEach(x => { x.style.opacity = '0'; x.style.pointerEvents = 'none'; });
+    typeIn([leadEl, qEl], () => { rest.forEach(x => { x.style.pointerEvents = ''; }); gsap.fromTo(rest, { y: 14, opacity: 0 }, { y: 0, opacity: 1, stagger: .05, duration: .45, ease: 'back.out(1.8)', clearProps: 'transform,opacity' }); }, p.id); } }
 function askEl(p) { const box = el('div', 'ask'), my = mine[p.ask.id];
   p.ask.options.forEach((lab, i) => { const b = el('button', 'op' + (my === i ? ' is-mine' : ''), lab); b.type = 'button';
     if (my != null || !meRole() || SCREEN) b.disabled = true; else confirmTap(b, `确认选：${lab}`, () => answer(p.ask.id, i)); box.append(b); });
@@ -943,15 +994,57 @@ function renderPub(first, fresh) {
   const pub = posts.filter(p => !p.to || p.to === 'all'), box = $('#stage'), last = pub[pub.length - 1];
   $('#pubn').textContent = pub.length > 1 ? `${pub.length - 1} 条` : ''; $('#histbox').hidden = pub.length < 2;
   if (!last) { const w = el('div', 'wait'), b = el('span', 'bub'); w.append(b, el('span', '', '等待主持人')); box.replaceChildren(w); gsap.to(b, { y: -10, scaleX: 1.05, scaleY: .95, duration: 1.6, yoyo: true, repeat: -1, ease: 'sine.inOut' }); }
-  else if (box.dataset.id !== last.id) { const n = postEl(last, true); box.replaceChildren(n);
+  else if (box.dataset.id !== last.id) { const n = postEl(last, true); box.replaceChildren(n); if (!typed.has(last.id)) { typed.add(last.id); const tx = n.querySelector('.post__t'); if (tx && last.kind === 'text') typeIn([tx], renderReadBar, last.id); }
     if (fresh && fresh.id === last.id && !first) { if (last.kind === 'answer') { gsap.fromTo(n.querySelector('.st-ans'), { scale: 2.4, rotation: -14, opacity: 0 }, { scale: 1, rotation: 0, opacity: 1, duration: .9, ease: 'elastic.out(1,.45)' }); navigator.vibrate?.(40); }
       else gsap.fromTo(n, { y: 30, opacity: 0, scale: .95 }, { y: 0, opacity: 1, scale: 1, duration: .7, ease: 'back.out(1.6)' });
       const r = box.getBoundingClientRect(); fzAt(r.left + r.width / 2, r.bottom - 20, last.kind === 'reveal' ? 70 : 24); } }
-  box.dataset.id = last ? last.id : '';
+  box.dataset.id = last ? last.id : ''; renderReadBar();
   $('#publist').replaceChildren(...pub.slice(0, -1).reverse().map(p => { const li = el('li'); li.append(postEl(p, false)); li.addEventListener('click', e => { if (e.target.closest('img')) return; const t = li.querySelector('.post__t'); if (t) { t.classList.toggle('clamp'); gsap.fromTo(li, { scale: .98 }, { scale: 1, duration: .5, ease: 'elastic.out(1,.5)', clearProps: 'transform' }); } }); return li; })); }
 function openMap(p) { const o = el('div', 'mapov'), h = el('div', 'mapov__h'), x = el('button', '', '收起'), box = el('div'); x.type = 'button'; h.append(el('span', '', p.title || '结局流程'), x); o.append(h, box); document.body.append(o);
   x.addEventListener('click', () => gsap.to(o, { opacity: 0, duration: .25, onComplete: () => o.remove() })); gsap.fromTo(o, { opacity: 0 }, { opacity: 1, duration: .3 }); FlowMap.render(box, p.map); }
-function renderRoom(first, fresh) { renderMine(); renderAuc(); renderChoose(); renderDice(); renderPriv(fresh); renderPub(first, fresh);
+function typeIn(els, done, id) { typing?.finish(); els = els.filter(Boolean); const texts = els.map(e => e.textContent), total = texts.reduce((a, t) => a + t.length, 0);
+  if (!total || RM) { done?.(); return; } els.forEach(e => { e.textContent = ''; e.classList.add('is-typing'); });
+  const per = Math.max(8, Math.min(24, 5200 / total)), t0 = performance.now() + Math.max(0, holdUntil - Date.now()); let raf = 0, over = false; typingId = id || '';
+  const set = n => { let left = n; els.forEach((e, k) => { e.textContent = texts[k].slice(0, Math.max(0, Math.min(texts[k].length, left))); left -= texts[k].length; }); };
+  const skip = ev => { if (ev.target.closest?.('#stage, #choose')) finish(); };
+  const finish = () => { if (over) return; over = true; cancelAnimationFrame(raf); set(total); els.forEach(e => e.classList.remove('is-typing')); removeEventListener('pointerdown', skip, true); typing = null; typingId = ''; done?.(); };
+  const tick = now => { const n = Math.floor((now - t0) / per); set(n); if (n >= total) finish(); else raf = requestAnimationFrame(tick); };
+  addEventListener('pointerdown', skip, true); raf = requestAnimationFrame(tick); typing = { finish }; }
+function showBanner(b) { const o = $('#dayban'); o.classList.toggle('is-bad', b.tone === 'bad'); o.querySelector('.dayban__t').textContent = b.title || ''; o.querySelector('.dayban__big').textContent = b.big || ''; o.querySelector('.dayban__sub').textContent = b.sub || '';
+  o.hidden = false; holdUntil = Date.now() + 2700; navigator.vibrate?.([40, 60, 40]); gsap.killTweensOf(o);
+  const tl = gsap.timeline({ onComplete: () => { o.hidden = true; gsap.set(o, { clearProps: 'opacity' }); } });
+  tl.fromTo(o, { opacity: 0 }, { opacity: 1, duration: .3 }).fromTo('.dayban__t', { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: .5, ease: 'expo.out' }, .1)
+    .fromTo('.dayban__big', { scale: 2.4, opacity: 0, filter: 'blur(12px)' }, { scale: 1, opacity: 1, filter: 'blur(0px)', duration: .8, ease: 'expo.out' }, .2)
+    .fromTo('.dayban__big', { x: -10 }, { x: 0, duration: .6, ease: 'elastic.out(1,.2)' }, .55).fromTo('.dayban__sub', { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: .5 }, .6)
+    .to(o, { opacity: 0, duration: .45, ease: 'power2.in' }, 2.3);
+  o.onclick = () => { tl.progress(1); holdUntil = 0; }; if (!RM) { fzAt(innerWidth / 2, innerHeight * .6, 60); burst(innerWidth / 2, innerHeight / 2, Math.min(innerWidth, innerHeight) * .2, 30); } }
+/* 阅读完毕：结果和旁白下面的按钮；大家都读完主持人那边才继续 */
+function renderReadBar() { const box = $('#stage'); if (!box) return; box.querySelector('.readbar')?.remove(); const pub = posts.filter(x => !x.to || x.to === 'all'), post = pub[pub.length - 1];
+  if (!post?.read || SCREEN || view !== 'room' || typingId === post.id) return; const r = reads[post.read] || { n: 0, total: 0, by: [], me: false }, w = el('div', 'readbar');
+  if (r.me) { w.append(el('span', 'rb__ok', '已读'), el('span', 'rb__n', r.total > r.n ? `等其他人 ${r.n} / ${r.total}` : '大家都读完了')); (r.by || []).forEach(n => w.append(el('i', '', n))); }
+  else { const b = el('button', 'okb readb', '阅读完毕'); b.type = 'button'; w.append(b); if (r.n) { w.append(el('span', 'rb__n', `已读 ${r.n} / ${r.total}`)); (r.by || []).forEach(n => w.append(el('i', '', n))); }
+    b.addEventListener('click', async () => { b.disabled = true; const m = mid(b); burst(m.x, m.y, m.r, 22); fzAt(m.x, m.y, 24);
+      try { const res = await fetch('/api/read', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: pid, gate: post.read }) }); if (!res.ok) { b.disabled = false; toast('没提交上'); return; } reads[post.read] = { ...r, me: true, n: r.n + 1 }; renderReadBar(); navigator.vibrate?.(15); } catch (_) { b.disabled = false; toast('连不上工坊'); } }); }
+  box.append(w); gsap.fromTo(w, { y: 10, opacity: 0 }, { y: 0, opacity: 1, duration: .4, ease: 'back.out(2)', clearProps: 'transform,opacity' }); }
+/* 平票掷骰：每个人点自己的骰子，翻滚几圈落下；最大的那个发光 */
+const FACES = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+const face = (d, v) => { d.replaceChildren(...Array.from({ length: 9 }, (_, k) => el('i', FACES[v]?.includes(k) ? 'on' : ''))); d.dataset.v = v || ''; };
+const dieEl = v => { const d = el('div', 'die'); face(d, v); return d; };
+function tumble(d, v) { if (!d) return; if (RM) { face(d, v); return; } let k = 0; const t = setInterval(() => { face(d, 1 + Math.floor(Math.random() * 6)); if (++k > 10) { clearInterval(t); face(d, v); const m = mid(d); burst(m.x, m.y, m.r, 18); } }, 75);
+  gsap.timeline().fromTo(d, { rotation: 0, y: 0, scale: 1 }, { rotation: 540 + Math.random() * 180, y: -40, scale: 1.15, duration: .45, ease: 'power2.out' }).to(d, { rotation: 720, y: 0, scale: 1, duration: .5, ease: 'bounce.out' }).fromTo(d, { scale: 1.25 }, { scale: 1, duration: .5, ease: 'elastic.out(1,.4)', clearProps: 'transform' }); navigator.vibrate?.(20); }
+function renderRoll() { const box = $('#rolloff'); if (!rolloff || SCREEN && !rolloff) { box.hidden = true; box.replaceChildren(); rollSeen = {}; return; } box.hidden = false; const r = rolloff;
+  if (rollSeen.__id !== r.id) rollSeen = { __id: r.id }; const all = r.people.every(x => x.done), max = all ? Math.max(...r.people.map(x => x.roll)) : 0, done = r.people.filter(x => x.done).length;
+  const h = el('div', 'roll__h'); h.append(el('h2', '', '平票掷骰'), el('span', 'k', all ? '结果' : `${done} / ${r.people.length}`)); const row = el('div', 'dice');
+  r.people.forEach(x => { const c = el('div', 'die-c' + (x.pid === pid ? ' is-me' : '') + (all && x.roll === max ? ' is-win' : '')); c.dataset.pid = x.pid; c.append(dieEl(x.done && rollSeen[x.pid] ? x.roll : 0), el('b', '', x.name), el('span', '', x.label)); row.append(c); });
+  box.replaceChildren(h, el('p', 'roll__t', r.title || ''), row); const me = r.people.find(x => x.pid === pid);
+  if (me && !me.done && !SCREEN) { const b = el('button', 'okb rollb', '掷骰'); b.type = 'button'; b.addEventListener('click', async () => { b.disabled = true; const m = mid(b); burst(m.x, m.y, m.r, 24);
+      try { const res = await fetch('/api/rolloff/roll', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: pid }) }); if (!res.ok) { b.disabled = false; toast('没掷出去'); } } catch (_) { b.disabled = false; toast('连不上工坊'); } }); box.append(b); }
+  else if (!all) box.append(el('p', 'vleft', me ? '等其他人掷骰' : '看他们掷骰'));
+  r.people.forEach(x => { if (x.done && !rollSeen[x.pid]) { rollSeen[x.pid] = 1; tumble(row.querySelector(`[data-pid="${CSS.escape(x.pid)}"] .die`), x.roll); } });
+  if (all) { const w = r.people.find(x => x.roll === max), t = el('p', 'roll__w', `${w.name} 掷出 ${max} 点 · 按「${w.label}」走`); box.append(t);
+    if (!rollSeen.__win) { rollSeen.__win = 1; gsap.fromTo(t, { opacity: 0, y: 10 }, { opacity: 1, y: 0, delay: 1, duration: .5, ease: 'back.out(2)', clearProps: 'transform,opacity' });
+      setTimeout(() => { const c = box.querySelector('.die-c.is-win'); if (c) { const m = mid(c); burst(m.x, m.y, m.r, 40); fzAt(m.x, m.y, 50); gsap.fromTo(c, { scale: 1.2 }, { scale: 1, duration: .8, ease: 'elastic.out(1,.4)', clearProps: 'transform' }); } }, 1000); } } }
+function renderRoom(first, fresh) { renderMine(); renderAuc(); renderRoll(); renderChoose(); renderDice(); renderPriv(fresh); renderPub(first, fresh);
   { const pub = posts.filter(x => !x.to || x.to === 'all'), last = pub[pub.length - 1], ch = $('#choose'); $('.box--now').hidden = !SCREEN && !ch.hidden && !!last && ch.dataset.pid === last.id; } $('#v-room').classList.toggle('has-side', !$('#mine').hidden || !$('#dicebox').hidden); }
 const zoom = src => { const z = el('div', 'zoom'), im = el('img'); im.src = src; im.alt = ''; z.append(im); z.addEventListener('click', () => z.remove()); document.body.append(z); gsap.from(im, { scale: .8, opacity: 0, duration: .4, ease: 'back.out(1.6)' }); };
 

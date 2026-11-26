@@ -129,7 +129,7 @@ function servePlayer(req, res){
 }
 
 /* ---------------- 牌桌直播：主持人推送内容、所有人掷骰 ---------------- */
-const live = { posts:[], log:[], table:null, seats:{}, answers:{}, requests:[], chats:{}, auction:null, hosts:new Set(), players:new Map(), screens:new Set(), peeks:new Map(), closed:{} };
+const live = { posts:[], log:[], table:null, seats:{}, answers:{}, requests:[], chats:{}, auction:null, hosts:new Set(), players:new Map(), screens:new Set(), peeks:new Map(), closed:{}, reads:{}, rolloff:null };
 const reqFor = id => live.requests.filter(r => r.pid === id).map(r => ({ id:r.id, kind:r.kind, ask:r.ask, item:r.item || "" }));
 const answersOf = role => Object.fromEntries(Object.entries(live.answers).filter(([, a]) => role && a[role] != null).map(([k, a]) => [k, a[role]]));
 const voteTotal = () => live.table?.shared ? new Set([...live.players.values()].map(x => x.id)).size : Object.keys(live.seats).length;
@@ -161,18 +161,18 @@ function liveEvents(req, res, url){
   const role = url.searchParams.get("role"), host = role === "host" && isLocal(req);
   res.writeHead(200, { "content-type":"text/event-stream; charset=utf-8", "cache-control":"no-store", connection:"keep-alive", "x-accel-buffering":"no" });
   res.write("retry: 2000\n\n");
-  if (host) { live.hosts.add(res); sendTo(res, { type:"init", build:BUILD, posts:live.posts, log:live.log, players:roster(), table:live.table, seats:seatsPub(), answers:live.answers, requests:live.requests, chats:live.chats, seatIds:seatIds(), auction:live.auction }); }
+  if (host) { live.hosts.add(res); sendTo(res, { type:"init", build:BUILD, posts:live.posts, log:live.log, players:roster(), table:live.table, seats:seatsPub(), answers:live.answers, requests:live.requests, chats:live.chats, seatIds:seatIds(), auction:live.auction , reads:Object.fromEntries(Object.entries(live.reads).map(([g, x]) => [g, [...x]])), rolloff:rollState() }); }
   else if (role === "peek" && isLocal(req)) {
     const id = String(url.searchParams.get("id") || "").replace(/[^\w-]/g, "").slice(0, 40) || "peek", seat = roleOf(id), name = [...live.players.values()].find(x => x.id === id)?.name || "玩家";
     live.peeks.set(res, { id, name, sent:seat });
-    sendTo(res, { type:"init", build:BUILD, posts:live.posts.filter(p => seen(p, seat)), rolls:live.log.filter(e => e.kind === "roll" && !e.hidden).slice(-20), table:tableFor(seat), seats:seatsPub(), role:seat, mine:answersFor(seat, id), pending:reqFor(id), chat:live.chats[id]?.msgs || [], auction:live.auction, closed:Object.keys(live.closed), votes:Object.keys(live.answers).map(votesOf), peek:{ id, name } });
+    sendTo(res, { type:"init", build:BUILD, posts:live.posts.filter(p => seen(p, seat)), rolls:live.log.filter(e => e.kind === "roll" && !e.hidden).slice(-20), table:tableFor(seat), seats:seatsPub(), role:seat, mine:answersFor(seat, id), pending:reqFor(id), chat:live.chats[id]?.msgs || [], auction:live.auction, closed:Object.keys(live.closed), votes:Object.keys(live.answers).map(votesOf), reads:readsFor(id), rolloff:rollState(), peek:{ id, name } });
   }
   else if (role === "screen") { live.screens.add(res); sendTo(res, { type:"init", build:BUILD, auction:live.auction, posts:live.posts.filter(p => p.to === "all"), rolls:live.log.filter(e => e.kind === "roll" && !e.hidden).slice(-20), table:tableFor(""), seats:seatsPub(), role:"" }); }
   else {
     const id = String(url.searchParams.get("id") || "").replace(/[^\w-]/g, "").slice(0, 40) || crypto.randomBytes(6).toString("hex");
     const name = String(url.searchParams.get("name") || "").trim().slice(0, 16) || "玩家";
     const seat = roleOf(id); live.players.set(res, { id, name, sent:seat }); if (seat) live.seats[seat].name = name;
-    sendTo(res, { type:"init", build:BUILD, posts:live.posts.filter(p => seen(p, seat)), rolls:live.log.filter(e => e.kind === "roll" && !e.hidden).slice(-20), table:tableFor(seat), seats:seatsPub(), role:seat, mine:answersFor(seat, id), pending:reqFor(id), chat:live.chats[id]?.msgs || [], auction:live.auction, closed:Object.keys(live.closed), votes:Object.keys(live.answers).map(votesOf) });
+    sendTo(res, { type:"init", build:BUILD, posts:live.posts.filter(p => seen(p, seat)), rolls:live.log.filter(e => e.kind === "roll" && !e.hidden).slice(-20), table:tableFor(seat), seats:seatsPub(), role:seat, mine:answersFor(seat, id), pending:reqFor(id), chat:live.chats[id]?.msgs || [], auction:live.auction, closed:Object.keys(live.closed), votes:Object.keys(live.answers).map(votesOf), reads:readsFor(id), rolloff:rollState() });
     syncTable();
   }
   const beat = setInterval(() => res.write(": k\n\n"), 20000);
@@ -204,8 +204,11 @@ const cleanPost = (b, to) => {
     edges:(Array.isArray(m.edges) ? m.edges : []).slice(0, 300).filter(e => Array.isArray(e)).map(e => [S_(e[0], 40), S_(e[1], 40)]) } : null;
   const src = typeof b.src === "string" && /^\/_blob\/[a-f0-9]{24}\.(jpg|png|webp|gif)$/.test(b.src) ? b.src : "";
   const ask = b.ask && typeof b.ask.id === "string" && Array.isArray(b.ask.options) && b.ask.options.length
-    ? { id:b.ask.id.slice(0, 80), mode:b.ask.mode === "vote" ? "vote" : "each", options:b.ask.options.slice(0, 12).map(x => String(x).slice(0, 60)), ...(b.ask.q ? { q:String(b.ask.q).slice(0, 2000) } : {}) } : null;
-  return { id:crypto.randomBytes(5).toString("hex"), kind:b.kind, src, text:String(b.text || "").slice(0, 20000), title:String(b.title || "").slice(0, 100), n:Math.floor(Number(b.n)) || 0, to, t:Date.now(), ...(ask ? { ask } : {}), ...(map ? { map } : {}) };
+    ? { id:b.ask.id.slice(0, 80), mode:b.ask.mode === "vote" ? "vote" : "each", options:b.ask.options.slice(0, 12).map(x => String(x).slice(0, 80)), ...(b.ask.q ? { q:String(b.ask.q).slice(0, 2000) } : {}),
+        ...(Array.isArray(b.ask.off) ? { off:b.ask.off.slice(0, 12).map(x => String(x || "").slice(0, 300)) } : {}) } : null;
+  const banner = b.banner && typeof b.banner === "object" ? { title:String(b.banner.title || "").slice(0, 40), big:String(b.banner.big || "").slice(0, 40), sub:String(b.banner.sub || "").slice(0, 160), tone:b.banner.tone === "bad" ? "bad" : "warn" } : null;
+  const read = typeof b.read === "string" ? b.read.replace(/[^\w-]/g, "").slice(0, 40) : "";
+  return { id:crypto.randomBytes(5).toString("hex"), kind:b.kind, src, text:String(b.text || "").slice(0, 20000), title:String(b.title || "").slice(0, 100), n:Math.floor(Number(b.n)) || 0, to, t:Date.now(), ...(ask ? { ask } : {}), ...(map ? { map } : {}), ...(banner ? { banner } : {}), ...(read ? { read } : {}) };
 };
 const addPost = post => {
   live.posts.push(post); if (live.posts.length > 400) live.posts.shift();
@@ -223,6 +226,7 @@ async function postEp(req, res){
 async function retract(req, res){
   let b; try { b = JSON.parse(await readBody(req, 64 * 1024)); } catch { return json(res, 400, { code:"bad_json" }); }
   const ids = b.all === true ? live.posts.map(p => p.id) : (Array.isArray(b.ids) ? b.ids.map(String) : []);
+  for (const p of live.posts) if (ids.includes(p.id) && p.read) delete live.reads[p.read];
   live.posts = live.posts.filter(p => !ids.includes(p.id));
   toAll({ type:"retract", ids }); json(res, 200, { ok:true });
 }
@@ -241,7 +245,7 @@ async function tableEp(req, res){
       ...(Array.isArray(x.items) ? { items:x.items.slice(0, 40).map(v => str(v, 30)) } : {}),
       ...(x.itemUse && typeof x.itemUse === "object" ? { itemUse:Object.fromEntries(Object.entries(x.itemUse).slice(0, 40).map(([k, v]) => [str(k, 30), (Array.isArray(v) ? v : []).slice(0, 8).map(o => ({ i:Math.round(+o?.i) || 0, for:str(o?.for, 30), on:str(o?.on, 24) }))])) } : {}),
       ...(x.itemInfo && typeof x.itemInfo === "object" ? { itemInfo:Object.fromEntries(Object.entries(x.itemInfo).slice(0, 40).map(([k, v]) => [str(k, 30), str(v, 600)])) } : {}) }; }
-  if (!live.table || live.table.key !== key) { live.posts = []; live.seats = {}; live.answers = {}; live.closed = {}; live.requests = []; live.chats = {}; live.auction = null; toAll({ type:"reset" }); }
+  if (!live.table || live.table.key !== key) { live.posts = []; live.seats = {}; live.answers = {}; live.closed = {}; live.reads = {}; live.rolloff = null; live.requests = []; live.chats = {}; live.auction = null; toAll({ type:"reset" }); }
   for (const r of Object.keys(live.seats)) if (!roles.some(x => x.name === r)) delete live.seats[r];
   const shared = roles.some(r => r.name === b.shared) ? b.shared : "";
   const kinds = b.kinds && typeof b.kinds === "object" ? Object.fromEntries(Object.entries(b.kinds).slice(0, 300).map(([k, v]) => [str(k, 30), { kind:str(v?.kind, 8), desc:str(v?.desc, 300) }])) : {};
@@ -256,12 +260,51 @@ async function answer(req, res){
   const askId = String(b.ask || ""), post = live.posts.find(x => x.ask?.id === askId && seen(x, role)); if (!post) return json(res, 404, { code:"no_question" });
   if (live.table?.stats?.[role]?.dead && !askId.startsWith("revive:")) return json(res, 409, { code:"dead" });
   const choice = Math.floor(Number(b.choice)); if (!(choice >= 0 && choice < post.ask.options.length)) return json(res, 400, { code:"bad_choice" });
+  if (post.ask.off?.[choice]) return json(res, 409, { code:"not_allowed" });
   if (live.closed[askId]) return json(res, 409, { code:"closed" });
   const a = live.answers[askId] ||= {}; if (a[key] != null) return json(res, 409, { code:"answered", choice:a[key] });
   a[key] = choice;
   toHosts({ type:"answers", ask:askId, answers:a });
   toPlayers((r, pl) => (sh ? pl.id === pid : r === role) ? { type:"myanswer", ask:askId, choice } : null); sendVotes(askId);
   json(res, 200, { ok:true, choice });
+}
+// 玩家自己取消已确定的选择（题还没关之前），不用主持人同意
+async function cancelAnswer(req, res){
+  let b; try { b = JSON.parse(await readBody(req, 4096)); } catch { return json(res, 400, { code:"bad_json" }); }
+  const pid = String(b.id || "").replace(/[^\w-]/g, "").slice(0, 40), sh = live.table?.shared || "", seat = roleOf(pid), role = seat || sh, key = sh ? "p:" + pid : role;
+  if (!role) return json(res, 403, { code:"no_role" });
+  const askId = String(b.ask || ""); if (live.closed[askId]) return json(res, 409, { code:"closed" });
+  const a = live.answers[askId]; if (!a || a[key] == null) return json(res, 404, { code:"no_answer" });
+  delete a[key]; toHosts({ type:"answers", ask:askId, answers:a });
+  toPlayers((r, pl) => (sh ? pl.id === pid : r === role) ? { type:"myanswer", ask:askId, choice:null } : null); sendVotes(askId); json(res, 200, { ok:true });
+}
+// 阅读完毕：大家都读完，主持人那边才继续
+const readsFor = pid => Object.entries(live.reads).map(([g, s]) => ({ gate:g, n:s.size, total:voteTotal(), by:[...s].map(chatName), me:s.has(pid) }));
+const sendReads = g => { const s = live.reads[g] || new Set(); toHosts({ type:"reads", gate:g, ids:[...s] }); toPlayers((r, pl) => ({ type:"reads", gate:g, n:s.size, total:voteTotal(), by:[...s].map(chatName), me:s.has(pl.id) })); };
+async function readEp(req, res){
+  let b; try { b = JSON.parse(await readBody(req, 2048)); } catch { return json(res, 400, { code:"bad_json" }); }
+  const pid = String(b.id || "").replace(/[^\w-]/g, "").slice(0, 40), g = String(b.gate || "");
+  if (![...live.players.values()].some(x => x.id === pid)) return json(res, 403, { code:"not_joined" });
+  if (!live.posts.some(p => p.read === g)) return json(res, 404, { code:"no_gate" });
+  (live.reads[g] ||= new Set()).add(pid); sendReads(g); json(res, 200, { ok:true });
+}
+// 平票掷骰：点数先定好，最大的只有一个；每个人自己点「掷骰」才揭晓
+const rollState = () => live.rolloff ? { id:live.rolloff.id, ask:live.rolloff.ask, title:live.rolloff.title, people:live.rolloff.people.map(x => ({ pid:x.pid, name:x.name, label:x.label, opt:x.opt, done:x.done, roll:x.done ? x.roll : null })) } : null;
+const sendRoll = () => { const st = rollState(); toHosts({ type:"rolloff", rolloff:st }); toPlayers(() => ({ type:"rolloff", rolloff:st })); toScreens({ type:"rolloff", rolloff:st }); };
+async function rolloffEp(req, res){
+  let b; try { b = JSON.parse(await readBody(req, 16 * 1024)); } catch { return json(res, 400, { code:"bad_json" }); }
+  if (b.close) { live.rolloff = null; sendRoll(); return json(res, 200, { ok:true }); }
+  if (b.force) { live.rolloff?.people.forEach(x => { x.done = true; }); sendRoll(); return json(res, 200, { ok:true }); }
+  const people = (Array.isArray(b.people) ? b.people : []).slice(0, 40).map(x => { const pid = String(x?.pid || "").replace(/[^\w-]/g, "").slice(0, 40); return { pid, name:str(x?.name, 16) || chatName(pid), label:str(x?.label, 80), opt:Math.floor(+x?.opt) || 0, done:false, roll:0 }; }).filter(x => x.pid);
+  if (people.length < 2) return json(res, 400, { code:"too_few" });
+  let rolls; do { rolls = people.map(() => 1 + crypto.randomInt(6)); } while (rolls.filter(v => v === Math.max(...rolls)).length > 1);
+  people.forEach((x, i) => { x.roll = rolls[i]; });
+  live.rolloff = { id:crypto.randomBytes(4).toString("hex"), ask:str(b.ask, 80), title:str(b.title, 80), people }; sendRoll(); json(res, 200, { ok:true });
+}
+async function rollMine(req, res){
+  let b; try { b = JSON.parse(await readBody(req, 2048)); } catch { return json(res, 400, { code:"bad_json" }); }
+  const pid = String(b.id || "").replace(/[^\w-]/g, "").slice(0, 40), x = live.rolloff?.people.find(y => y.pid === pid);
+  if (!x) return json(res, 404, { code:"not_in_roll" }); x.done = true; sendRoll(); json(res, 200, { roll:x.roll });
 }
 async function request(req, res){
   let b; try { b = JSON.parse(await readBody(req, 4096)); } catch { return json(res, 400, { code:"bad_json" }); }
@@ -443,6 +486,9 @@ const handle = async (req, res) => {
     if (p === "/api/roll" && req.method === "POST") return roll(req, res);
     if (p === "/api/seat" && req.method === "POST") return seat(req, res);
     if (p === "/api/answer" && req.method === "POST") return answer(req, res);
+    if (p === "/api/answer/cancel" && req.method === "POST") return cancelAnswer(req, res);
+    if (p === "/api/read" && req.method === "POST") return readEp(req, res);
+    if (p === "/api/rolloff/roll" && req.method === "POST") return rollMine(req, res);
     if (p === "/api/request" && req.method === "POST") return request(req, res);
     if (p === "/api/chat" && req.method === "POST") return chatPlayer(req, res);
     if (p === "/api/bid" && req.method === "POST") return bidEp(req, res);
@@ -455,6 +501,8 @@ const handle = async (req, res) => {
       if (p === "/api/table" && req.method === "POST") return tableEp(req, res);
       if (p === "/api/answers/clear" && req.method === "POST") return clearAnswers(req, res);
       if (p === "/api/answers/close" && req.method === "POST") return closeAsk(req, res);
+      if (p === "/api/rolloff" && req.method === "POST") return rolloffEp(req, res);
+      if (p === "/api/log/trim" && req.method === "POST") { let b; try { b = JSON.parse(await readBody(req, 1024)); } catch { return json(res, 400, { code:"bad_json" }); } const after = +b.after || 0; live.log = live.log.filter(e => e.t <= after); toHosts({ type:"logtrim", after }); return json(res, 200, { ok:true }); }
       if (p === "/api/chat/host" && req.method === "POST") return chatHost(req, res);
       if (p === "/api/auction" && req.method === "POST") return auctionEp(req, res);
       if (p === "/api/request/resolve" && req.method === "POST") return resolveReq(req, res);
