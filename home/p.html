@@ -951,7 +951,7 @@ function renderChoose() { const box = $('#choose'); if (SCREEN || !meRole()) { b
   const v = votes[p.ask.id], left = v && v.total > v.n ? v.total - v.n : 0;
   if (my == null && !closed.has(p.ask.id) && !(table?.me?.dead && !p.ask.id.startsWith('revive:'))) { const ok = el('button', 'okb', '确定'); ok.type = 'button'; ok.disabled = !(pickSel.ask === p.ask.id && pickSel.i >= 0);
     ok.addEventListener('click', () => { if (ok.disabled) return; const m = mid(ok); burst(m.x, m.y, m.r, 26); fzAt(m.x, m.y, 30); ok.disabled = true; answer(p.ask.id, pickSel.i); }); box.append(ok); if (v?.n) box.append(el('p', 'vleft', `已确定 ${v.n} / ${v.total}`)); }
-  if (my != null) { box.append(el('p', 'done', `已确定：${p.ask.options[my]}`)); if (left) box.append(el('p', 'vleft', `等其他人确定 ${v.n} / ${v.total}${v.offline?.length ? `（${v.offline.join('、')} 掉线中，最多等 5 分钟）` : ''}`));
+  if (my != null) { box.append(el('p', 'done', `已确定：${p.ask.options[my]}`)); if (left) box.append(el('p', 'vleft', `等其他人确定 ${v.n} / ${v.total}`));
     if (!closed.has(p.ask.id) && !SCREEN) { const c = el('button', 'rq', '取消，重新选'); c.type = 'button'; c.addEventListener('click', async () => { c.disabled = true;
       try { const r = await fetch('/api/answer/cancel', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: pid, ask: p.ask.id }) });
         if (r.ok) { pickSel = { ask: p.ask.id, i: my }; delete mine[p.ask.id]; renderChoose(); toast('可以重新选了'); } else { c.disabled = false; toast(r.status === 409 ? '已经定下来了' : '没取消成功'); } } catch (_) { c.disabled = false; toast('连不上工坊'); } }); box.append(c); } }
