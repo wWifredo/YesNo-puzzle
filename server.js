@@ -8,7 +8,7 @@ const { exec, spawn } = require("child_process");
 const qrcode = require("qrcode-generator");
 
 const PUB = path.join(__dirname, "public");
-const BUILD = (() => { try { const h = require("crypto").createHash("sha1"); for (const f of [__filename, path.join(PUB, "home.html"), path.join(PUB, "p.html"), path.join(PUB, "start.html"), path.join(PUB, "install.html"), path.join(PUB, "assets/flowmap.js")]) h.update(fs.readFileSync(f)); return h.digest("hex").slice(0, 12); } catch { return "dev"; } })();
+const BUILD = (() => { try { const h = require("crypto").createHash("sha1"); for (const f of [__filename, path.join(PUB, "home.html"), path.join(PUB, "p.html"), path.join(PUB, "start.html"), path.join(PUB, "install.html"), path.join(PUB, "assets/flowmap.js")]) h.update(fs.readFileSync(f)); const wv = path.join(PUB, "win/JbsWindow.exe"); if (fs.existsSync(wv)) h.update(fs.readFileSync(wv)); return h.digest("hex").slice(0, 12); } catch { return "dev"; } })();
 const DATA = process.env.JBS_DATA || path.join(os.homedir(), ".jubensha-workshop");
 const BLOBS = path.join(DATA, "blobs");
 fs.mkdirSync(BLOBS, { recursive: true });
@@ -136,11 +136,48 @@ function servePage(file, boot){ return (req, res) => { fs.readFile(path.join(PUB
   res.writeHead(200, { "content-type":MIME[".html"], "cache-control":"no-store" }); res.end(html.replace("<!--BOOT-->", `<script>window.__JBS_BOOT__=${JSON.stringify(boot(req)).replace(/</g, "\\u003c")}</script>`)); }); }; }
 const serveStart = servePage("start.html", req => ({ ver:BUILD_TIME, host:isHost(req), gui:IS_GUI }));
 const serveInstall = servePage("install.html", () => ({ ver:BUILD_TIME }));
-// 应用窗口：Edge / Chrome 的独立窗口模式，没有地址栏和标签页；窗口关了程序就退出
+// 应用窗口：Windows 优先使用独立原生 WebView2 客户端容器（无浏览器外壳/手势/快捷菜单）；不可用时回退 Chrome/Edge 无地址栏模式
+const CLIENT_DIR = path.join(DATA, "client");
+const WIN_CLIENT_FILES = ["JbsWindow.exe", "WebView2Loader.dll", "Microsoft.Web.WebView2.Core.dll", "Microsoft.Web.WebView2.WinForms.dll"];
+const EDGE_DISABLE_FEATURES = [
+  "msEdgeMouseGestureSupported", "msEdgeMouseGestureDefaultEnabled", "msNurturingMouseGesture",
+  "msEdgeCircleToCopilotInMouseGesture", "msEdgeScribbleToCopilotInMouseGesture",
+  "msEdgeSuperDragDropSupported", "msEdgeSuperDragDropSupportedChina",
+  "msEdgeSuperDragDefaultEnabled", "msEdgeSuperDragDefaultEnabledChina", "msEdgeComposeInlineMiniMenu"
+].join(",");
+const syncWinClient = () => {
+  const srcExe = path.join(PUB, "win", "JbsWindow.exe");
+  if (!fs.existsSync(srcExe)) return "";
+  try { fs.mkdirSync(CLIENT_DIR, { recursive: true }); } catch {}
+  const verFile = path.join(CLIENT_DIR, "ver.txt"), dstExe = path.join(CLIENT_DIR, "JbsWindow.exe");
+  let curVer = "";
+  try { curVer = fs.readFileSync(verFile, "utf8").trim(); } catch {}
+  const need = curVer !== BUILD || WIN_CLIENT_FILES.some(f => !fs.existsSync(path.join(CLIENT_DIR, f))) || !fs.existsSync(path.join(CLIENT_DIR, "icon.ico"));
+  if (need) {
+    for (const f of WIN_CLIENT_FILES) {
+      const s = path.join(PUB, "win", f), d = path.join(CLIENT_DIR, f);
+      if (fs.existsSync(s)) try { fs.writeFileSync(d, fs.readFileSync(s)); } catch {}
+    }
+    const ico = path.join(PUB, "icon.ico");
+    if (fs.existsSync(ico)) try { fs.writeFileSync(path.join(CLIENT_DIR, "icon.ico"), fs.readFileSync(ico)); } catch {}
+    if (WIN_CLIENT_FILES.every(f => fs.existsSync(path.join(CLIENT_DIR, f)))) try { fs.writeFileSync(verFile, BUILD); } catch {}
+  }
+  return fs.existsSync(dstExe) ? dstExe : "";
+};
+const patchEdgePrefs = () => {
+  try {
+    const dir = path.join(DATA, "window", "Default"), file = path.join(dir, "Preferences");
+    const pref = readJSON(file, {});
+    pref.mouse_gesture = Object.assign({}, pref.mouse_gesture, { enabled: false, track: false, hint: false, circle_to_copilot_in_web_page_enabled: false });
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(file, JSON.stringify(pref));
+  } catch {}
+};
 const findBrowser = () => {
   if (process.platform !== "win32") return null;
   const roots = [process.env["ProgramFiles(x86)"], process.env.ProgramFiles, process.env.LOCALAPPDATA].filter(Boolean), list = [];
-  for (const r of roots) list.push(path.join(r, "Microsoft", "Edge", "Application", "msedge.exe"), path.join(r, "Google", "Chrome", "Application", "chrome.exe"));
+  for (const r of roots) list.push(path.join(r, "Google", "Chrome", "Application", "chrome.exe"));
+  for (const r of roots) list.push(path.join(r, "Microsoft", "Edge", "Application", "msedge.exe"));
   return list.find(f => { try { return fs.existsSync(f); } catch { return false; } }) || null;
 };
 // 主持人页面连上过、又断开超过 limit 秒，就当窗口关了，程序退出；一直没连上的话 90 秒后退出
@@ -148,15 +185,39 @@ let watching = false;
 const quitWhenHostGone = (limit = 4) => { if (watching) return; watching = true; let gone = 0, seen = false;
   setInterval(() => { if (live.hosts.size || live.apps.size) { seen = true; gone = 0; return; } gone++;
     if ((seen && gone >= limit) || gone >= 90) { console.log("窗口已关闭，退出"); process.exit(0); } }, 1000); };
-// handoff：第二次双击时由马上要退出的进程打开窗口，窗口不能跟着它一起被关掉
-const openApp = (url, handoff, size = "1440,900") => {
+const openBrowserApp = (url, handoff, size = "1440,900") => {
   const exe = findBrowser();
   if (!exe) { openBrowser(url); if (!handoff) quitWhenHostGone(20); return; }
+  const isEdge = /msedge\.exe$/i.test(exe);
+  if (isEdge) patchEdgePrefs();
   try {
-    const c = spawn(exe, [`--app=${url}`, `--user-data-dir=${path.join(DATA, "window")}`, "--no-first-run", "--no-default-browser-check", "--disable-background-mode", "--disable-extensions", "--disable-sync", `--window-size=${size}`, "--lang=zh-CN"], { stdio:"ignore", windowsHide:false, detached:!!handoff });
+    const args = [`--app=${url}`, `--user-data-dir=${path.join(DATA, "window")}`, "--no-first-run", "--no-default-browser-check", "--disable-background-mode", "--disable-extensions", "--disable-sync", `--window-size=${size}`, "--lang=zh-CN"];
+    if (isEdge) args.push(`--disable-features=${EDGE_DISABLE_FEATURES}`);
+    const c = spawn(exe, args, { stdio:"ignore", windowsHide:false, detached:!!handoff });
     c.on("error", e => { console.error("[window]", e.message); openBrowser(url); });
     if (handoff) c.unref(); else quitWhenHostGone();
   } catch (e) { console.error("[window]", e.message); openBrowser(url); }
+};
+// handoff：第二次双击时由马上要退出的进程打开窗口，窗口不能跟着它一起被关掉
+const openApp = (url, handoff, size = "1440,900") => {
+  if (process.platform === "win32") {
+    const clientExe = syncWinClient();
+    if (clientExe) {
+      let fellBack = false;
+      const fallback = reason => { if (fellBack) return; fellBack = true; console.error("[client]", reason); openBrowserApp(url, handoff, size); };
+      try {
+        const c = spawn(clientExe, [url, path.join(DATA, "webview"), size, path.join(CLIENT_DIR, "icon.ico")], { stdio:"ignore", windowsHide:false, detached:!!handoff });
+        c.on("error", e => fallback(e.message));
+        c.on("exit", code => {
+          if (code === 42) fallback("WebView2 不可用，回退浏览器窗口");
+          else if (!handoff && code === 0) setTimeout(() => { if (!live.hosts.size && !live.apps.size) process.exit(0); }, 800);
+        });
+        if (handoff) c.unref(); else quitWhenHostGone();
+        return;
+      } catch (e) { fallback(e.message); return; }
+    }
+  }
+  openBrowserApp(url, handoff, size);
 };
 const openBrowser = url => {
   const cmd = process.platform === "win32" ? `cmd /c start "" "${url}"` : process.platform === "darwin" ? `open "${url}"` : `xdg-open "${url}"`;

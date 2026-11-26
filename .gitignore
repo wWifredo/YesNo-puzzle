@@ -6,3 +6,5 @@ home/.taste-skill/
 home/shots/
 demos/
 !download/*.exe
+!home/win/*.exe
+!public/win/*.exe

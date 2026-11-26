@@ -25,4 +25,10 @@ import json, datetime
 open(os.path.join(PUB, "build.json"), "w").write(json.dumps({"time": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}))
 for a in ASSETS:
     copy(os.path.join(HOME, a), os.path.join(PUB, a))
+WIN_DIR = os.path.join(HOME, "win")
+if os.path.isdir(WIN_DIR):
+    for fn in os.listdir(WIN_DIR):
+        src = os.path.join(WIN_DIR, fn)
+        if os.path.isfile(src):
+            copy(src, os.path.join(PUB, "win", fn))
 print("home.html +", len(ASSETS), "assets -> public/")
