@@ -129,7 +129,7 @@ function servePlayer(req, res){
 }
 
 /* ---------------- 牌桌直播：主持人推送内容、所有人掷骰 ---------------- */
-const live = { posts:[], log:[], table:null, seats:{}, answers:{}, requests:[], chats:{}, auction:null, hosts:new Set(), players:new Map(), screens:new Set(), peeks:new Map(), closed:{}, reads:{}, rolloff:null };
+const live = { posts:[], log:[], table:null, seats:{}, answers:{}, requests:[], chats:{}, auction:null, hosts:new Set(), players:new Map(), screens:new Set(), peeks:new Map(), closed:{}, reads:{}, rolloff:null, banned:new Set() };
 const reqFor = id => live.requests.filter(r => r.pid === id).map(r => ({ id:r.id, kind:r.kind, ask:r.ask, item:r.item || "" }));
 const answersOf = role => Object.fromEntries(Object.entries(live.answers).filter(([, a]) => role && a[role] != null).map(([k, a]) => [k, a[role]]));
 const voteTotal = () => live.table?.shared ? new Set([...live.players.values()].map(x => x.id)).size : Object.keys(live.seats).length;
@@ -170,6 +170,7 @@ function liveEvents(req, res, url){
   else if (role === "screen") { live.screens.add(res); sendTo(res, { type:"init", build:BUILD, auction:live.auction, posts:live.posts.filter(p => p.to === "all"), rolls:live.log.filter(e => e.kind === "roll" && !e.hidden).slice(-20), table:tableFor(""), seats:seatsPub(), role:"" }); }
   else {
     const id = String(url.searchParams.get("id") || "").replace(/[^\w-]/g, "").slice(0, 40) || crypto.randomBytes(6).toString("hex");
+    if (live.banned.has(id)) { sendTo(res, { type:"kicked" }); return res.end(); }
     const name = String(url.searchParams.get("name") || "").trim().slice(0, 16) || "玩家";
     const seat = roleOf(id); live.players.set(res, { id, name, sent:seat }); if (seat) live.seats[seat].name = name;
     sendTo(res, { type:"init", build:BUILD, posts:live.posts.filter(p => seen(p, seat)), rolls:live.log.filter(e => e.kind === "roll" && !e.hidden).slice(-20), table:tableFor(seat), seats:seatsPub(), role:seat, mine:answersFor(seat, id), pending:reqFor(id), chat:live.chats[id]?.msgs || [], auction:live.auction, closed:Object.keys(live.closed), votes:Object.keys(live.answers).map(votesOf), reads:readsFor(id), rolloff:rollState() });
@@ -245,7 +246,7 @@ async function tableEp(req, res){
       ...(Array.isArray(x.items) ? { items:x.items.slice(0, 40).map(v => str(v, 30)) } : {}),
       ...(x.itemUse && typeof x.itemUse === "object" ? { itemUse:Object.fromEntries(Object.entries(x.itemUse).slice(0, 40).map(([k, v]) => [str(k, 30), (Array.isArray(v) ? v : []).slice(0, 8).map(o => ({ i:Math.round(+o?.i) || 0, for:str(o?.for, 30), on:str(o?.on, 24) }))])) } : {}),
       ...(x.itemInfo && typeof x.itemInfo === "object" ? { itemInfo:Object.fromEntries(Object.entries(x.itemInfo).slice(0, 40).map(([k, v]) => [str(k, 30), str(v, 600)])) } : {}) }; }
-  if (!live.table || live.table.key !== key) { live.posts = []; live.seats = {}; live.answers = {}; live.closed = {}; live.reads = {}; live.rolloff = null; live.requests = []; live.chats = {}; live.auction = null; toAll({ type:"reset" }); }
+  if (!live.table || live.table.key !== key) { live.posts = []; live.seats = {}; live.answers = {}; live.closed = {}; live.reads = {}; live.rolloff = null; live.banned = new Set(); live.requests = []; live.chats = {}; live.auction = null; toAll({ type:"reset" }); }
   for (const r of Object.keys(live.seats)) if (!roles.some(x => x.name === r)) delete live.seats[r];
   const shared = roles.some(r => r.name === b.shared) ? b.shared : "";
   const kinds = b.kinds && typeof b.kinds === "object" ? Object.fromEntries(Object.entries(b.kinds).slice(0, 300).map(([k, v]) => [str(k, 30), { kind:str(v?.kind, 8), desc:str(v?.desc, 300) }])) : {};
@@ -305,6 +306,18 @@ async function rollMine(req, res){
   let b; try { b = JSON.parse(await readBody(req, 2048)); } catch { return json(res, 400, { code:"bad_json" }); }
   const pid = String(b.id || "").replace(/[^\w-]/g, "").slice(0, 40), x = live.rolloff?.people.find(y => y.pid === pid);
   if (!x) return json(res, 404, { code:"not_in_roll" }); x.done = true; sendRoll(); json(res, 200, { roll:x.roll });
+}
+// 主持人把玩家移出房间：断开、让出座位、这一局不能再连进来；还没定下来的投票、阅读、掷骰里去掉他
+async function kickEp(req, res){
+  let b; try { b = JSON.parse(await readBody(req, 2048)); } catch { return json(res, 400, { code:"bad_json" }); }
+  const pid = String(b.id || "").replace(/[^\w-]/g, "").slice(0, 40); if (!pid) return json(res, 400, { code:"bad_id" });
+  live.banned.add(pid);
+  for (const [r, pl] of [...live.players]) if (pl.id === pid) { sendTo(r, { type:"kicked" }); live.players.delete(r); r.end(); }
+  for (const [role, x] of Object.entries(live.seats)) if (x.id === pid) delete live.seats[role];
+  for (const [ask, a] of Object.entries(live.answers)) if (!live.closed[ask] && a["p:" + pid] != null) { delete a["p:" + pid]; toHosts({ type:"answers", ask, answers:a }); sendVotes(ask); }
+  for (const [g, s] of Object.entries(live.reads)) if (s.delete(pid)) sendReads(g);
+  const x = live.rolloff?.people.find(y => y.pid === pid && !y.done); if (x) { x.done = true; sendRoll(); }
+  syncTable(); json(res, 200, { ok:true });
 }
 async function request(req, res){
   let b; try { b = JSON.parse(await readBody(req, 4096)); } catch { return json(res, 400, { code:"bad_json" }); }
@@ -502,6 +515,7 @@ const handle = async (req, res) => {
       if (p === "/api/answers/clear" && req.method === "POST") return clearAnswers(req, res);
       if (p === "/api/answers/close" && req.method === "POST") return closeAsk(req, res);
       if (p === "/api/rolloff" && req.method === "POST") return rolloffEp(req, res);
+      if (p === "/api/kick" && req.method === "POST") return kickEp(req, res);
       if (p === "/api/log/trim" && req.method === "POST") { let b; try { b = JSON.parse(await readBody(req, 1024)); } catch { return json(res, 400, { code:"bad_json" }); } const after = +b.after || 0; live.log = live.log.filter(e => e.t <= after); toHosts({ type:"logtrim", after }); return json(res, 200, { ok:true }); }
       if (p === "/api/chat/host" && req.method === "POST") return chatHost(req, res);
       if (p === "/api/auction" && req.method === "POST") return auctionEp(req, res);

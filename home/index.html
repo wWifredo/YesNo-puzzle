@@ -648,6 +648,17 @@ html.cur-text .cur, html.cur-text .cur-o { opacity: 0 !important; }
 .rollbar { background: rgba(242,183,5,.16); color: #7a5a00; }
 .rb__p.is-done { background: #f2b705; color: #3b2a00; }
 .opt__why { white-space: pre-wrap; }
+.cmenu { position: fixed; z-index: 200; min-width: 196px; max-width: 280px; padding: 6px; border-radius: 16px; background: rgba(255,255,255,.96); backdrop-filter: blur(18px); box-shadow: 0 24px 50px -18px rgba(19,32,26,.45), 0 0 0 1px rgba(19,32,26,.06); }
+.cmenu[hidden] { display: none; }
+.cmenu__h { padding: 6px 10px 4px; font-size: 11px; font-weight: 800; letter-spacing: .06em; color: rgba(19,32,26,.45); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmenu__i { width: 100%; display: flex; align-items: center; gap: 12px; padding: 8px 10px; border: 0; border-radius: 10px; background: none; font-size: 14px; font-weight: 600; color: var(--ink); text-align: left; transition: background .15s, color .15s; }
+.cmenu__i:hover, .cmenu__i:focus-visible { background: rgba(123,91,214,.1); color: #4b33a8; outline: none; }
+.cmenu__i kbd { margin-left: auto; font: 500 11px var(--font-mono); color: rgba(19,32,26,.4); }
+.cmenu__i.is-danger { color: #b2384c; }
+.cmenu__i.is-danger:hover, .cmenu__i.is-danger:focus-visible { background: rgba(214,72,92,.1); color: #b2384c; }
+.cmenu__i.is-arm { background: #d0345c; color: #fff; }
+.cmenu hr { height: 1px; margin: 5px 6px; border: 0; background: rgba(19,32,26,.08); }
+.chat__kick { margin-left: auto; }
 </style>
 </head>
 <body>
@@ -868,6 +879,7 @@ const api = SERVER ? {
   clearAnswers: ask => post('/api/answers/clear', { ask }).catch(() => {}),
   closeAsk: ask => post('/api/answers/close', { ask }).catch(() => {}),
   rolloff: b => post('/api/rolloff', b).catch(() => {}),
+  kick: id => post('/api/kick', { id }).catch(() => toast('没移出去')),
   trimLog: after => post('/api/log/trim', { after }).catch(() => {}),
   resolve: (rid, ok) => post('/api/request/resolve', { rid, ok }).catch(() => {}),
   chat: (to, text) => post('/api/chat/host', { to, text }).catch(() => toast('没发出去')),
@@ -884,7 +896,7 @@ const api = SERVER ? {
   table: async t => { S.table = t; },
   release: async () => {},
   clearAnswers: async ask => onLive({ type: 'answers', ask, answers: {} }),
-  closeAsk: async () => {}, rolloff: async () => {}, trimLog: async () => {},
+  closeAsk: async () => {}, rolloff: async () => {}, trimLog: async () => {}, kick: async () => {},
   resolve: async rid => onLive({ type: 'requests', requests: (S.requests || []).filter(r => r.id !== rid) }),
   auction: async (action, extra = {}) => { if (action === 'open') S.auction = { id: rid(), status: 'open', bids: [], t: Date.now(), lot: extra.lot };
     else if (action === 'close' && S.auction) { const top = S.auction.bids[S.auction.bids.length - 1] || null, sold = !!extra.sold && !!top; S.auction.status = sold ? 'sold' : 'unsold'; S.auction.winner = sold ? top : null; } else S.auction = null;
@@ -922,8 +934,9 @@ const quit = $('#quit'); let armT = 0;
 if (SERVER) quit.hidden = false;
 quit.addEventListener('click', async () => {
   if (!quit.classList.contains('is-arm')) { quit.classList.add('is-arm'); gsap.fromTo(quit, { scale: .9 }, { scale: 1, duration: .6, ease: 'elastic.out(1,.4)' }); clearTimeout(armT); armT = setTimeout(() => quit.classList.remove('is-arm'), 3000); return; }
-  try { await api.quit(); } catch (_) {}
-  const bye = $('#bye'); bye.hidden = false; gsap.from(bye, { opacity: 0, duration: .5 }); gsap.fromTo('#bye .bub', { scale: 1 }, { scale: .2, opacity: 0, duration: 1.2, ease: 'back.in(1.6)', delay: .4 }); });
+  doQuit(); });
+async function doQuit() { try { await api.quit(); } catch (_) {}
+  const bye = $('#bye'); bye.hidden = false; gsap.from(bye, { opacity: 0, duration: .5 }); gsap.fromTo('#bye .bub', { scale: 1 }, { scale: .2, opacity: 0, duration: 1.2, ease: 'back.in(1.6)', delay: .4 }); }
 
 /* ---------- 大气泡（新建入口） ---------- */
 const orb = $('#orb'), body = $('#orbbody'), skin = $('#orbskin'), empty = $('#empty');
@@ -1085,7 +1098,7 @@ function onLive(m) {
   else if (m.type === 'logtrim') { S.log = S.log.filter(e => (e.t || 0) <= m.after); renderLog(); }
   else if (m.type === 'reads') { S.reads[m.gate] = m.ids || []; onReads(m.gate); }
   else if (m.type === 'rolloff') { S.rolloff = m.rolloff || null; onRolloff(); }
-  else if (m.type === 'players' || m.type === 'table') { if (Array.isArray(m.players)) { S.players = m.players; S.peekDraw?.(); } if (m.seats) S.seats = m.seats; if (m.seatIds) S.seatIds = m.seatIds; renderPlayers(); renderChat(); } }
+  else if (m.type === 'players' || m.type === 'table') { if (Array.isArray(m.players)) { const n0 = S.players.length; S.players = m.players; S.peekDraw?.(); if (S.players.length < n0) setTimeout(recheck, 300); } if (m.seats) S.seats = m.seats; if (m.seatIds) S.seatIds = m.seatIds; renderPlayers(); renderChat(); } }
 if (SERVER) { const es = new EventSource('/api/live?role=host'); es.onmessage = e => { try { onLive(JSON.parse(e.data)); } catch (_) {} }; }
 const hhmm = t => { const d = new Date(t || Date.now()); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
 function logRow(e) {
@@ -1135,6 +1148,42 @@ const chatWho = pid => { const on = S.players.find(x => x.id === pid), role = on
 function onChat(m) { const c = S.chats[m.pid] ||= { name: m.name, msgs: [] }; c.name = m.name || c.name; c.msgs.push(m.msg); if (c.msgs.length > 200) c.msgs.shift();
   if (S.chatOpen === m.pid) { S.chatRead[m.pid] = m.msg.t; renderChat(m.msg); }
   else if (m.msg.from === 'player') { toast(`${c.name}：${m.msg.text.slice(0, 30)}`); renderPlayers(); if (S.chatOpen) renderChat(); const a = $(`.pchat[data-pid="${m.pid}"]`); if (a) { gsap.fromTo(a, { scale: 1.35 }, { scale: 1, duration: .9, ease: 'elastic.out(1,.35)' }); const c2 = mid(a); burst(c2.x, c2.y, c2.r, 18); } } }
+function kick(pid, name) { if (!pid) return; api.kick(pid); toast(`已把 ${name || '玩家'} 移出房间`); api.note(`移出 ${name || '玩家'}`); if (S.chatOpen === pid) closeChat(); }
+function recheck() { const it = S.cur; if (!it?.flow) return; const p = playOf(it), s = it.flow.steps[p.step]; if (!s) return;
+  for (const id of Object.keys(S.answers || {})) if (id.startsWith(s.id + '#') && !p.picked[id] && p.amap[id]) autoApply(id); if (p.gate?.id) onReads(p.gate.id); }
+/* ---------- 右键菜单：工坊自己的功能，不出浏览器的菜单 ---------- */
+const CM = el('div', 'cmenu'); CM.hidden = true; CM.setAttribute('role', 'menu'); document.body.append(CM);
+const cmClose = () => { if (CM.hidden) return; gsap.to(CM, { opacity: 0, scale: .96, duration: .12, onComplete: () => { CM.hidden = true; gsap.set(CM, { clearProps: 'opacity,transform' }); } }); };
+async function pasteInto(ed) { try { const t = await navigator.clipboard.readText(); ed.focus(); if (ed.setRangeText) { ed.setRangeText(t, ed.selectionStart, ed.selectionEnd, 'end'); ed.dispatchEvent(new Event('input', { bubbles: true })); } else document.execCommand('insertText', false, t); } catch (_) { toast('按 Ctrl+V 粘贴'); } }
+function cmItems(e) { const t = e.target, it = S.cur, out = [], sel = String(getSelection() || '').trim(), add = (...xs) => out.push(...xs);
+  const ed = t.closest('input:not([type=checkbox]):not([type=radio]):not([type=file]), textarea, [contenteditable="true"]');
+  if (ed) { add(['剪切', () => { ed.focus(); document.execCommand('cut'); }, 'Ctrl+X'], ['复制', () => { ed.focus(); document.execCommand('copy'); }, 'Ctrl+C'], ['粘贴', () => pasteInto(ed), 'Ctrl+V'], ['全选', () => { ed.focus(); ed.select ? ed.select() : getSelection().selectAllChildren(ed); }, 'Ctrl+A']); return out; }
+  if (sel) add(['复制', () => copyText(sel), 'Ctrl+C'], '-');
+  const pl = t.closest('[data-pid]'); const pid = pl?.dataset.pid;
+  if (pid) { const x = S.players.find(y => y.id === pid), name = x?.name || '玩家'; add({ head: name }, ['私聊', () => openChat(pid, true)]); if (x) add(['看他的画面', () => { S.peekId = pid; $('#peek')?.remove(); openPeek(); }], ['移出房间', () => kick(pid, name), '', true]); add('-'); }
+  const li = t.closest('#posts li'); const pi = li ? [...li.parentNode.children].indexOf(li) : -1, post = pi >= 0 ? [...S.posts].reverse()[pi] : null;
+  if (post) add({ head: post.title || '已发布' }, ['撤回这条', () => api.retract([post.id]), '', true], '-');
+  const nav = t.closest('.fnav__s'); if (nav && it?.flow) { const i = +nav.dataset.i, p = playOf(it), h = lastEntry(p, i); add({ head: it.flow.steps[i]?.title || '' }, ['查看这一步', () => viewStep(it, i)]);
+    if (i !== p.step) add(h >= 0 ? ['回退到这里', () => rewindHist(it, h), '', true] : ['进度移到这里', () => { if (!p.hist.length) p.hist.push(entryOf(p)); p.trail.push(p.step); enterStep(it, i); }, '', true]); add('-'); }
+  const card = t.closest('.jcard'); const ci = card && S.items.find(x => x.id === card.dataset.id);
+  if (ci) { add({ head: ci.title }, [hasProg(ci) ? '继续游玩' : '开始游玩', () => openTable(ci.id, true)]); if (hasProg(ci)) add(['从头开始', () => { restart(ci); openTable(ci.id, true); }, '', true]); add(['移除', () => removeItem(ci.id, card), '', true], '-'); }
+  if (S.view === 'table' && it?.flow) add(['下一步', () => nextStep(it), '→'], ['玩家视角', () => openPeek()], ['邀请玩家', () => $('.qrb')?.click()], '-');
+  add([S.view === 'lib' ? '去开桌' : '回剧本库', () => go(S.view === 'lib' ? 'table' : 'lib')], ['配乐 开 / 关', () => $('#mus')?.click()], [document.fullscreenElement ? '退出全屏' : '全屏', () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}), 'F11'], ['刷新', () => location.reload(), 'F5']);
+  if (SERVER) add('-', ['退出工坊', () => doQuit(), '', true]);
+  return out; }
+function cmOpen(e) { const items = cmItems(e); while (items.length && items[items.length - 1] === '-') items.pop(); if (!items.length) return;
+  CM.replaceChildren(...items.map(x => { if (x === '-') return el('hr'); if (x.head) return el('div', 'cmenu__h', x.head);
+    const [label, fn, key, danger] = x, b = btn('cmenu__i' + (danger ? ' is-danger' : ''), null); b.setAttribute('role', 'menuitem'); b.append(el('span', '', label)); if (key) b.append(el('kbd', '', key));
+    b.addEventListener('click', ev => { ev.stopPropagation(); if (danger && !b.classList.contains('is-arm')) { b.classList.add('is-arm'); b.firstChild.textContent = '再点一次：' + label; return; } cmClose(); fn(); }); return b; }));
+  CM.hidden = false; const r = CM.getBoundingClientRect(), x = Math.min(e.clientX, innerWidth - r.width - 8), y = Math.min(e.clientY, innerHeight - r.height - 8);
+  CM.style.left = Math.max(8, x) + 'px'; CM.style.top = Math.max(8, y) + 'px';
+  gsap.fromTo(CM, { opacity: 0, scale: .9, transformOrigin: `${e.clientX > x ? 'right' : 'left'} ${e.clientY > y ? 'bottom' : 'top'}` }, { opacity: 1, scale: 1, duration: .28, ease: 'back.out(2.2)', clearProps: 'transform' });
+  gsap.fromTo(CM.querySelectorAll('.cmenu__i'), { x: -6, opacity: 0 }, { x: 0, opacity: 1, duration: .25, stagger: .02, ease: 'power2.out', clearProps: 'transform,opacity' }); CM.querySelector('.cmenu__i')?.focus({ preventScroll: true }); }
+addEventListener('contextmenu', e => { e.preventDefault(); cmOpen(e); });
+addEventListener('pointerdown', e => { if (!CM.hidden && !CM.contains(e.target)) cmClose(); }, true);
+addEventListener('keydown', e => { if (CM.hidden) return; const its = [...CM.querySelectorAll('.cmenu__i')], i = its.indexOf(document.activeElement);
+  if (e.key === 'Escape') { e.preventDefault(); cmClose(); } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); its[(i + (e.key === 'ArrowDown' ? 1 : -1) + its.length) % its.length]?.focus(); } }, true);
+addEventListener('blur', cmClose); addEventListener('resize', cmClose); addEventListener('wheel', cmClose, { passive: true });
 function openChat(pid, keep) { if (S.chatOpen === pid && !keep) { closeChat(); return; } const first = !S.chatOpen; S.chatOpen = pid; S.chatRead[pid] = S.chats[pid]?.msgs?.at(-1)?.t || Date.now(); renderChat(); renderPlayers();
   const w = $('#chatw'); if (first && w) gsap.fromTo(w, { y: 40, scale: .9, opacity: 0, transformOrigin: '100% 100%' }, { y: 0, scale: 1, opacity: 1, duration: .6, ease: 'back.out(1.8)' }); setTimeout(() => $('#chatw .chat__in')?.focus(), 60); }
 function closeChat() { const w = $('#chatw'); S.chatOpen = ''; if (!w) return; gsap.to(w, { y: 30, scale: .92, opacity: 0, duration: .25, ease: 'power2.in', onComplete: () => w.remove() }); renderPlayers(); }
@@ -1148,7 +1197,7 @@ function renderChat(fresh) { const pid = S.chatOpen; if (!pid) return;
     send.disabled = true; f.append(ta, send); w.append(h, el('div', 'chat__tabs'), list, f); }
   const who = chatWho(pid), h = w.querySelector('.chat__h'), av = el('span', 'bub bub--s chat__av'); av.append(el('b', '', [...who.name][0] || '?'));
   const t = el('div', 'chat__t'); t.append(el('b', '', who.name)); if (who.role) t.append(el('span', 'chat__role', who.role)); t.append(el('span', 'chat__on' + (who.on ? ' is-on' : ''), who.on ? '在线' : '离线'));
-  const x = btn('chat__x', '✕', closeChat); x.setAttribute('aria-label', '关闭私聊'); h.replaceChildren(av, t, x);
+  const x = btn('chat__x', '✕', closeChat); x.setAttribute('aria-label', '关闭私聊'); const kk = cf(btn('mini-b mini-b--ghost chat__kick', '移出房间'), '确认移出', () => kick(pid, who.name)); kk.hidden = !who.on; h.replaceChildren(av, t, kk, x);
   const ids = [...new Set([...S.players.map(p => p.id), ...Object.keys(S.chats)].filter(Boolean))], tabs = w.querySelector('.chat__tabs'); tabs.hidden = ids.length < 2;
   tabs.replaceChildren(...ids.map(id => { const wh = chatWho(id), un = unreadOf(id), b = btn('chat__tab' + (id === pid ? ' is-on' : '') + (wh.on ? '' : ' is-off'), null, () => { if (id !== S.chatOpen) { openChat(id, true); const c = mid(b); burst(c.x, c.y, 14, 10); } });
     b.append(el('b', '', [...wh.name][0] || '?'), el('span', '', wh.name)); if (un && id !== pid) b.append(el('i', 'chat__un', un > 9 ? '9+' : String(un))); b.title = `和${wh.name}私聊`; return b; }));
