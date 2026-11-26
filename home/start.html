@@ -22,6 +22,8 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: #fff; color:
 button { font: inherit; color: inherit; cursor: pointer; }
 input { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+:focus:not(:focus-visible) { outline: none; }
+button, .top, .foot { user-select: none; -webkit-user-select: none; }
 
 /* 背景：几团慢慢漂的彩色光 + 往上飘的小气泡 */
 .sky { position: fixed; inset: -20%; z-index: 0; filter: blur(70px); opacity: .55; pointer-events: none; }
@@ -54,31 +56,31 @@ input { font: inherit; color: inherit; }
 #splash .pop { position: absolute; inset: 0; border-radius: 50%; border: 2px solid #b08cff; opacity: 0; pointer-events: none; }
 
 /* 两张卡 */
-.app { position: relative; z-index: 2; height: 100%; display: grid; grid-template-rows: auto 1fr auto; padding: 34px 56px 22px; }
-.top { display: flex; align-items: center; gap: 14px; }
-.top .bub { width: 42px; height: 42px; box-shadow: inset 0 0 12px rgba(255,255,255,.8), inset 4px -6px 14px rgba(255,140,205,.38), inset -5px 5px 14px rgba(110,190,255,.42), 0 8px 16px -8px rgba(96,110,210,.5); }
-.top b { font-size: 20px; font-weight: 900; letter-spacing: .12em; }
-.duo { align-self: center; display: grid; grid-template-columns: 1fr 1fr; gap: 34px; width: min(1180px, 100%); margin: 0 auto; }
-.card { position: relative; display: grid; align-content: start; gap: 22px; min-height: 420px; padding: 46px 46px 40px; border-radius: 40px; background: rgba(255,255,255,.8);
+.app { position: relative; z-index: 2; height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: clamp(10px, 2vh, 20px); padding: clamp(16px, 3vh, 34px) clamp(16px, 4vw, 56px) clamp(12px, 2vh, 22px); overflow-y: auto; }
+.top { display: flex; align-items: center; gap: 12px; }
+.top .bub { width: clamp(32px, 3.2vw, 42px); height: clamp(32px, 3.2vw, 42px); flex: none; box-shadow: inset 0 0 12px rgba(255,255,255,.8), inset 4px -6px 14px rgba(255,140,205,.38), inset -5px 5px 14px rgba(110,190,255,.42), 0 8px 16px -8px rgba(96,110,210,.5); }
+.top b { font-size: clamp(17px, 1.8vw, 20px); font-weight: 900; letter-spacing: .12em; }
+.duo { align-self: center; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(14px, 2.8vw, 34px); width: min(1180px, 100%); margin: 0 auto; }
+.card { position: relative; display: grid; align-content: start; gap: clamp(10px, 2.2vh, 22px); min-height: clamp(230px, 44vh, 420px); padding: clamp(20px, 3.4vw, 46px) clamp(18px, 3.4vw, 46px) clamp(18px, 3vw, 40px); border-radius: clamp(24px, 3vw, 40px); background: rgba(255,255,255,.8);
   backdrop-filter: blur(22px) saturate(1.4); box-shadow: 0 0 0 1px rgba(19,32,26,.05), 0 40px 80px -40px rgba(96,120,210,.45); transition: box-shadow .35s, transform .35s cubic-bezier(.2,.9,.3,1.2); }
 .card::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 2px; background: var(--ring); opacity: 0; transition: opacity .35s;
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; }
 .card:hover, .card:focus-within { transform: translateY(-4px); box-shadow: 0 0 0 1px rgba(19,32,26,.04), 0 50px 90px -40px rgba(96,120,210,.6); }
 .card:hover::before, .card:focus-within::before { opacity: 1; }
-.card__ic { width: 76px; height: 76px; border-radius: 26px; display: grid; place-items: center; }
-.card__ic svg { width: 38px; height: 38px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.card__ic { width: clamp(46px, 5.8vw, 76px); height: clamp(46px, 5.8vw, 76px); border-radius: clamp(16px, 2vw, 26px); display: grid; place-items: center; }
+.card__ic svg { width: 50%; height: 50%; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .host .card__ic { background: linear-gradient(140deg, #eef6ff, #efe8ff); color: #4b33a8; }
 .play .card__ic { background: linear-gradient(140deg, #eafaf1, #e6f6ff); color: #1f7a4d; }
-.card h2 { margin: 6px 0 0; font-size: 46px; font-weight: 900; letter-spacing: .06em; line-height: 1.1; }
-.field { position: relative; display: flex; gap: 10px; margin-top: 18px; }
-.field input { flex: 1; min-width: 0; height: 62px; padding: 0 24px; border: 0; border-radius: 999px; background: #f2f5fa; font-size: 19px; font-weight: 600;
+.card h2 { margin: 2px 0 0; font-size: clamp(26px, 3.6vw, 46px); font-weight: 900; letter-spacing: .06em; line-height: 1.1; }
+.field { position: relative; display: flex; gap: clamp(6px, 1vw, 10px); margin-top: clamp(4px, 1.8vh, 18px); }
+.field input { flex: 1; min-width: 0; height: clamp(46px, 6.6vh, 62px); padding: 0 clamp(14px, 1.8vw, 24px); border: 0; border-radius: 999px; background: #f2f5fa; font-size: clamp(15px, 1.5vw, 19px); font-weight: 600;
   box-shadow: inset 0 0 0 1.5px transparent; transition: box-shadow .2s, background .2s; }
 .field input::placeholder { color: rgba(19,32,26,.36); font-weight: 500; }
 .field input:focus { outline: none; background: #fff; box-shadow: inset 0 0 0 1.5px var(--blue), 0 10px 26px -14px rgba(111,140,255,.7); }
 .field input.bad { box-shadow: inset 0 0 0 1.5px var(--err); background: #fff6f8; }
-.host .field input { letter-spacing: .28em; font-family: var(--mono); }
+.host .field input { letter-spacing: .24em; font-family: var(--mono); }
 .host .field input::placeholder { letter-spacing: .04em; font-family: var(--font); }
-.go { flex: none; height: 62px; padding: 0 34px; border: 0; border-radius: 999px; background: var(--ink); color: #fff; font-size: 18px; font-weight: 800; letter-spacing: .1em;
+.go { flex: none; height: clamp(46px, 6.6vh, 62px); padding: 0 clamp(18px, 2.5vw, 34px); border: 0; border-radius: 999px; background: var(--ink); color: #fff; font-size: clamp(15px, 1.4vw, 18px); font-weight: 800; letter-spacing: .1em; white-space: nowrap;
   box-shadow: 0 14px 28px -14px rgba(19,32,26,.7); transition: transform .2s cubic-bezier(.2,.9,.3,1.4), background .2s, box-shadow .2s; }
 .go:hover { transform: translateY(-2px) scale(1.03); background: #24372d; }
 .go:active { transform: scale(.97); }
@@ -104,7 +106,9 @@ input { font: inherit; color: inherit; }
 .cmenu hr { height: 1px; margin: 5px 6px; border: 0; background: rgba(19,32,26,.08); }
 .cmenu .ver { padding: 6px 10px 2px; font: 500 11px var(--mono); color: rgba(19,32,26,.4); text-align: right; }
 
-@media (max-width: 900px) { .app { padding: 22px 16px; overflow: auto; } .duo { grid-template-columns: 1fr; gap: 18px; } .card { min-height: 0; padding: 30px 24px; } .card h2 { font-size: 34px; } .field { flex-direction: column; } .field input { flex: none; } .go { width: 100%; } .app { gap: 18px; height: auto; min-height: 100%; } html, body { overflow: auto; } }
+@media (max-height: 680px) { .card { min-height: 0; gap: 10px; padding: 20px 24px; } .card__ic { width: 48px; height: 48px; border-radius: 16px; } .field { margin-top: 6px; } .msg { min-height: 16px; } }
+@media (min-width: 660px) and (max-width: 740px), (max-width: 400px) { .field { flex-direction: column; } .field input { flex: none; } .go { width: 100%; } }
+@media (max-width: 659px) { .app { padding: 16px; gap: 14px; height: auto; min-height: 100%; } .duo { grid-template-columns: 1fr; gap: 14px; } .card { min-height: 0; padding: 22px 18px; gap: 12px; border-radius: 26px; } html, body { overflow: auto; } }
 @media (prefers-reduced-motion: reduce) { .sky i, .fizz b, .bub::after { animation: none; } }
 </style>
 </head>
@@ -185,7 +189,7 @@ function intro() {
     .to(cards, { y: 0, opacity: 1, scale: 1, duration: .9, stagger: .12, ease: 'elastic.out(1, .7)', clearProps: 'transform,opacity' }, quick ? .05 : 'out+=.4');
 }
 function mid(el) { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
-function focusFirst() { (BOOT.host ? $('#hostForm .go') : $('#code'))?.focus({ preventScroll: true }); }
+function focusFirst() { if (!BOOT.host) $('#code')?.focus({ preventScroll: true }); }
 intro();
 
 /* 进入：从按钮处炸开一颗白气泡铺满，再跳转 */

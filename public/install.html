@@ -74,6 +74,18 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .done .tick svg { width: 46px; height: 46px; fill: none; stroke: var(--ok); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .done h2 { text-align: center; }
 [hidden] { display: none !important; }
+@media (max-width: 720px) {
+  .wrap { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 18px; padding: 24px 18px; overflow-y: auto; }
+  .side { gap: 10px; }
+  .side .bub { width: 88px; height: 88px; }
+  .panel { padding: 24px 20px; border-radius: 26px; }
+}
+@media (max-height: 580px) {
+  .wrap { padding: 16px 24px; gap: 14px; overflow-y: auto; }
+  .side .bub { width: 96px; height: 96px; }
+  .panel { padding: 22px 24px; gap: 14px; }
+  #form { gap: 14px; }
+}
 </style>
 </head>
 <body>
