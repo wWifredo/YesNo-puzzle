@@ -20,6 +20,8 @@ html, body { margin: 0; min-height: 100%; color: var(--ink); font-family: var(--
 body { min-height: 100svh; background: radial-gradient(120% 60% at 50% 0%, #e8f4fc, #fff 62%) fixed, #fff; }
 button { font: inherit; color: inherit; cursor: pointer; }
 :focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+:focus:not(:focus-visible) { outline: none; }
+button, nav, .top, .logo, label { user-select: none; -webkit-user-select: none; }
 [hidden] { display: none !important; }
 #fizz { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
 .bub { position: relative; border-radius: 50%;
@@ -178,10 +180,26 @@ main { position: relative; z-index: 1; max-width: 760px; margin: 0 auto; display
 .publist .post__img { max-height: 200px; justify-self: start; }
 .publist .st-ans { font-size: 40px; justify-self: start; }
 .publist .st-n { justify-self: start; }
-.skill { width: 100%; height: 46px; border: 0; outline: 0; border-radius: 999px; padding: 0 18px; background: #fff; box-shadow: inset 0 0 0 1px rgba(19,32,26,.08); font: 500 16px var(--mono); color: var(--ink); }
+.skillrow { position: relative; display: flex; align-items: center; gap: 6px; }
+.skill { flex: 1; min-width: 0; width: 100%; height: 44px; border: 0; outline: 0; border-radius: 999px; padding: 0 18px; background: #fff; box-shadow: inset 0 0 0 1px rgba(19,32,26,.08); font: 500 16px var(--mono); color: var(--ink); }
+.sktag { flex: none; padding: 4px 10px; border-radius: 999px; background: #efe6ff; color: var(--violet); font-size: 12px; font-weight: 800; cursor: pointer; }
+.schips { display: flex; flex-wrap: wrap; gap: 5px; max-height: 98px; overflow-y: auto; padding: 2px; }
+.schip { border: 0; border-radius: 999px; padding: 4px 10px; background: #fff; box-shadow: inset 0 0 0 1px rgba(19,32,26,.08); font: 700 12px var(--sans); color: var(--ink); display: inline-flex; align-items: center; gap: 4px; }
+.schip b { font: 800 12px var(--mono); color: var(--violet); }
+.schip.is-on { background: var(--ink); color: #fff; }
+.schip.is-on b { color: #9ff0c8; }
+.bprow { display: flex; justify-content: center; gap: 3px; padding: 3px; border-radius: 999px; background: var(--chip); }
+.bp__b { flex: 1; border: 0; background: none; padding: 5px 4px; border-radius: 999px; font-size: 12px; font-weight: 700; color: var(--muted); }
+.bp__b.is-on { background: var(--ink); color: #fff; }
+.bp__b.is-bon.is-on { background: #2f8f5b; }
+.bp__b.is-pen.is-on { background: var(--pink); }
 .dice { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
 .die { aspect-ratio: 1; border: 0; padding: 0; display: grid; place-items: center; font: 700 15px var(--mono); color: var(--ink); background-color: transparent; }
-.die span { position: relative; }
+.die span { position: relative; text-align: center; line-height: 1.1; }
+.die small { display: block; font-size: 10px; font-weight: 800; color: var(--violet); }
+.rollf { display: flex; gap: 6px; }
+.rollf input { flex: 1; min-width: 0; height: 38px; border: 0; outline: 0; border-radius: 999px; padding: 0 14px; background: #fff; box-shadow: inset 0 0 0 1px rgba(19,32,26,.08); font: 500 14px var(--mono); color: var(--ink); }
+.rollf button { flex: none; height: 38px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--ink); color: #fff; font-size: 13px; font-weight: 800; }
 .rolls { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
 .lv { font-weight: 800; }
 .lv--大成功 { color: #b8860b; } .lv--极难成功 { color: #2b8f8c; } .lv--困难成功 { color: #2f8f5b; } .lv--成功 { color: #3a7d44; } .lv--失败 { color: #7d8781; } .lv--大失败 { color: var(--pink); }
@@ -544,8 +562,14 @@ body.peek .chatb { display: none; }
    <aside class="side">
     <section class="rcard" id="mine" hidden aria-label="我的角色卡"></section>
     <section class="box" id="dicebox" hidden aria-label="骰子">
-      <input class="skill" id="skill" type="number" inputmode="numeric" min="1" max="99" placeholder="技能值" aria-label="d100 检定的技能值">
+      <div class="schips" id="schips" hidden></div>
+      <div class="skillrow">
+        <input class="skill" id="skill" type="number" inputmode="numeric" min="1" max="999" placeholder="技能值" aria-label="d100 检定的技能值">
+        <button class="sktag" id="sktag" type="button" hidden title="清除已选技能"></button>
+      </div>
+      <div class="bprow" id="bprow" role="group" aria-label="奖惩骰"></div>
       <div class="dice" id="dice"></div>
+      <form class="rollf" id="rollf" autocomplete="off"><input id="rexpr" placeholder="自定义：3d6 / 1d4+1d6" aria-label="自定义骰子表达式"><button type="submit">掷</button></form>
       <div class="rolls" id="rolls"></div>
     </section>
    </aside>
@@ -613,7 +637,7 @@ const meRole = () => role || table?.shared || ''; let closed = new Set(), votes 
 const inKey = () => 'jbs.in.' + (table?.key || ''), isIn = () => PEEK != null || store.get(inKey()) === '1', setIn = () => store.set(inKey(), '1');
 const KIND = { image: '图片', text: '文字', answer: '回答', reveal: '揭晓', map: '结局流程' };
 const hue = s => [...(s || '')].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % 360;
-const rollName = () => role ? `${name}（${role}）`.slice(0, 16) : name;
+const rollName = () => role ? `${name}（${role}）`.slice(0, 24) : name;
 if (SCREEN) document.body.classList.add('screen');
 
 /* 背景里慢慢往上冒的小气泡 */
@@ -966,7 +990,8 @@ function postEl(p, big) {
   const c = el('article', 'post' + (big ? ' post--big' : '') + (p.kind === 'reveal' ? ' post--reveal' : ''));
   const h = el('div', 'post__h'); h.append(el('b', '', p.title || KIND[p.kind] || ''), el('span', 't', hhmm(p.t))); c.append(h);
   if (p.kind === 'map' && p.map) { c.classList.add('post--map'); if (big) { const box = el('div'); c.append(box); requestAnimationFrame(() => FlowMap.render(box, p.map)); } else { const m = el('div', 'mapcard', '点开看完整的结局流程'); c.append(m); c.addEventListener('click', e => { e.stopPropagation(); openMap(p); }); } return c; }
-  if (p.kind === 'image' && p.src) { const im = el('img', 'post__img'); im.src = p.src; im.alt = p.title || '图片'; im.loading = 'lazy'; im.addEventListener('click', () => zoom(p.src)); c.append(im); }
+  if (p.kind === 'image' && p.src) { const im = el('img', 'post__img'); im.src = p.src; im.alt = p.title || '图片'; im.loading = 'lazy'; im.addEventListener('click', () => zoom(p.src)); c.append(im);
+    if (p.text) { const tx = el('p', 'post__t', p.text); if (!big) tx.classList.add('clamp'); c.append(tx); } }
   else if (p.kind === 'answer') { c.append(el('div', 'st-ans st-ans--' + p.text, p.text)); if (p.n) c.append(el('div', 'st-n', `第 ${p.n} 问`)); }
   else { const tx = el('p', 'post__t', p.ask && p.ask.q == null ? qText(p) : (p.text || '')); if (!big) tx.classList.add('clamp'); c.append(tx); }
   if (p.ask && mine[p.ask.id] != null) c.append(el('span', 'anote', `你选了：${p.ask.options[mine[p.ask.id]]}`));
@@ -1055,21 +1080,65 @@ function renderRoom(first, fresh) { renderMine(); renderAuc(); renderRoll(); ren
 const zoom = src => { const z = el('div', 'zoom'), im = el('img'); im.src = src; im.alt = ''; z.append(im); z.addEventListener('click', () => z.remove()); document.body.append(z); gsap.from(im, { scale: .8, opacity: 0, duration: .4, ease: 'back.out(1.6)' }); };
 
 /* 骰子：只有用骰子的跑团才出现 */
-function renderDice() { const on = !!table?.dice && !SCREEN; $('#dicebox').hidden = !on; if (on) renderRolls(); }
-function renderRolls() { const box = $('#rolls'); box.replaceChildren(...rolls.slice(-5).reverse().map(e => { const d = el('div'); d.append(`${e.who} · ${e.expr} → `, el('b', '', String(e.total))); if (e.level) d.append(' ', el('span', 'lv lv--' + e.level, e.level)); return d; })); }
+let diceBp = 0, diceLabel = '';
+const bpLabel = bp => bp > 0 ? `奖${bp}` : bp < 0 ? `惩${-bp}` : '';
+function setSkillPick(val, label) {
+  const sk = $('#skill'), tg = $('#sktag');
+  if (val != null) sk.value = String(val);
+  diceLabel = label || '';
+  tg.hidden = !diceLabel; tg.textContent = diceLabel ? diceLabel + ' ×' : '';
+  $$('.schip').forEach(b => b.classList.toggle('is-on', !!diceLabel && b.dataset.n === diceLabel));
+}
+$('#skill').addEventListener('input', () => setSkillPick(null, ''));
+$('#sktag').addEventListener('click', () => { $('#skill').value = ''; setSkillPick(null, ''); });
+function renderSkillChips() {
+  const box = $('#schips'), list = table?.me?.skills || [];
+  box.hidden = !list.length; if (!list.length) { box.replaceChildren(); return; }
+  box.replaceChildren(...list.map(x => {
+    const b = el('button', 'schip' + (diceLabel === x.name ? ' is-on' : '')); b.type = 'button'; b.dataset.n = x.name;
+    b.append(document.createTextNode(x.name), el('b', '', String(x.value)));
+    b.addEventListener('click', () => { if (diceLabel === x.name) { $('#skill').value = ''; setSkillPick(null, ''); } else { setSkillPick(x.value, x.name); } });
+    return b;
+  }));
+}
+function renderDice() { const on = !!table?.dice && !SCREEN; $('#dicebox').hidden = !on; if (on) { renderSkillChips(); renderRolls(); } }
+function renderRolls() { const box = $('#rolls'); box.replaceChildren(...rolls.slice(-6).reverse().map(e => { const d = el('div');
+  const tag = (e.label ? e.label + ' · ' : '') + e.expr + (e.bp ? `(${bpLabel(e.bp)})` : '');
+  d.append(`${e.who} · ${tag} → `, el('b', '', String(e.total)));
+  if (e.rolls?.length > 1) d.append(' ', el('span', '', '(' + e.rolls.join(e.bp ? '/' : '+') + ')'));
+  if (e.level) d.append(' ', el('span', 'lv lv--' + e.level, e.level + (e.skill ? ' / ' + e.skill : ''))); return d; })); }
 function popRoll(e, small) {
-  const p = el('div', 'pop bub'); p.append(el('b', '', '0'), el('span', '', `${e.who} · ${e.expr}`)); if (e.level) p.append(el('span', 'lv lv--' + e.level, e.level));
+  const p = el('div', 'pop bub'); p.append(el('b', '', '0'), el('span', '', `${e.who} · ${e.label ? e.label + ' · ' : ''}${e.expr}${e.bp ? '(' + bpLabel(e.bp) + ')' : ''}`));
+  if (e.level) p.append(el('span', 'lv lv--' + e.level, e.level));
   document.body.append(p); const o = { v: 0 }, b = p.querySelector('b');
   gsap.timeline({ onComplete: () => p.remove() })
     .fromTo(p, { scale: 0, y: 60 }, { scale: small ? .8 : 1, y: 0, duration: .9, ease: 'elastic.out(1,.45)' })
     .to(o, { v: e.total, duration: .6, ease: 'power3.out', onUpdate: () => { b.textContent = Math.round(o.v); } }, 0)
     .to(p, { y: -160, scale: .4, opacity: 0, duration: .7, ease: 'power2.in' }, small ? 1.6 : 2.2);
   fzAt(innerWidth / 2, innerHeight * .42, e.level === '大成功' || e.level === '大失败' ? 60 : 20); }
-const dice = $('#dice');
-[100, 20, 12, 10, 8, 6, 4, 3].forEach(f => { const b = el('button', 'die bub'); b.type = 'button'; b.append(el('span', '', 'd' + f)); b.setAttribute('aria-label', '掷 d' + f); dice.append(b);
-  b.addEventListener('click', async () => { gsap.fromTo(b, { rotation: -25, scale: .8 }, { rotation: 0, scale: 1, duration: .8, ease: 'elastic.out(1,.35)', clearProps: 'transform' });
-    try { const r = await fetch('/api/roll', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ expr: '1d' + f, skill: f === 100 ? Math.floor(+$('#skill').value || 0) : 0, name: rollName() }) });
-      if (r.ok) popRoll((await r.json()).entry, false); } catch (_) {} }); });
+async function sendRoll(expr, isD100) {
+  try {
+    const r = await fetch('/api/roll', { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ expr, skill: isD100 ? Math.floor(+$('#skill').value || 0) : 0, bp: isD100 ? diceBp : 0, label: isD100 ? diceLabel : '', name: rollName() }) });
+    if (r.ok) popRoll((await r.json()).entry, false);
+    else { const j = await r.json().catch(() => ({})); if (j.code === 'bad_dice') toast('骰子格式不对，例如 3d6 或 1d4+1d6'); }
+  } catch (_) {}
+}
+const dice = $('#dice'), bprow = $('#bprow'); let d100Span = null;
+const updBp = () => {
+  $$('.bp__b', bprow).forEach(b => b.classList.toggle('is-on', +b.dataset.v === diceBp));
+  if (d100Span) { const t = bpLabel(diceBp); d100Span.replaceChildren(document.createTextNode('d100'), ...(t ? [el('small', '', t)] : [])); }
+};
+[[-2, '惩2', 'is-pen'], [-1, '惩1', 'is-pen'], [0, '正常', ''], [1, '奖1', 'is-bon'], [2, '奖2', 'is-bon']].forEach(([v, t, cls]) => {
+  const b = el('button', 'bp__b ' + cls, t); b.type = 'button'; b.dataset.v = v;
+  b.addEventListener('click', () => { diceBp = diceBp === v && v !== 0 ? 0 : v; updBp(); }); bprow.append(b);
+});
+[100, 20, 12, 10, 8, 6, 4, 3].forEach(f => { const b = el('button', 'die bub'), sp = el('span', '', 'd' + f); b.type = 'button';
+  if (f === 100) d100Span = sp; b.append(sp); b.setAttribute('aria-label', '掷 d' + f); dice.append(b);
+  b.addEventListener('click', () => { gsap.fromTo(b, { rotation: -25, scale: .8 }, { rotation: 0, scale: 1, duration: .8, ease: 'elastic.out(1,.35)', clearProps: 'transform' });
+    sendRoll('1d' + f, f === 100); }); });
+updBp();
+$('#rollf').addEventListener('submit', e => { e.preventDefault(); const v = $('#rexpr').value.trim(); if (v) sendRoll(v, /^\s*1?d100\s*$/i.test(v)); });
 
 /* 和主持人私聊 */
 const chatKey = () => 'jbs.chat.' + (table?.key || '');
