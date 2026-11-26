@@ -232,11 +232,17 @@ main > * { min-width: 0; }
 .bp__b.is-on { background: var(--ink); color: #fff; }
 .bp__b.is-bon.is-on { background: #2f8f5b; }
 .bp__b.is-pen.is-on { background: var(--pink); }
-.dice { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-.die { aspect-ratio: auto; min-height: 54px; border: 0; border-radius: 18px; padding: 6px 4px; display: grid; place-items: center; font: 700 14px var(--mono); color: var(--ink); background-color: rgba(255,255,255,.88); }
-.die.bub, .die.bub::after { border-radius: 18px; }
-.die span { position: relative; text-align: center; line-height: 1.15; }
-.die small { display: block; margin-top: 2px; font: 700 10px/1.1 var(--sans); color: var(--violet); }
+.diehero { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.diego { flex: 1 1 136px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; padding: 8px 16px; border: 0; border-radius: 18px; background: rgba(255,255,255,.94); color: var(--ink); text-align: left; }
+.diego.bub, .diego.bub::after { border-radius: 18px; }
+.diego svg { position: relative; width: 24px; height: 24px; fill: none; stroke: var(--ink); stroke-width: 1.9; flex: none; }
+.diego svg circle { fill: var(--ink); stroke: none; }
+.diego span { position: relative; display: grid; gap: 1px; line-height: 1.15; }
+.diego b { font: 800 15px "Noto Sans SC", sans-serif; }
+.diego small { font: 700 11px var(--sans); color: var(--violet); }
+.facesel { flex: 1 1 130px; min-width: 0; height: 42px; border: 0; outline: 0; border-radius: 999px; padding: 0 14px; background: #fff; box-shadow: inset 0 0 0 1px rgba(19,32,26,.09); font: 700 13px var(--sans); color: var(--ink); cursor: pointer; }
+.d100row { display: grid; gap: 8px; }
+.d100row[hidden], .rollf[hidden], .diego[hidden] { display: none !important; }
 .rollf { display: flex; gap: 6px; }
 .rollf input { flex: 1; min-width: 0; height: 38px; border: 0; outline: 0; border-radius: 999px; padding: 0 14px; background: #fff; box-shadow: inset 0 0 0 1px rgba(19,32,26,.08); font: 500 14px var(--mono); color: var(--ink); }
 .rollf button { flex: none; height: 38px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--ink); color: #fff; font-size: 13px; font-weight: 800; }
@@ -615,15 +621,30 @@ body.peek .chatb { display: none; }
    <aside class="side">
     <section class="rcard" id="mine" hidden aria-label="我的角色卡"></section>
     <section class="box" id="dicebox" hidden aria-label="骰子">
-      <div class="boxh"><h2>掷骰检定</h2><span class="n">点技能芯片填值，再点下方骰子</span></div>
+      <div class="boxh"><h2>骰子</h2><span class="n" id="diehint">1~100 技能检定</span></div>
       <div class="schips" id="schips" hidden></div>
-      <div class="skillrow">
-        <input class="skill" id="skill" type="number" inputmode="numeric" min="1" max="999" placeholder="技能值（用于 d100 自动判等级）" aria-label="d100 检定的技能值">
-        <button class="sktag" id="sktag" type="button" hidden title="清除已选技能"></button>
+      <div class="diehero">
+        <button class="diego bub" id="diego" type="button" aria-label="点击掷骰"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.3"/><circle cx="15.5" cy="8.5" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="8.5" cy="15.5" r="1.3"/><circle cx="15.5" cy="15.5" r="1.3"/></svg><span><b>掷骰子</b><small id="dieface">100 面</small></span></button>
+        <select class="facesel" id="facesel" aria-label="选择骰子面数">
+          <option value="100">100 面（技能检定）</option>
+          <option value="6">6 面（普通骰子）</option>
+          <option value="10">10 面</option>
+          <option value="20">20 面</option>
+          <option value="12">12 面</option>
+          <option value="8">8 面</option>
+          <option value="4">4 面</option>
+          <option value="3">3 面</option>
+          <option value="custom">自定义公式</option>
+        </select>
       </div>
-      <div class="bprow" id="bprow" role="group" aria-label="d100 奖惩骰"></div>
-      <div class="dice" id="dice"></div>
-      <form class="rollf" id="rollf" autocomplete="off"><input id="rexpr" placeholder="自定义：3d6 / 1d4+1d6" aria-label="自定义骰子表达式"><button type="submit">掷</button></form>
+      <div class="d100row" id="d100row">
+        <div class="skillrow">
+          <input class="skill" id="skill" type="number" inputmode="numeric" min="1" max="999" placeholder="技能值（选填，填后可判成功等级）" aria-label="技能值">
+          <button class="sktag" id="sktag" type="button" hidden title="清除已选技能"></button>
+        </div>
+        <div class="bprow" id="bprow" role="group" aria-label="奖惩骰"></div>
+      </div>
+      <form class="rollf" id="rollf" hidden autocomplete="off"><input id="rexpr" placeholder="例如：3d6 或 1d4+1d6" aria-label="自定义骰子表达式"><button type="submit">掷</button></form>
       <div class="rolls" id="rolls"></div>
     </section>
    </aside>
@@ -1333,9 +1354,20 @@ function zoom(src, title) {
 /* 骰子：只有用骰子的跑团才出现 */
 let diceBp = 0, diceLabel = '';
 const bpLabel = bp => bp > 0 ? `奖${bp}` : bp < 0 ? `惩${-bp}` : '';
+const fsel = $('#facesel'), dieGo = $('#diego'), dieFace = $('#dieface'), dieHint = $('#diehint'), d100Row = $('#d100row'), rollForm = $('#rollf');
+const syncDieUi = () => {
+  const f = fsel ? fsel.value : '100', is100 = f === '100', isCust = f === 'custom';
+  if (d100Row) d100Row.hidden = !is100;
+  if (rollForm) rollForm.hidden = !isCust;
+  if (dieGo) dieGo.hidden = isCust;
+  $$('.bp__b', '#bprow').forEach(b => b.classList.toggle('is-on', +b.dataset.v === diceBp));
+  const t = bpLabel(diceBp);
+  if (dieFace) dieFace.textContent = is100 ? (t ? `100 面 · ${t}` : '100 面') : `${f} 面`;
+  if (dieHint) dieHint.textContent = is100 ? '1~100 技能检定' : isCust ? '输入公式后点击掷' : `1~${f} 随机点数`;
+};
 function setSkillPick(val, label) {
   const sk = $('#skill'), tg = $('#sktag');
-  if (val != null) sk.value = String(val);
+  if (val != null) { sk.value = String(val); if (fsel && fsel.value !== '100') { fsel.value = '100'; syncDieUi(); } }
   diceLabel = label || '';
   tg.hidden = !diceLabel; tg.textContent = diceLabel ? diceLabel + ' ×' : '';
   $$('.schip').forEach(b => b.classList.toggle('is-on', !!diceLabel && b.dataset.n === diceLabel));
@@ -1352,7 +1384,7 @@ function renderSkillChips() {
     return b;
   }));
 }
-function renderDice() { const on = !!table?.dice && !SCREEN; $('#dicebox').hidden = !on; if (on) { renderSkillChips(); renderRolls(); } }
+function renderDice() { const on = !!table?.dice && !SCREEN; $('#dicebox').hidden = !on; if (on) { renderSkillChips(); renderRolls(); syncDieUi(); } }
 function renderRolls() { const box = $('#rolls'); box.replaceChildren(...rolls.slice(-6).reverse().map(e => { const d = el('div');
   const tag = (e.label ? e.label + ' · ' : '') + e.expr + (e.bp ? `(${bpLabel(e.bp)})` : '');
   d.append(`${e.who} · ${tag} → `, el('b', '', String(e.total)));
@@ -1375,22 +1407,18 @@ async function sendRoll(expr, isD100) {
     else { const j = await r.json().catch(() => ({})); if (j.code === 'bad_dice') toast('骰子格式不对，例如 3d6 或 1d4+1d6'); }
   } catch (_) {}
 }
-const DIE_FACES = [[100, '百分检定'], [20, '20面'], [12, '12面'], [10, '10面'], [8, '8面'], [6, '6面'], [4, '4面'], [3, '3面']];
-const dice = $('#dice'), bprow = $('#bprow'); let d100Sub = null;
-const updBp = () => {
-  $$('.bp__b', bprow).forEach(b => b.classList.toggle('is-on', +b.dataset.v === diceBp));
-  if (d100Sub) { const t = bpLabel(diceBp); d100Sub.textContent = t ? `百分 · ${t}` : '百分检定'; }
-};
+const bprow = $('#bprow');
 [[-2, '惩2', 'is-pen'], [-1, '惩1', 'is-pen'], [0, '正常', ''], [1, '奖1', 'is-bon'], [2, '奖2', 'is-bon']].forEach(([v, t, cls]) => {
   const b = el('button', 'bp__b ' + cls, t); b.type = 'button'; b.dataset.v = v;
-  b.addEventListener('click', () => { diceBp = diceBp === v && v !== 0 ? 0 : v; updBp(); }); bprow.append(b);
+  b.addEventListener('click', () => { diceBp = diceBp === v && v !== 0 ? 0 : v; syncDieUi(); }); bprow.append(b);
 });
-DIE_FACES.forEach(([f, sub]) => { const b = el('button', 'die bub'), sp = el('span'), sm = el('small', '', sub); b.type = 'button';
-  sp.append(document.createTextNode('d' + f), sm); if (f === 100) d100Sub = sm; b.append(sp);
-  b.title = `点击掷 1d${f}（${sub}）`; b.setAttribute('aria-label', `掷 1d${f}，${sub}`); dice.append(b);
-  b.addEventListener('click', () => { gsap.fromTo(b, { rotation: -25, scale: .8 }, { rotation: 0, scale: 1, duration: .8, ease: 'elastic.out(1,.35)', clearProps: 'transform' });
-    sendRoll('1d' + f, f === 100); }); });
-updBp();
+if (dieGo) dieGo.addEventListener('click', () => {
+  const f = fsel ? fsel.value : '100'; if (f === 'custom') { rollForm?.requestSubmit(); return; }
+  gsap.fromTo(dieGo, { rotation: -18, scale: .88 }, { rotation: 0, scale: 1, duration: .7, ease: 'elastic.out(1,.35)', clearProps: 'transform' });
+  sendRoll('1d' + f, f === '100');
+});
+if (fsel) fsel.addEventListener('change', () => { syncDieUi(); if (fsel.value === 'custom') setTimeout(() => $('#rexpr')?.focus(), 40); });
+syncDieUi();
 $('#rollf').addEventListener('submit', e => { e.preventDefault(); const v = $('#rexpr').value.trim(); if (v) sendRoll(v, /^\s*1?d100\s*$/i.test(v)); });
 
 /* 和主持人私聊 */
