@@ -663,6 +663,7 @@ html.cur-text .cur, html.cur-text .cur-o { opacity: 0 !important; }
 #plist li.is-off .bub { filter: grayscale(1); opacity: .55; }
 .prep__p.is-off { opacity: .45; filter: grayscale(1); }
 .chipx.is-warn { background: #fff0f3; color: #b2384c; }
+.cmenu__ver { padding: 6px 10px 2px; font: 500 11px var(--font-mono); letter-spacing: 0; text-align: right; }
 </style>
 </head>
 <body>
@@ -1158,6 +1159,8 @@ function kick(pid, name) { if (!pid) return; api.kick(pid); toast(`已把 ${name
 function recheck() { const it = S.cur; if (!it?.flow) return; const p = playOf(it), s = it.flow.steps[p.step]; if (!s) return;
   for (const id of Object.keys(S.answers || {})) if (id.startsWith(s.id + '#') && !p.picked[id] && p.amap[id]) autoApply(id); if (p.gate?.id) onReads(p.gate.id); }
 /* ---------- 右键菜单：工坊自己的功能，不出浏览器的菜单 ---------- */
+const VER = (() => { const t = BOOT?.ver ? new Date(BOOT.ver) : null; return t && !isNaN(t) ? `${t.getFullYear()}.${t.getMonth() + 1}.${t.getDate()} ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}` : ''; })();
+if (BOOT?.installed) setTimeout(() => toast(BOOT.installed === 'update' ? `已更新到最新版（${VER}）` : '已装好，桌面和开始菜单里有「剧本杀工坊」，以后从那里打开'), 1800);
 const CM = el('div', 'cmenu'); CM.hidden = true; CM.setAttribute('role', 'menu'); document.body.append(CM);
 const cmClose = () => { if (CM.hidden) return; gsap.to(CM, { opacity: 0, scale: .96, duration: .12, onComplete: () => { CM.hidden = true; gsap.set(CM, { clearProps: 'opacity,transform' }); } }); };
 async function pasteInto(ed) { try { const t = await navigator.clipboard.readText(); ed.focus(); if (ed.setRangeText) { ed.setRangeText(t, ed.selectionStart, ed.selectionEnd, 'end'); ed.dispatchEvent(new Event('input', { bubbles: true })); } else document.execCommand('insertText', false, t); } catch (_) { toast('按 Ctrl+V 粘贴'); } }
@@ -1175,10 +1178,11 @@ function cmItems(e) { const t = e.target, it = S.cur, out = [], sel = String(get
   if (ci) { add({ head: ci.title }, [hasProg(ci) ? '继续游玩' : '开始游玩', () => openTable(ci.id, true)]); if (hasProg(ci)) add(['从头开始', () => { restart(ci); openTable(ci.id, true); }, '', true]); add(['移除', () => removeItem(ci.id, card), '', true], '-'); }
   if (S.view === 'table' && it?.flow) add(['下一步', () => nextStep(it), '→'], ['玩家视角', () => openPeek()], ['邀请玩家', () => $('.qrb')?.click()], '-');
   add([S.view === 'lib' ? '去开桌' : '回剧本库', () => go(S.view === 'lib' ? 'table' : 'lib')], ['配乐 开 / 关', () => $('#mus')?.click()], [document.fullscreenElement ? '退出全屏' : '全屏', () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}), 'F11'], ['刷新', () => location.reload(), 'F5']);
-  if (SERVER) add('-', ['退出工坊', () => doQuit(), '', true]);
+  if (SERVER) add('-', ['退出工坊', () => doQuit(), '', true]); if (VER) add({ head: '版本 ' + VER, foot: true });
   return out; }
 function cmOpen(e) { const items = cmItems(e); while (items.length && items[items.length - 1] === '-') items.pop(); if (!items.length) return;
-  CM.replaceChildren(...items.map(x => { if (x === '-') return el('hr'); if (x.head) return el('div', 'cmenu__h', x.head);
+  CM.replaceChildren(...items.map(x => { if (x === '-') return el('hr'); if (x.head && !x.foot) return el('div', 'cmenu__h', x.head);
+    if (x.foot) return el('div', 'cmenu__h cmenu__ver', x.head);
     const [label, fn, key, danger] = x, b = btn('cmenu__i' + (danger ? ' is-danger' : ''), null); b.setAttribute('role', 'menuitem'); b.append(el('span', '', label)); if (key) b.append(el('kbd', '', key));
     b.addEventListener('click', ev => { ev.stopPropagation(); if (danger && !b.classList.contains('is-arm')) { b.classList.add('is-arm'); b.firstChild.textContent = '再点一次：' + label; return; } cmClose(); fn(); }); return b; }));
   CM.hidden = false; const r = CM.getBoundingClientRect(), x = Math.min(e.clientX, innerWidth - r.width - 8), y = Math.min(e.clientY, innerHeight - r.height - 8);

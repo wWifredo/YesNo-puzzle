@@ -22,6 +22,46 @@ if (IS_GUI) {
   console.log = console.info = console.warn = console.error = w;
   process.on("uncaughtException", e => w("[uncaught]", e));
 }
+// Windows：exe 把自己装到本机固定的位置，桌面和开始菜单放「剧本杀工坊」快捷方式。
+// 双击下载的新版本 → 覆盖装好的那个；双击旧版本 → 直接打开装好的新版本。以后只用桌面图标就行。
+const APP_DIR = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), "AppData", "Local"), "剧本杀工坊");
+const APP_EXE = path.join(APP_DIR, "剧本杀工坊.exe"), APP_VER = path.join(APP_DIR, "version.json");
+const BUILD_TIME = readJSON(path.join(PUB, "build.json"), {}).time || "";
+let installedNote = process.env.JBS_INSTALLED || "";
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const psq = s => "'" + String(s).replace(/'/g, "''") + "'";
+function psRun(script, ms = 20000) { return new Promise(ok => {
+  const c = spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-EncodedCommand", Buffer.from(script, "utf16le").toString("base64")], { windowsHide:true, stdio:"ignore" });
+  const t = setTimeout(() => { try { c.kill(); } catch {} ok(false); }, ms); c.on("exit", code => { clearTimeout(t); ok(code === 0); }); c.on("error", () => { clearTimeout(t); ok(false); }); }); }
+const makeShortcuts = () => psRun(`$ws = New-Object -ComObject WScript.Shell
+foreach ($d in @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs'))) {
+  if (-not $d) { continue }
+  $s = $ws.CreateShortcut((Join-Path $d '剧本杀工坊.lnk'))
+  $s.TargetPath = ${psq(APP_EXE)}; $s.WorkingDirectory = ${psq(APP_DIR)}; $s.IconLocation = ${psq(path.join(APP_DIR, "icon.ico") + ",0")}; $s.Description = '剧本杀工坊'
+  $s.Save() }`);
+async function quitRunning() { for (let port = 8848; port < 8860; port++) { try {
+  const j = await (await fetch(`http://127.0.0.1:${port}/api/ping`, { signal:AbortSignal.timeout(400) })).json(); if (j?.app !== "jbs-workshop") continue;
+  await fetch(`http://127.0.0.1:${port}/api/quit`, { method:"POST", headers:{ "content-type":"application/json" }, body:"{}", signal:AbortSignal.timeout(1500) }).catch(() => {});
+  for (let i = 0; i < 30; i++) { await sleep(150); try { await fetch(`http://127.0.0.1:${port}/api/ping`, { signal:AbortSignal.timeout(300) }); } catch { break; } } } catch {} } }
+async function launcher() {
+  if (!process.pkg || process.platform !== "win32" || process.env.JBS_NO_INSTALL) return false;
+  if (path.resolve(process.execPath).toLowerCase() === path.resolve(APP_EXE).toLowerCase()) return false;
+  try {
+    fs.mkdirSync(APP_DIR, { recursive:true });
+    const have = readJSON(APP_VER, {}).time || "", exists = fs.existsSync(APP_EXE); let how = "";
+    if (!exists || BUILD_TIME > have) {
+      for (let i = 0; i < 12 && !how; i++) {
+        try { fs.copyFileSync(process.execPath, APP_EXE + ".new"); fs.renameSync(APP_EXE + ".new", APP_EXE); how = exists ? "update" : "new"; }
+        catch { if (i === 1) await quitRunning(); await sleep(400); } }
+      if (!how) return false;
+      fs.writeFileSync(APP_VER, JSON.stringify({ time:BUILD_TIME, build:BUILD }));
+    }
+    try { fs.writeFileSync(path.join(APP_DIR, "icon.ico"), fs.readFileSync(path.join(PUB, "icon.ico"))); } catch {}
+    await makeShortcuts();
+    spawn(APP_EXE, [], { detached:true, stdio:"ignore", cwd:APP_DIR, env:{ ...process.env, JBS_INSTALLED:how } }).unref();
+    return true;
+  } catch (e) { console.error("装到本机失败：", e?.message || e); return false; }
+}
 // 应用窗口：Edge / Chrome 的独立窗口模式，没有地址栏和标签页；窗口关了程序就退出
 const findBrowser = () => {
   if (process.platform !== "win32") return null;
@@ -120,7 +160,8 @@ async function autoFirewall(){
 let homeTpl = null;
 function serveHome(req, res){
   homeTpl ||= fs.readFileSync(path.join(PUB, "home.html"), "utf8");
-  const boot = { host: true, lan: lan("/p"), wan: WAN_PORT ? wanInfo() : null, gui: IS_GUI, win: process.platform === "win32" };
+  const boot = { host: true, lan: lan("/p"), wan: WAN_PORT ? wanInfo() : null, gui: IS_GUI, win: process.platform === "win32", ver: BUILD_TIME, installed: installedNote };
+  installedNote = "";
   const html = homeTpl.replace("<!--BOOT-->", `<script>window.__JBS_BOOT__=${JSON.stringify(boot).replace(/</g, "\\u003c")}</script>`);
   res.writeHead(200, { "content-type":MIME[".html"], "cache-control":"no-store" }); res.end(html);
 }
@@ -576,4 +617,4 @@ server.on("listening", () => {
   if (!process.env.JBS_NO_OPEN) openApp(local);
   setTimeout(autoFirewall, 2500);
 });
-server.listen(PORT, "0.0.0.0");
+launcher().then(handed => { if (handed) setTimeout(() => process.exit(0), 300); else server.listen(PORT, "0.0.0.0"); });

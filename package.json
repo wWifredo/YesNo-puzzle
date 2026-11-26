@@ -8,7 +8,7 @@
   "scripts": {
     "start": "node server.js",
     "build": "python3 tools/build_home.py",
-    "exe": "npx -y @yao-pkg/pkg@6.25.0 . --targets node22-win-x64 --no-bytecode --public-packages \"*\" --public --compress GZip --output dist/GameTable.exe && python3 tools/gui_exe.py dist/GameTable.exe"
+    "exe": "python3 tools/build_home.py && npx -y @yao-pkg/pkg@6.25.0 . --targets node22-win-x64 --no-bytecode --public-packages \"*\" --public --compress GZip --output dist/GameTable.exe && python3 tools/gui_exe.py dist/GameTable.exe"
   },
   "dependencies": {
     "qrcode-generator": "2.0.4"

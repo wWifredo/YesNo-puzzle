@@ -18,6 +18,9 @@ def copy(src, dst):
 copy(os.path.join(HOME, "index.html"), os.path.join(PUB, "home.html"))
 copy(os.path.join(HOME, "p.html"), os.path.join(PUB, "p.html"))
 copy(os.path.join(HOME, "favicon.svg"), os.path.join(PUB, "favicon.svg"))
+copy(os.path.join(HOME, "icon.ico"), os.path.join(PUB, "icon.ico"))
+import json, datetime
+open(os.path.join(PUB, "build.json"), "w").write(json.dumps({"time": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}))
 for a in ASSETS:
     copy(os.path.join(HOME, a), os.path.join(PUB, a))
 print("home.html +", len(ASSETS), "assets -> public/")
