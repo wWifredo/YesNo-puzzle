@@ -18,7 +18,10 @@
   --ring: conic-gradient(from 30deg, #7fd8ff, #b08cff, #ff97cf, #ffe27a, #7fe8b4, #7fd8ff);
 }
 * { box-sizing: border-box; }
-html, body { height: 100%; margin: 0; overflow: hidden; background: #fff; color: var(--ink); font-family: var(--font); }
+html, body { height: 100%; margin: 0; overflow: hidden; overflow-x: clip; background: #fff; color: var(--ink); font-family: var(--font); scrollbar-width: thin; scrollbar-color: rgba(19,32,26,.16) transparent; }
+*::-webkit-scrollbar { width: 5px; height: 5px; }
+*::-webkit-scrollbar-thumb { background: rgba(19,32,26,.16); border-radius: 999px; }
+*::-webkit-scrollbar-track { background: transparent; }
 button { font: inherit; color: inherit; cursor: pointer; }
 input { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
