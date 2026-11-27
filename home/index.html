@@ -197,16 +197,11 @@ button, nav, .bar, .logo, .vtabs, .jcard, .thumb, label { user-select: none; -we
 .hidt input:checked + .sw { background: var(--ink); }
 .hidt input:checked + .sw::after { transform: translateX(16px); }
 .hidt input:focus-visible + .sw { outline: 2px solid var(--blue); outline-offset: 2px; }
-.diehero { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; }
-.diego { display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 14px; border: 0; border-radius: 18px; background: rgba(255,255,255,.95); color: var(--ink); text-align: left; }
-.diego.bub, .diego.bub::after { border-radius: 18px; }
-.diego svg { position: relative; width: 24px; height: 24px; fill: none; stroke: var(--ink); stroke-width: 1.9; flex: none; }
-.diego svg circle { fill: var(--ink); stroke: none; }
-.diego span { position: relative; display: grid; gap: 1px; line-height: 1.15; }
-.diego b { font: 800 14px "Noto Sans SC", sans-serif; }
-.diego small { font: 700 11px var(--font-text); color: #7b5bd6; }
+.diehero { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px; }
+.diego { position: relative; width: 56px; height: 56px; flex: none; border: 0; padding: 0; display: grid; place-items: center; background-color: rgba(255,255,255,.72); color: var(--ink); font: 800 14px var(--font-mono); }
+.diego span { position: relative; }
 .dieopt { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.facesel { flex: 1; min-width: 120px; height: 34px; border: 0; outline: 0; border-radius: 999px; padding: 0 12px; background: #fff; box-shadow: inset 0 0 0 1px rgba(19,32,26,.09); font: 700 12.5px var(--font-text); color: var(--ink); cursor: pointer; }
+.facesel { flex: 1; min-width: 120px; height: 36px; border: 0; outline: 0; border-radius: 999px; padding: 0 14px; background: #fff; box-shadow: inset 0 0 0 1px rgba(19,32,26,.08); font: 700 13px var(--font-text); color: var(--ink); cursor: pointer; }
 .d100row { display: grid; gap: 7px; }
 .d100row[hidden], .rollf[hidden], .diego[hidden] { display: none !important; }
 .log { list-style: none; margin: 0; padding: 2px; overflow: auto; min-height: 120px; display: grid; gap: 6px; align-content: start; flex: 1 1 140px; }
@@ -264,17 +259,16 @@ button, nav, .bar, .logo, .vtabs, .jcard, .thumb, label { user-select: none; -we
 .fnow.is-hot { background: #ffd84d; color: #3b2a00; }
 .fstep__peek { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px; padding: 6px 10px; border-radius: 10px; background: #fff4c2; color: #7a5a00; font-size: 12px; font-weight: 700; }
 .fbody { overflow-y: auto; overflow-x: hidden; container-type: inline-size; min-height: 0; display: grid; gap: 12px; align-content: start; padding: 2px 6px 24px 2px; }
-.fnotes { position: absolute; top: 4px; right: 6px; z-index: 14; width: min(340px, calc(100% - 14px)); max-height: calc(100% - 10px); display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 8px; padding: 14px; border-radius: 20px; background: linear-gradient(175deg, rgba(255,249,232,.98), rgba(255,255,255,.97)); box-shadow: 0 24px 52px -18px rgba(140,95,12,.45), inset 0 0 0 1px rgba(235,175,60,.36); overflow: hidden; }
+.fnotes { position: absolute; top: 4px; right: 6px; z-index: 14; width: min(352px, calc(100% - 14px)); max-height: calc(100% - 10px); display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 10px; padding: 16px; border-radius: 24px; background: rgba(255,255,255,.97); box-shadow: 0 30px 70px -20px rgba(60,80,160,.5), inset 0 0 0 1px #fff; overflow: hidden; }
 .fnotes[hidden] { display: none !important; }
-.fnotes__h { display: flex; align-items: center; gap: 6px; }
-.fnotes__h b { font: 800 13px "Noto Sans SC", sans-serif; color: #8a5300; }
-.fnotes__h b::before { content: "★ "; color: #d98218; }
-.fnotes__n { font: 700 11px var(--font-mono); padding: 2px 7px; border-radius: 999px; background: rgba(242,183,5,.2); color: #8a5300; }
+.fnotes__h { display: flex; align-items: center; gap: 8px; }
+.fnotes__h b { font: 800 14px "Noto Sans SC", sans-serif; color: var(--ink); }
+.fnotes__n { font: 700 11px var(--font-mono); padding: 2px 8px; border-radius: 999px; background: var(--chip); color: var(--muted); }
 .fnotes__h > :last-child { margin-left: auto; }
 .fnotes__list { overflow-y: auto; min-height: 0; display: grid; gap: 8px; align-content: start; padding-right: 2px; }
-.fnote { display: grid; gap: 5px; padding: 10px 12px; border-radius: 13px; background: rgba(255,255,255,.88); border-left: 3px solid #f0b429; box-shadow: 0 4px 12px -10px rgba(120,80,10,.3); }
-.fnote__h { font: 800 12px/1.3 "Noto Sans SC", sans-serif; color: #8a5300; }
-.fnote__p { margin: 0; font: 500 12.5px/1.68 "Noto Sans SC", sans-serif; color: #3e3524; white-space: pre-wrap; overflow-wrap: anywhere; }
+.fnote { display: grid; gap: 5px; padding: 11px 13px; border-radius: 14px; background: rgba(111,140,255,.09); }
+.fnote__h { font: 800 12.5px/1.35 "Noto Sans SC", sans-serif; color: #3a4fb8; }
+.fnote__p { margin: 0; font: 500 13px/1.72 "Noto Sans SC", sans-serif; color: #3d4a6b; white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 1100px) {
   .fwrap { grid-template-columns: minmax(0, 1fr); }
 }
@@ -752,16 +746,14 @@ html.cur-text .cur, html.cur-text .cur-o { opacity: 0 !important; }
 .fdice { display: grid; gap: 8px; padding: 10px 12px; border-radius: 16px; background: rgba(255,255,255,.78); box-shadow: inset 0 0 0 1px #fff; flex: none; }
 .fdice[hidden] { display: none; }
 .fdice .res { grid-template-columns: auto minmax(0, 1fr); justify-items: start; align-items: center; display: grid; gap: 10px; }
-.fdice .res .bub { width: 52px; height: 52px; }
+.fdice .res .bub { width: 50px; height: 50px; }
 .fdice .res b { font-size: 22px; }
 .fdice .res__l { text-align: left; font-size: 12px; line-height: 1.45; }
-.fdice .diego { min-height: 44px; padding: 6px 12px; border-radius: 15px; }
-.fdice .diego.bub, .fdice .diego.bub::after { border-radius: 15px; }
-.fdice .diego svg { width: 20px; height: 20px; }
+.fdice .diego { width: 50px; height: 50px; font-size: 13px; }
 .fdice .skill { height: 34px; font-size: 13px; padding: 0 12px; }
 .bprow { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: 999px; background: var(--chip); flex: none; }
 .bprow__k { padding: 0 6px 0 8px; font-size: 11px; font-weight: 800; color: var(--muted); white-space: nowrap; }
-.fnotetog.is-on { background: #fff4d6; color: #7a5200; box-shadow: 0 8px 18px -10px rgba(200,145,20,.45), inset 0 0 0 1px rgba(235,175,60,.45); }
+.fnotetog.is-on { background: #fff; color: #3a4fb8; box-shadow: 0 0 0 2px var(--blue), var(--soft); }
 .bp__b { border: 0; background: none; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; color: var(--muted); transition: background .2s, color .2s; }
 .bp__b.is-on { background: var(--ink); color: #fff; }
 .bp__b.is-bon.is-on { background: #2f8f5b; }
@@ -790,19 +782,17 @@ html.cur-text .cur, html.cur-text .cur-o { opacity: 0 !important; }
 .privpop__i:hover { background: rgba(111,140,255,.12); color: #3a4fb8; }
 .privpop__i.is-dim { opacity: .58; }
 .privpop__i small { margin-left: auto; font-size: 11px; font-weight: 600; color: var(--muted); }
-.zoom { position: fixed; inset: 0; z-index: 220; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: rgba(10,16,26,.94); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); touch-action: none; user-select: none; overflow: hidden; }
-.zoom__top { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 14px 20px 8px; color: #fff; }
-.zoom__ttl { font: 800 15px "Noto Sans SC", sans-serif; max-width: 70vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.zoom__pct { padding: 3px 10px; border-radius: 999px; background: rgba(255,255,255,.14); font: 700 12px var(--font-mono); color: #cfe2ff; }
-.zoom__stage { position: relative; min-height: 0; display: grid; place-items: center; overflow: hidden; cursor: zoom-in; }
+.zoom { position: fixed; inset: 24px; z-index: 220; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 12px; padding: 18px; border-radius: 30px; background: rgba(248,249,252,.96); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); box-shadow: 0 50px 100px -30px rgba(19,32,26,.55), inset 0 0 0 1px #fff; touch-action: none; user-select: none; overflow: hidden; }
+.zoom__top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--ink); }
+.zoom__ttl { margin: 0; font: 800 18px "Noto Sans SC", sans-serif; max-width: 56vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.zoom__pct { padding: 4px 10px; border-radius: 999px; background: var(--chip); font: 700 12px var(--font-mono); color: var(--muted); }
+.zoom__stage { position: relative; min-height: 0; display: grid; place-items: center; overflow: hidden; border-radius: 20px; background: #fff; box-shadow: inset 0 0 0 1px rgba(19,32,26,.06); cursor: zoom-in; }
 .zoom__stage.is-zoomed { cursor: grab; }
 .zoom__stage.is-grab { cursor: grabbing; }
-.zoom__img { max-width: min(92vw, 1400px); max-height: calc(100vh - 140px); border-radius: 12px; box-shadow: 0 30px 80px rgba(0,0,0,.6); transform-origin: center center; will-change: transform; pointer-events: none; user-select: none; }
-.zoom__bar { justify-self: center; display: inline-flex; align-items: center; gap: 4px; margin: 10px 0 18px; padding: 5px; border-radius: 999px; background: rgba(255,255,255,.14); backdrop-filter: blur(12px); box-shadow: 0 12px 32px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.18); }
-.zoom__bar button { border: 0; height: 34px; min-width: 36px; padding: 0 12px; border-radius: 999px; background: none; color: #fff; font: 700 13px inherit; cursor: pointer; }
-.zoom__bar button:hover { background: rgba(255,255,255,.18); }
-.zoom__bar .zoom__x { background: rgba(255,255,255,.92); color: var(--ink); }
-.zoom__bar .zoom__x:hover { background: #fff; }
+.zoom__img { max-width: 100%; max-height: calc(100vh - 150px); border-radius: 12px; transform-origin: center center; will-change: transform; pointer-events: none; user-select: none; }
+.zoom__bar { display: inline-flex; align-items: center; gap: 4px; padding: 4px; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px rgba(19,32,26,.08); }
+.zoom__bar button { border: 0; height: 30px; min-width: 30px; padding: 0 10px; border-radius: 999px; background: none; color: var(--ink); font: 700 13px inherit; cursor: pointer; }
+.zoom__bar button:hover { background: var(--chip); color: #3a4fb8; }
 .galov { position: fixed; inset: 0; z-index: 90; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 12px; padding: 22px 28px; background: rgba(244,247,251,.96); backdrop-filter: blur(18px); }
 .galov__h { display: flex; align-items: center; gap: 10px; }
 .galov__h h2 { margin: 0; font: 900 22px "Noto Sans SC", sans-serif; }
@@ -1098,7 +1088,8 @@ quit.addEventListener('click', async () => {
   if (!quit.classList.contains('is-arm')) { quit.classList.add('is-arm'); gsap.fromTo(quit, { scale: .9 }, { scale: 1, duration: .6, ease: 'elastic.out(1,.4)' }); clearTimeout(armT); armT = setTimeout(() => quit.classList.remove('is-arm'), 3000); return; }
   doQuit(); });
 async function doQuit() { try { await api.quit(); } catch (_) {}
-  const bye = $('#bye'); bye.hidden = false; gsap.from(bye, { opacity: 0, duration: .5 }); gsap.fromTo('#bye .bub', { scale: 1 }, { scale: .2, opacity: 0, duration: 1.2, ease: 'back.in(1.6)', delay: .4 }); }
+  const bye = $('#bye'); bye.hidden = false; gsap.from(bye, { opacity: 0, duration: .5 }); gsap.fromTo('#bye .bub', { scale: 1 }, { scale: .2, opacity: 0, duration: 1.2, ease: 'back.in(1.6)', delay: .4 });
+  setTimeout(() => { try { window.chrome?.webview?.postMessage('quit'); } catch (_) {} window.close(); }, 800); }
 
 /* ---------- 大气泡（新建入口） ---------- */
 const orb = $('#orb'), body = $('#orbbody'), skin = $('#orbskin'), empty = $('#empty');
@@ -1506,12 +1497,11 @@ function matPane(it) {
 function diceWidget() {
   if (!S.dieFace) S.dieFace = '100';
   const hero = el('div', 'diehero'), res = el('div', 'res'), rb = el('span', 'bub'); rb.id = 'resb'; const rn = el('b', '', '—'); rn.id = 'resn'; rb.append(rn); const rl = el('div', 'res__l'); rl.id = 'resl'; res.append(rb, rl);
-  const go = btn('diego bub bub--s', null, () => rollNow()), svg = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.3"/><circle cx="15.5" cy="8.5" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="8.5" cy="15.5" r="1.3"/><circle cx="15.5" cy="15.5" r="1.3"/></svg>';
-  const gtxt = el('span'), gb = el('b', '', '掷骰子'), gs = el('small', '', '100 面'); gtxt.append(gb, gs);
-  go.innerHTML = svg; go.append(gtxt);
+  const go = btn('diego die bub bub--s', null, () => rollNow()), gs = el('span', '', 'd100');
+  go.setAttribute('aria-label', '掷骰子'); go.title = '点击掷骰'; go.append(gs);
   hero.append(go, res);
   const bar = el('div', 'dieopt'), sel = el('select', 'facesel'); sel.setAttribute('aria-label', '选择骰子面数');
-  [['100', '100 面（技能检定）'], ['6', '6 面（普通骰子）'], ['10', '10 面'], ['20', '20 面'], ['12', '12 面'], ['8', '8 面'], ['4', '4 面'], ['3', '3 面'], ['custom', '自定义公式']].forEach(([v, t]) => {
+  [['100', 'd100 · 技能检定'], ['6', 'd6 · 六面骰'], ['10', 'd10 · 十面骰'], ['20', 'd20 · 二十面骰'], ['12', 'd12 · 十二面骰'], ['8', 'd8 · 八面骰'], ['4', 'd4 · 四面骰'], ['3', 'd3 · 三面骰'], ['custom', '自定义公式']].forEach(([v, t]) => {
     const o = el('option', '', t); o.value = v; sel.append(o);
   });
   sel.value = S.dieFace;
@@ -1535,8 +1525,7 @@ function diceWidget() {
     const is100 = f === '100', isCust = f === 'custom';
     d100.hidden = !is100; rf.hidden = !isCust; go.hidden = isCust;
     $$('.bp__b', bprow).forEach(b => b.classList.toggle('is-on', +b.dataset.v === (S.bp || 0)));
-    const bp = bpTxt(S.bp);
-    gs.textContent = is100 ? (bp ? `100 面 · ${bp}` : '100 面') : `${f} 面`;
+    if (!isCust) gs.textContent = 'd' + f;
   };
   const rollNow = () => {
     const f = sel.value; if (f === 'custom') { rf.requestSubmit(); return; }
@@ -1710,11 +1699,13 @@ function renderTable() {
   if (it && it.id !== S._curId) { S._curId = it.id; S.flowDice = false; S.onlySeated = false; S.hideNotes = true; }
   if (it && !liveOf(it).started) { renderPrep(it); return; }
   if (!it) { const w = el('div', 'tb-empty'), o = el('span', 'bub'); w.append(o, el('p', '', '还没有剧本'), btn('btn btn--primary glow', '去添加', () => go('lib'))); tbl.append(w); loop(o, { y: -14, scaleX: 1.04, scaleY: .96, duration: 1.8 }); return; }
-  const head = el('div', 'tb__head'), h = el('h1', 'tb__title irid', it.title);
+  const head = el('div', 'tb__head'), back = btn('back', null, () => go('lib'));
+  back.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg>'; back.append('剧本库');
+  const h = el('h1', 'tb__title irid', it.title);
   const dock = el('div', 'bdock');
   if (it.flow) dock.append(diceBubble(), fwdBubble(), logBubble());
   dock.append(playersBubble(!it.flow), postsBubble(), qrBubble(), moreBubble(it));
-  head.append(h, phaseBar(it), el('span', 'tb__sp'), dock);
+  head.append(back, h, phaseBar(it), el('span', 'tb__sp'), dock);
   const bodyEl = el('div', 'tb__body');
   if (it.flow) { bodyEl.classList.add('is-flow'); bodyEl.append(flowPane(it), rolesPane(it)); }
   else if (it.type === 'soup') bodyEl.append(...soupPanes(it));
@@ -2180,7 +2171,7 @@ function openItemPop(it, role, card) {
   const owned = p.items[role] || [];
   if (owned.length) {
     const rm = el('div', 'itempop__list'); rm.append(el('span', 'rc__ik', '移除：'));
-    owned.forEach(n => rm.append(cf(btn('mini-b mini-b--ghost', '× ' + n), '确认移除', () => dropItem(it, role, n))));
+    owned.forEach(n => rm.append(cf(btn('mini-b mini-b--ghost', n), '确认移除', () => dropItem(it, role, n))));
     pop.append(rm);
   }
   const defs = Object.keys(f.items || {}).filter(n => !owned.includes(n));
@@ -2256,9 +2247,10 @@ function zoom(src, title) {
     apply(smooth);
   };
   const bm = btn('', '−', () => zoomAt(sc / 1.35, null, null, true)), br = btn('', '重置', () => zoomAt(1, null, null, true)),
-        bp = btn('', '+', () => zoomAt(sc * 1.35, null, null, true)), bx = btn('zoom__x', '关闭', () => close());
-  bar.append(bm, br, bp, bx);
-  const close = () => { removeEventListener('keydown', onKey); gsap.to(z, { opacity: 0, duration: .2, onComplete: () => z.remove() }); };
+        bp = btn('', '+', () => zoomAt(sc * 1.35, null, null, true)), bx = btn('ghost', '收起', () => close());
+  bar.append(bm, br, bp);
+  top.append(el('span', 'tb__sp'), bar, bx);
+  const close = () => { removeEventListener('keydown', onKey, true); gsap.to(z, { opacity: 0, y: 18, duration: .22, onComplete: () => z.remove() }); };
   const onKey = e => { if (e.key === 'Escape') { e.stopImmediatePropagation(); close(); } else if (e.key === '+' || e.key === '=') zoomAt(sc * 1.25, null, null, true); else if (e.key === '-') zoomAt(sc / 1.25, null, null, true); else if (e.key === '0') zoomAt(1, null, null, true); };
   addEventListener('keydown', onKey, true);
   st.addEventListener('wheel', e => { e.preventDefault(); zoomAt(sc * (e.deltaY < 0 ? 1.16 : 1 / 1.16), e.clientX, e.clientY, false); }, { passive: false });
@@ -2284,7 +2276,7 @@ function zoom(src, title) {
   const endP = e => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pin0 = null; st.classList.remove('is-grab'); try { st.releasePointerCapture(e.pointerId); } catch (_) {} };
   st.addEventListener('pointerup', endP); st.addEventListener('pointercancel', endP);
   st.addEventListener('click', e => { if (!moved && sc <= 1.01 && e.target === st) close(); });
-  z.append(top, st, bar); document.body.append(z); gsap.fromTo(z, { opacity: 0 }, { opacity: 1, duration: .22 });
+  z.append(top, st); document.body.append(z); gsap.fromTo(z, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: .35, ease: 'expo.out', clearProps: 'transform' });
 }
 function privBtn(it, stFn, label = '私发') {
   const f = it?.flow; if (!f || f.shared || f.roles.length < 2) return null;

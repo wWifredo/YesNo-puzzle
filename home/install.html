@@ -73,6 +73,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .done .tick { width: 92px; height: 92px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(140deg, #e9f7ef, #e6f2ff); }
 .done .tick svg { width: 46px; height: 46px; fill: none; stroke: var(--ok); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .done h2 { text-align: center; }
+.quit { position: fixed; top: 18px; right: 22px; z-index: 10; display: inline-flex; align-items: center; gap: 8px; height: 38px; min-width: 38px; padding: 0 11px; border: 0; border-radius: 999px; background: rgba(255,255,255,.82); box-shadow: 0 20px 50px -24px rgba(96,120,210,.42), inset 0 0 0 1px #fff; font-weight: 600; font-size: 13px; transition: background .25s, color .25s, transform .25s; }
+.quit:hover { background: #fff; transform: translateY(-2px); }
+.quit svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.quit span { display: none; }
+.quit.is-arm { background: #d0457a; color: #fff; }
+.quit.is-arm span { display: inline; }
 [hidden] { display: none !important; }
 @media (max-width: 720px) {
   .wrap { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 18px; padding: 24px 18px; overflow-y: auto; }
@@ -90,6 +96,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 </head>
 <body>
 <div class="sky" aria-hidden="true"><i></i><i></i><i></i></div>
+<button class="quit" type="button" id="quit" aria-label="退出"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v7"/><path d="M6.2 5.6a6 6 0 1 0 7.6 0"/></svg><span>退出</span></button>
 <div class="wrap">
   <div class="side"><div class="bub" id="mark" aria-hidden="true"></div><h1 id="name"></h1><div class="ver" id="ver"></div></div>
   <div class="panel" id="panel">
@@ -163,7 +170,13 @@ $('#run').addEventListener('click', async () => { if (busy) return; busy = true;
 $('#open').addEventListener('click', async () => { const b = $('#open'); b.disabled = true;
   try { await fetch('/api/install/open', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }); } catch (_) {}
   if (G) await gsap.to('.wrap', { opacity: 0, scale: .97, duration: .35, ease: 'power2.in' });
-  setTimeout(() => window.close(), 150); });
+  setTimeout(() => { try { window.chrome?.webview?.postMessage('quit'); } catch (_) {} window.close(); }, 150); });
+(() => { const q = $('#quit'); let qt = 0;
+  q.addEventListener('click', async () => {
+    if (!q.classList.contains('is-arm')) { q.classList.add('is-arm'); clearTimeout(qt); qt = setTimeout(() => q.classList.remove('is-arm'), 3000); return; }
+    await fetch('/api/quit', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }).catch(() => {});
+    try { window.chrome?.webview?.postMessage('quit'); } catch (_) {} window.close();
+  }); })();
 addEventListener('keydown', e => { if (e.key === 'Enter' && !busy && !$('#form').hidden && document.activeElement?.tagName !== 'BUTTON') $('#run').click(); });
 </script>
 </body>

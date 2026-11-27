@@ -63,6 +63,13 @@ button, .top, .foot { user-select: none; -webkit-user-select: none; }
 .top { display: flex; align-items: center; gap: 12px; }
 .top .bub { width: clamp(32px, 3.2vw, 42px); height: clamp(32px, 3.2vw, 42px); flex: none; box-shadow: inset 0 0 12px rgba(255,255,255,.8), inset 4px -6px 14px rgba(255,140,205,.38), inset -5px 5px 14px rgba(110,190,255,.42), 0 8px 16px -8px rgba(96,110,210,.5); }
 .top b { font-size: clamp(17px, 1.8vw, 20px); font-weight: 900; letter-spacing: .12em; }
+.quit { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; height: 42px; min-width: 42px; padding: 0 12px; border: 0; border-radius: 999px; background: rgba(255,255,255,.82); box-shadow: 0 30px 70px -30px rgba(96,120,210,.38), inset 0 0 0 1px #fff; font-weight: 600; font-size: 14px; transition: background .25s, color .25s, transform .25s, box-shadow .25s; }
+.quit:hover { background: #fff; transform: translateY(-2px); box-shadow: 0 16px 30px -14px rgba(96,120,210,.75), inset 0 0 0 1px #fff; }
+.quit[hidden] { display: none; }
+.quit svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.quit span { display: none; }
+.quit.is-arm { background: #d0457a; color: #fff; }
+.quit.is-arm span { display: inline; }
 .duo { align-self: center; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(14px, 2.8vw, 34px); width: min(1180px, 100%); margin: 0 auto; }
 .card { position: relative; display: grid; align-content: start; gap: clamp(10px, 2.2vh, 22px); min-height: clamp(230px, 44vh, 420px); padding: clamp(20px, 3.4vw, 46px) clamp(18px, 3.4vw, 46px) clamp(18px, 3vw, 40px); border-radius: clamp(24px, 3vw, 40px); background: rgba(255,255,255,.8);
   backdrop-filter: blur(22px) saturate(1.4); box-shadow: 0 0 0 1px rgba(19,32,26,.05), 0 40px 80px -40px rgba(96,120,210,.45); transition: box-shadow .35s, transform .35s cubic-bezier(.2,.9,.3,1.2); }
@@ -122,7 +129,7 @@ button, .top, .foot { user-select: none; -webkit-user-select: none; }
 <div id="splash" aria-hidden="true"><div class="mark"><div class="pop"></div><div class="bub"></div></div><h1></h1></div>
 
 <main class="app">
-  <header class="top"><div class="bub" aria-hidden="true"></div><b>剧本杀工坊</b></header>
+  <header class="top"><div class="bub" aria-hidden="true"></div><b>剧本杀工坊</b><button class="quit" type="button" id="quit" aria-label="退出工坊" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v7"/><path d="M6.2 5.6a6 6 0 1 0 7.6 0"/></svg><span>确认退出</span></button></header>
   <div class="duo">
     <section class="card host" aria-labelledby="h-host">
       <div class="card__ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 18h16"/><path d="M5 18l-1.2-9 4.7 3.6L12 5l3.5 7.6L20.2 9 19 18"/></svg></div>
@@ -164,6 +171,15 @@ for (let i = 0; i < 16; i++) { const b = document.createElement('b'), s = 10 + M
 
 /* 主持人已登录：只留一个「进入」 */
 if (BOOT.host) { $('#code').remove(); $('#hostForm .go').classList.add('wide'); }
+const doQuit = async () => { await fetch('/api/quit', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }).catch(() => {}); try { window.chrome?.webview?.postMessage('quit'); } catch (_) {} window.close(); };
+const IS_APP = !!(BOOT.gui || window.chrome?.webview);
+if (IS_APP) {
+  const q = $('#quit'); let qt = 0; q.hidden = false;
+  q.addEventListener('click', () => {
+    if (!q.classList.contains('is-arm')) { q.classList.add('is-arm'); if (window.gsap) gsap.fromTo(q, { scale: .9 }, { scale: 1, duration: .6, ease: 'elastic.out(1,.4)' }); clearTimeout(qt); qt = setTimeout(() => q.classList.remove('is-arm'), 3000); return; }
+    doQuit();
+  });
+}
 
 /* 启动动画：气泡鼓起来 → 字一个个浮上来 → 缩到左上角，两张卡升上来 */
 const title = '剧本杀工坊', h1 = $('#splash h1');
@@ -251,7 +267,7 @@ addEventListener('contextmenu', e => { e.preventDefault(); const ed = e.target.c
     item('全选', () => { ed.focus(); ed.select(); }, 'Ctrl+A'), document.createElement('hr'));
   out.push(item('刷新', () => location.reload(), 'F5'), item(document.fullscreenElement ? '退出全屏' : '全屏', () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(), 'F11'));
   if (BOOT.host) out.push(item('退出主持人登录', async () => { await fetch('/api/host-logout', { method: 'POST' }).catch(() => {}); location.reload(); }));
-  if (BOOT.gui) out.push(document.createElement('hr'), item('退出工坊', async () => { await fetch('/api/quit', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }).catch(() => {}); window.close(); }));
+  if (IS_APP) out.push(document.createElement('hr'), item('退出工坊', doQuit));
   if (VER) out.push(Object.assign(document.createElement('div'), { className: 'ver', textContent: '版本 ' + VER }));
   CM.replaceChildren(...out); CM.hidden = false; const r = CM.getBoundingClientRect();
   CM.style.left = Math.max(8, Math.min(e.clientX, innerWidth - r.width - 8)) + 'px'; CM.style.top = Math.max(8, Math.min(e.clientY, innerHeight - r.height - 8)) + 'px';
