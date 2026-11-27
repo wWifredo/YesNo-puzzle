@@ -121,19 +121,35 @@ main > * { min-width: 0; }
   .sheet__in { border-radius: 28px; }
   .sheet__in.is-role { max-height: min(86svh, 820px); }
 }
-/* 角色档案结构化块（弹窗与角色卡背面共用） */
+/* 角色档案结构化块（弹窗与角色卡背面共用）：所有属性、技能、物品均可点击展开中文说明 */
 .dossier { display: grid; gap: 10px; }
+.dossier__tip { margin: 0 2px -2px; font-size: 12px; font-weight: 700; color: var(--muted); }
 .rsec { display: grid; gap: 8px; padding: 12px 14px; border-radius: 16px; background: #f6f8fc; }
 .rsec--prose { background: #f6f8fc; }
 .rsec__h { font: 800 12px/1.2 "Noto Sans SC", sans-serif; letter-spacing: .06em; color: var(--violet); }
 .rsec__p { margin: 0; font: 500 14.5px/1.85 "Noto Sans SC", sans-serif; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
 .dgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 6px; }
-.dstat { display: grid; gap: 2px; padding: 8px 10px; border-radius: 12px; background: #fff; }
-.dstat span { font-size: 11px; font-weight: 800; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dstat b { font: 800 13.5px/1.25 var(--mono); color: var(--ink); }
+.dstat { display: grid; gap: 2px; padding: 8px 10px; border: 0; border-radius: 12px; background: #fff; text-align: left; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(19,32,26,.05); transition: background .2s, box-shadow .2s, transform .2s; }
+.dstat span { font-size: 11.5px; font-weight: 800; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dstat b { font: 800 14px/1.25 var(--mono); color: var(--ink); }
+.dstat.is-on { background: #fff; box-shadow: inset 0 0 0 2px var(--violet), 0 10px 20px -14px rgba(123,91,214,.75); }
+.dstat.is-on span { color: var(--violet); }
 .dchips { display: flex; flex-wrap: wrap; gap: 6px; }
-.dchip { display: inline-flex; align-items: baseline; gap: 5px; padding: 5px 10px; border-radius: 999px; background: #fff; font-size: 12.5px; font-weight: 700; color: var(--ink); }
+.dchip { display: inline-flex; align-items: baseline; gap: 5px; padding: 6px 11px; border: 0; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px rgba(19,32,26,.06); font-size: 12.5px; font-weight: 700; color: var(--ink); cursor: pointer; transition: background .2s, color .2s, box-shadow .2s, transform .2s; }
 .dchip b { font: 700 12px var(--mono); color: var(--violet); }
+.dchip.is-on { background: var(--violet); color: #fff; box-shadow: 0 10px 20px -12px rgba(123,91,214,.85); }
+.dchip.is-on b { color: #fff; }
+@media (hover: hover) {
+  .dstat:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1.5px var(--blue), 0 10px 18px -14px rgba(96,120,210,.7); }
+  .dchip:not(.is-on):hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1.5px var(--blue); }
+}
+.dexp { display: grid; gap: 6px; padding: 11px 13px; border-radius: 14px; background: #fff; box-shadow: inset 0 0 0 1.5px rgba(123,91,214,.28), 0 12px 24px -18px rgba(96,120,210,.6); }
+.dexp__h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.dexp__h b { font: 800 14px "Noto Sans SC", sans-serif; color: var(--ink); }
+.dexp__v { padding: 2px 9px; border-radius: 999px; background: #f1ecff; color: var(--violet); font: 800 12px var(--mono); }
+.dexp__p { margin: 0; font: 500 13.5px/1.75 "Noto Sans SC", sans-serif; color: var(--ink); white-space: pre-wrap; }
+.dexp__sub { margin: 0; font: 600 12.5px/1.65 "Noto Sans SC", sans-serif; color: #3d55c8; background: rgba(111,140,255,.08); padding: 6px 10px; border-radius: 10px; }
+.dexp__go { justify-self: start; height: 32px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--ink); color: #fff; font: 800 12.5px "Noto Sans SC", sans-serif; }
 .dbullets { display: grid; gap: 6px; }
 .dbullet { display: grid; gap: 2px; padding: 9px 12px; border-radius: 12px; background: #fff; font: 500 14px/1.75 "Noto Sans SC", sans-serif; }
 .dbullet b { font-size: 13px; font-weight: 800; color: var(--violet); }
@@ -233,8 +249,13 @@ main > * { min-width: 0; }
 .bp__b.is-bon.is-on { background: #2f8f5b; }
 .bp__b.is-pen.is-on { background: var(--pink); }
 .diehero { display: flex; align-items: center; gap: 12px; }
-.diego { position: relative; width: 58px; height: 58px; flex: none; border: 0; padding: 0; display: grid; place-items: center; background-color: transparent; font: 800 15px var(--mono); color: var(--ink); }
+.diego { position: relative; width: 58px; height: 58px; flex: none; border: 0; padding: 0; display: grid; place-items: center; background-color: transparent; font: 800 15px "Noto Sans SC", var(--sans); color: var(--ink); }
 .diego span { position: relative; }
+.diehelp { margin-left: auto; border: 0; height: 26px; padding: 0 10px; border-radius: 999px; background: var(--chip); font: 700 12px var(--sans); color: var(--violet); }
+.dieguide { display: grid; gap: 6px; padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.92); box-shadow: inset 0 0 0 1px rgba(123,91,214,.2); font: 500 12.5px/1.7 "Noto Sans SC", sans-serif; color: var(--ink); }
+.dieguide p { margin: 0; }
+.dieguide b { color: var(--violet); }
+.skdesc { margin: -2px 0 0; padding: 7px 11px; border-radius: 12px; background: rgba(111,140,255,.1); font: 600 12px/1.6 "Noto Sans SC", sans-serif; color: #3348a4; }
 .facesel { flex: 1; min-width: 0; height: 44px; border: 0; outline: 0; border-radius: 999px; padding: 0 16px; background: #fff; box-shadow: inset 0 0 0 1px rgba(19,32,26,.08); font: 700 14px var(--sans); color: var(--ink); cursor: pointer; }
 .d100row { display: grid; gap: 8px; }
 .d100row[hidden], .rollf[hidden], .diego[hidden] { display: none !important; }
@@ -306,9 +327,12 @@ body.screen .feed { height: 100%; }
 .rc__bd { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .rc__bd .tg { font-size: 12px; font-weight: 800; color: var(--violet); }
 .rc__stats { position: relative; display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 8px; }
-.rc__stat { display: grid; gap: 2px; padding: 10px 12px; border-radius: 16px; background: rgba(255,255,255,.88); box-shadow: inset 0 0 0 1px rgba(19,32,26,.05); transition: background .45s, box-shadow .45s; }
+.rc__stat { display: grid; gap: 2px; padding: 10px 12px; border: 0; border-radius: 16px; background: rgba(255,255,255,.88); box-shadow: inset 0 0 0 1px rgba(19,32,26,.05); text-align: left; cursor: pointer; transition: background .35s, box-shadow .35s, transform .2s; }
 .rc__stat span { font-size: 12px; font-weight: 700; color: var(--muted); }
 .rc__stat b { display: inline-block; font: 800 26px/1.15 var(--mono); transform-origin: left center; }
+.rc__stat.is-on { background: #fff; box-shadow: inset 0 0 0 2px var(--violet); }
+.rc__stat.is-on span { color: var(--violet); }
+@media (hover: hover) { .rc__stat:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1.5px var(--blue); } }
 .rc__stat--m { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 10px; }
 .rc__stat--m b { font-size: 20px; white-space: nowrap; }
 #auc { scroll-margin-top: 74px; }
@@ -489,7 +513,8 @@ html.has-cur .chatb, html.has-cur .pbw { cursor: none; }
 .death.is-up .death__s { color: var(--ink); }
 .rcard.is-dead .rcard__f { filter: grayscale(.9) brightness(.92); }
 .rc__sts { position: relative; display: flex; flex-wrap: wrap; gap: 6px; }
-.stb { padding: 4px 10px; border-radius: 999px; background: #eef3fa; font-size: 12px; font-weight: 800; }
+.stb { padding: 4px 10px; border: 0; border-radius: 999px; background: #eef3fa; font-size: 12px; font-weight: 800; cursor: pointer; }
+.stb.is-on { box-shadow: 0 0 0 2px var(--violet); }
 .stb.st-guard, .stb.st-reflect, .stb.st-redirect { background: rgba(111,140,255,.16); color: #3d55c8; }
 .stb.st-dot { background: rgba(208,69,122,.14); color: #b0305f; }
 .stb.st-skip, .stb.st-hide { background: rgba(255,186,73,.2); color: #8a5300; }
@@ -615,31 +640,37 @@ body.peek .chatb { display: none; }
   <section id="v-room" class="room" hidden>
    <aside class="side">
     <section class="rcard" id="mine" hidden aria-label="我的角色卡"></section>
-    <section class="box" id="dicebox" hidden aria-label="骰子">
-      <div class="boxh"><h2>骰子</h2><span class="n" id="diehint">1~100 技能检定</span></div>
+    <section class="box" id="dicebox" hidden aria-label="掷骰判定">
+      <div class="boxh"><h2>掷骰判定</h2><span class="n" id="diehint">掷 1～100，不超过数值即成功</span><button class="diehelp" id="diehelp" type="button">？说明</button></div>
+      <div class="dieguide" id="dieguide" hidden>
+        <p><b>技能 / 属性检定（1～100）</b>：点选你的技能或属性后点击「掷骰」，会随机掷出 1～100。<b>点数越小越好</b>——不超过你的数值即成功（不超过一半为困难成功，不超过五分之一为极难成功）。</p>
+        <p><b>正常 / 奖 / 惩</b>：默认选「正常」；处于有利条件时主持人会让选「奖1」（多掷一次取更小结果），受阻碍时选「惩1」。</p>
+        <p><b>普通骰子（1～6 等）</b>：用于剧情中的随机抽选、拼点或加减点数。</p>
+      </div>
       <div class="schips" id="schips" hidden></div>
+      <p class="skdesc" id="skdesc" hidden></p>
       <div class="diehero">
-        <button class="diego die bub" id="diego" type="button" aria-label="点击掷骰"><span id="dieface">d100</span></button>
-        <select class="facesel" id="facesel" aria-label="选择骰子面数">
-          <option value="100">d100 · 技能检定</option>
-          <option value="6">d6 · 六面骰</option>
-          <option value="10">d10 · 十面骰</option>
-          <option value="20">d20 · 二十面骰</option>
-          <option value="12">d12 · 十二面骰</option>
-          <option value="8">d8 · 八面骰</option>
-          <option value="4">d4 · 四面骰</option>
-          <option value="3">d3 · 三面骰</option>
-          <option value="custom">自定义公式</option>
+        <button class="diego die bub" id="diego" type="button" aria-label="点击掷骰"><span id="dieface">掷骰</span></button>
+        <select class="facesel" id="facesel" aria-label="选择掷骰方式">
+          <option value="100">技能检定（掷 1～100）</option>
+          <option value="6">普通骰子（掷 1～6）</option>
+          <option value="10">十面骰（掷 1～10）</option>
+          <option value="20">二十面骰（掷 1～20）</option>
+          <option value="12">十二面骰（掷 1～12）</option>
+          <option value="8">八面骰（掷 1～8）</option>
+          <option value="4">四面骰（掷 1～4）</option>
+          <option value="3">三面骰（掷 1～3）</option>
+          <option value="custom">多颗组合骰（自定义）</option>
         </select>
       </div>
       <div class="d100row" id="d100row">
         <div class="skillrow">
-          <input class="skill" id="skill" type="number" inputmode="numeric" min="1" max="999" placeholder="技能值（选填，填后可判成功等级）" aria-label="技能值">
+          <input class="skill" id="skill" type="number" inputmode="numeric" min="1" max="999" placeholder="目标数值（点上方技能自动填入）" aria-label="目标数值">
           <button class="sktag" id="sktag" type="button" hidden title="清除已选技能"></button>
         </div>
         <div class="bprow" id="bprow" role="group" aria-label="奖惩骰"></div>
       </div>
-      <form class="rollf" id="rollf" hidden autocomplete="off"><input id="rexpr" placeholder="例如：3d6 或 1d4+1d6" aria-label="自定义骰子表达式"><button type="submit">掷</button></form>
+      <form class="rollf" id="rollf" hidden autocomplete="off"><input id="rexpr" placeholder="如 2d6 表示掷 2 颗 1～6 骰相加" aria-label="自定义组合骰"><button type="submit">掷</button></form>
       <div class="rolls" id="rolls"></div>
     </section>
    </aside>
@@ -698,7 +729,7 @@ const store = { get: k => { try { return localStorage.getItem(k) || ''; } catch 
 let name = PEEK != null ? '玩家' : store.get('jbs.name'), pid = PEEK != null ? PEEK : store.get('jbs.pid');
 if (!pid) { pid = Math.random().toString(36).slice(2, 12); store.set('jbs.pid', pid); }
 if (PEEK != null) { document.documentElement.classList.add('peek'); addEventListener('DOMContentLoaded', () => document.body.classList.add('peek'));
-  const ok = '.pbw, .close, .rc, #mine, .item, .fm__n, .fm__ctl button, .mapov button, .mapcard, .publist li, .rq-open, .vcard, .sheet .x, .imgzoom, .zoom__bar button';
+  const ok = '.pbw, .close, .rc, #mine, .item, .rc__stat, .stb, .dstat, .dchip, .diehelp, .fm__n, .fm__ctl button, .mapov button, .mapcard, .publist li, .rq-open, .vcard, .sheet .x, .imgzoom, .zoom__bar button';
   addEventListener('click', e => { const b = e.target.closest('button, .op, a'); if (b && !b.closest(ok)) { e.preventDefault(); e.stopImmediatePropagation(); toast('玩家视角只能看'); } }, true);
   addEventListener('contextmenu', e => e.preventDefault());
   const f0 = fetch; window.fetch = (u, o) => (String(u).startsWith('/api/') && (o?.method || 'GET') !== 'GET') ? Promise.resolve(new Response('{}', { status: 409 })) : f0(u, o); }
@@ -936,6 +967,122 @@ function animatePickCards() {
     });
   });
 }
+const EN_ZH = {
+  STR: '力量', CON: '体质', SIZ: '体型', DEX: '敏捷', APP: '外貌', INT: '智力', POW: '意志', EDU: '教育',
+  Move: '移动力', MOVE: '移动力', HP: '生命值', SAN: '理智值', MP: '精神力', DB: '近战加成', LUCK: '幸运值'
+};
+const TERM_INFO = {
+  '力量': '代表肌肉力量与体能爆发。用于搬运重物、破门、挣脱束缚以及近身搏斗。',
+  '体质': '代表体魄强健度、耐力与抗病抗毒能力。关系到承受创伤与抵御异常侵蚀的韧性。',
+  '体型': '代表身高与体重规模。与体质共同决定生命值上限，也影响近战体格优势。',
+  '敏捷': '代表反应速度、身体协调性与手脚快慢。影响行动先后顺序、躲避危险与狭窄穿行。',
+  '外貌': '代表相貌气质与第一印象亲和力。在初次社交、博取好感时起重要作用。',
+  '智力': '代表理解力、推理直觉与灵光一闪。在察觉违和之处、识破假象或理清线索时常会检定。',
+  '灵感': '代表敏锐直觉与顿悟能力。常用于察觉现场潜藏的异常细节。',
+  '意志': '代表精神韧性、定力与心理抗压强度。决定初始理智与抵御精神冲击、蛊惑的能力。',
+  '教育': '代表学识储备、受教育程度与见闻广度。用于辨识历史背景、专业术语与常规知识。',
+  '移动力': '代表每轮可快速奔跑与转移的距离能力，数值越高追逃越灵活。',
+  '生命值': '代表角色的生命与身体承受上限。遭受攻击或意外时会扣减，归零时将重伤倒地或阵亡。',
+  '理智值': '代表精神稳定程度。目睹骇人惨剧或超自然异象时需进行理智检定，失守会损耗理智。',
+  '精神力': '代表专注力与精神储备，在进行意志对抗或抵御无形侵蚀时会消耗。',
+  '魔法值': '代表内在精神与意志能量储备，在特殊对抗或施展能力时消耗。',
+  '幸运值': '代表冥冥之中的运气好坏。遇到纯凭运气的险境时可进行幸运检定（投出 1～100 不超过当前幸运值）。',
+  '山谷共鸣': '代表你在黑水溪受到神秘气息浸染的深浅（初始为 0）。饮用可疑酒水或接触异变事物后可能悄然加深。',
+  '母神赠礼': '代表受到山谷异常力量侵蚀的阶段（初始为 0），接触受污染事物后可能加深。',
+  '近战加成': '徒手或使用冷兵器近身命中敌人时，因力量与体型优势额外附加的伤害点数。',
+  '伤害加值': '徒手或冷兵器近战命中时，额外附加的近战伤害。',
+  '体格': '近身搏斗、擒抱对抗与抗冲撞时的体量等级优势。',
+  '闪避': '本能侧身躲开扑击、投掷物或近战攻击的身法能力。',
+  '人性值': '代表在极端绝境中保有的良知与人性温度，选择善举或冷血自保都会改变它并影响结局。',
+  '物资': '维持日常生存的食物与补给储备，推进日程会自动消耗，耗尽将导致生存失败。',
+  '弹药': '枪械子弹数量，在武装突围、清理威胁或执行高危行动时需要消耗。',
+  '好感度': '代表关键人物（如皇帝）对你的恩宠与信任度，直接决定位分晋升与结局走向。',
+  '银两': '拍卖竞价专用钱款，由好感度折算而来，出价不得超过当前可用余额。',
+  '位分': '根据好感度自动晋升或降级的身份品阶，高阶位分首次达成时常伴有额外奖励。',
+  '日常开销': '角色平日维持体面生活所需的每日花销水平，体现日常经济宽裕度。',
+  '消费水平': '角色日常吃穿住行的常规开销标准。',
+  '随身现金': '此刻带在身上、随时可以拿出来交易、打点或应急的现钱。',
+  '现金': '随身携带、可立即动用的现金。',
+  '名下资产': '房产、存款、证券或贵重财物等长期总家底（通常不在手边，需变现使用）。',
+  '资产': '角色名下拥有的房产、储蓄或投资等总资产。',
+  '侦查': '仔细搜查房间、观察可疑痕迹、发现隐藏物品、暗格或远处异动的能力。',
+  '聆听': '隔墙偷听交谈、在黑暗或风雨中捕捉细微脚步声与异响的听觉警觉度。',
+  '图书馆使用': '在图书馆、档案室、账册、旧报纸与手稿中快速检索关键记载的能力。',
+  '心理学': '通过观察对方的神情、语气与小动作，揣摩其真实动机、恐惧或是否在隐瞒撒谎。',
+  '说服': '摆事实、讲道理或以利害关系打动对方，让他人真诚配合你的提议。',
+  '话术': '临场编造借口、花言巧语忽悠、转移话题或快速蒙混过关的口才。',
+  '魅惑': '借助风度、外貌魅力或亲切言辞拉近距离，博取对方好感与信任。',
+  '恐吓': '以气势、武力威胁或冷酷施压震慑对方，迫使其退让或吐露实情。',
+  '信用评级': '代表社会地位、财力声望与体面程度，影响上流人士与官方对你的尊重度。',
+  '格斗（斗殴）': '徒手搏击或使用匕首、棍棒等近身武器进行肉搏与擒拿的实战身手。',
+  '格斗': '近身肉搏与冷兵器实战能力。',
+  '射击（手枪）': '使用左轮手枪或半自动手枪瞄准、速射与压制目标的枪法准度。',
+  '射击（步枪/霰弹枪）': '使用长管步枪远距狙击，或用霰弹枪近距轰击目标的枪械掌控力。',
+  '潜行': '放轻脚步、借助阴影掩护悄悄尾随或潜入禁区而不惊动他人的能力。',
+  '锁匠': '使用工具撬开门锁、挂锁、抽屉锁或拆解简单机械锁具的手艺。',
+  '妙手': '趁人不备顺走小物件、藏匿掌中物品或完成精细手部小动作的技巧。',
+  '追踪': '根据泥地脚印、车辙、折断枝叶或血迹辨别目标去向与人数的能力。',
+  '攀爬': '徒手或借助绳索攀登陡峭崖壁、大树、围墙与高处洞口的能力。',
+  '跳跃': '跨越沟壑、跳越障碍或从高处稳妥跃下减轻摔伤的爆发协调力。',
+  '游泳': '在湍急河流、深水潭中保持浮力、潜泳打捞或涉水自救的水性。',
+  '投掷': '将石块、绳钩、火把或炸药精准扔向指定目标落点的准头。',
+  '急救': '现场紧急包扎止血、固定骨折或唤醒昏迷同伴，第一时间稳住危急伤势。',
+  '医学': '专业临床诊断、外科清创手术、查验死因尸骨与辨别疾病异常的医术。',
+  '精神分析': '安抚精神崩溃、陷入幻觉或极度恐慌的同伴，帮其恢复清醒理智。',
+  '神秘学': '对民间禁忌、古老巫术、异端教派符号与怪谈传说的知识储备。',
+  '考古学': '辨识古代遗址年代、早期殖民遗物、部族器物与历史挖掘痕迹的学识。',
+  '人类学': '理解陌生聚落风俗、部族信仰、群体行为逻辑与生活习惯的学问。',
+  '历史': '熟悉地区往事、家族渊源、历史事件与尘封旧闻的学识。',
+  '博物学': '熟知野生动植物习性、农作物长势与自然生态反常现象的野外学识。',
+  '植物学': '辨识植物种类、草木病态变异与生态环境特征的专业知识。',
+  '地质学': '判断岩层结构、洞窟走向、水文改道与山体塌方风险的专业知识。',
+  '生物学': '分析生物组织结构、传染源、动物行为与生理变异规律的科学知识。',
+  '科学（生物学）': '分析生物组织、生理机制与异常变异的科学学识。',
+  '法律': '熟悉法令条文、警方办案程序、契约漏洞与保释周旋之道的专业能力。',
+  '会计': '核查账目流水、看穿假账猫腻、估算资金去向与隐匿资产的财务能力。',
+  '汽车驾驶': '熟练驾驶轿车或卡车，在泥泞山路、夜雨或紧急追逃中稳控方向盘。',
+  '机械维修': '检修汽车引擎、水泵、蒸馏设备、门窗机关等机械故障的手艺。',
+  '电气维修': '排查电线线路、发电机、照明设备与电气装置故障的技能。',
+  '操作重机': '操控大型卡车、工业器械、绞盘或重型工程设备的技能。',
+  '领航': '凭地图、星象、地貌与方向感在陌生荒野山林中辨明路径、避免迷路。',
+  '母语': '读写母语文献、理解艰深信件手稿及精准表达沟通的语言功底。',
+  '英语': '阅读英文书信史料、理解地方方言与顺畅交流的语言能力。',
+  '技艺（舞蹈）': '舞台身段、韵律感与肢体表现力，兼具优雅体态与灵活平衡。',
+  '技艺（歌唱）': '嗓音表现力与歌谣记忆，能在社交场合活跃气氛或唤起共鸣。',
+  '护身': '保护状态：受到攻击或扣减时可抵消或免疫伤害。',
+  '反弹': '反制状态：受到他人攻击时可将伤害反弹回去。',
+  '转移': '替身状态：由指定角色代为承担受到的伤害。',
+  '持续伤害': '负面状态：每经过一回合都会持续损失生命值。',
+  '不能行动': '受限状态：在状态持续期间暂时无法主动行动。',
+  '无法被选定': '隐蔽状态：在状态持续期间不会成为他人道具或攻击的目标。',
+  '增强': '增益状态：在状态持续期间能力或效果获得强化。'
+};
+const cleanTermKey = raw => {
+  let k = String(raw || '').trim().replace(/[：:]$/, '');
+  k = k.replace(/\s+\b(STR|CON|SIZ|DEX|APP|INT|POW|EDU)\b$/i, '');
+  return EN_ZH[k] || EN_ZH[k.toUpperCase()] || k;
+};
+const cleanTermVal = raw => String(raw || '').trim().replace(/^(\d{1,3})\(\d+\/\d+\)$/, '$1');
+function explainTerm(rawName, rawVal, secTitle) {
+  const name = cleanTermKey(rawName), val = cleanTermVal(rawVal);
+  const g = table?.glossary?.[name] || table?.glossary?.[rawName] || table?.me?.itemInfo?.[name] || table?.kinds?.[name]?.desc || TERM_INFO[name];
+  const n = /^\d{1,3}$/.test(val) ? +val : null;
+  const isCheck = !!table?.dice && n != null && n > 0 && n <= 100 && !/生命|精神|魔法|移动|体格|山谷共鸣|母神赠礼|物资|弹药|银两|开销|现金|资产/.test(name) && !/资产|开销/.test(secTitle || '');
+  const desc = g || (isCheck ? `代表角色在「${name}」方面的能力水平。遇到相关情境时可进行检定。` : /物品|装备|武器|道具/.test(secTitle || '') ? `角色随身携带的「${name}」，可在探索、交涉或危机处理中向主持人声明使用。` : /特长|天赋/.test(secTitle || '') ? `角色专属特长「${name}」，在对应场景与互动中能发挥独特优势。` : `角色档案信息「${name}」${val ? '：' + val : ''}。`);
+  const sub = isCheck ? `检定标准：投掷 1～100 点，点数越小越好，不超过数值即成功（常规 ≤ ${n} · 困难 ≤ ${Math.floor(n / 2)} · 极难 ≤ ${Math.floor(n / 5)}）。` : '';
+  return { name, val, desc, sub, checkVal: isCheck ? n : null };
+}
+function jumpRollSkill(name, val) {
+  setSkillPick(val, name);
+  $$('.sheet').forEach(x => x.remove());
+  if ($('#mine') && $('#mine').classList.contains('is-flip')) flipCard(false);
+  const db = $('#dicebox');
+  if (db && !db.hidden) {
+    db.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' });
+    if (!RM) gsap.fromTo(db, { scale: .96 }, { scale: 1, duration: .6, ease: 'elastic.out(1,.5)', clearProps: 'transform' });
+    toast(`已选中「${name}（${val}）」，点击掷骰即可检定`);
+  }
+}
 function buildRoleDetail(text, brief, me) {
   const wrap = el('div', 'dossier'), raw = String(text || '').replace(/\r\n/g, '\n').trim(), secs = [];
   let cur = null;
@@ -945,18 +1092,62 @@ function buildRoleDetail(text, brief, me) {
     else if (ln) { if (!cur) { cur = { title: '', lines: [] }; secs.push(cur); } cur.lines.push(ln); }
     else if (cur && cur.lines.length && cur.lines[cur.lines.length - 1] !== '') cur.lines.push('');
   }
-  const makeChip = s => {
-    const d = el('span', 'dchip'), kv = s.match(/^([^：:]{1,12}[：:])\s*(.+)$/) || s.match(/^([^\s$]+(?:\([^)]+\))?)\s+([+\-$]?\d.*)$/);
-    if (kv) d.append(el('span', '', kv[1].replace(/[：:]$/, '')), el('b', '', kv[2])); else d.textContent = s;
+  const hasDetailItems = secs.some(s => /属性|数值|技能|物品|装备|特长|面板/.test(s.title));
+  if (hasDetailItems || me?.stats?.length || brief) wrap.append(el('p', 'dossier__tip', '点击任意属性、技能或随身物品可查看作用说明'));
+  const bindDetail = (box, btnEl, k, v, secTitle) => {
+    btnEl.addEventListener('click', e => {
+      e.stopPropagation();
+      const old = box.querySelector('.dexp'), wasOn = btnEl.classList.contains('is-on');
+      wrap.querySelectorAll('.dstat.is-on, .dchip.is-on').forEach(x => x.classList.remove('is-on'));
+      wrap.querySelectorAll('.dexp').forEach(x => x.remove());
+      if (wasOn && old) return;
+      btnEl.classList.add('is-on');
+      const info = explainTerm(k, v, secTitle), exp = el('div', 'dexp'), hh = el('div', 'dexp__h');
+      hh.append(el('b', '', info.name));
+      if (info.val) hh.append(el('span', 'dexp__v', info.val));
+      exp.append(hh, el('p', 'dexp__p', info.desc));
+      if (info.sub) exp.append(el('p', 'dexp__sub', info.sub));
+      if (info.checkVal && view === 'room' && table?.dice && !SCREEN && PEEK == null) {
+        const gb = el('button', 'dexp__go', `用「${info.name}」掷骰检定`); gb.type = 'button';
+        gb.addEventListener('click', ev => { ev.stopPropagation(); jumpRollSkill(info.name, info.checkVal); });
+        exp.append(gb);
+      }
+      box.append(exp);
+      if (!RM) gsap.from(exp, { y: -6, opacity: 0, duration: .3, ease: 'power2.out' });
+    });
+  };
+  const makeChip = (box, s, secTitle) => {
+    const d = el('button', 'dchip'); d.type = 'button';
+    const kv = s.match(/^([^：:]{1,14})[：:]\s*(.+)$/) || s.match(/^([^\s$]+(?:\([^)]+\))?)\s+([+\-$]?\d.*)$/);
+    if (kv) {
+      const k = cleanTermKey(kv[1]), v = cleanTermVal(kv[2]).replace(/^\+(\d+)$/, '$1');
+      d.append(el('span', '', k), el('b', '', v));
+      bindDetail(box, d, k, v, secTitle);
+    } else {
+      const k = cleanTermKey(s.replace(/\([^)]*[dD]\d+[^)]*\)$/, '').trim());
+      d.textContent = k;
+      bindDetail(box, d, k, '', secTitle);
+    }
     return d;
   };
+  const makeStat = (box, rawK, rawV, secTitle) => {
+    const k = cleanTermKey(rawK), v = cleanTermVal(rawV), c = el('button', 'dstat'); c.type = 'button';
+    c.append(el('span', '', k), el('b', '', v));
+    bindDetail(box, c, k, v, secTitle);
+    return c;
+  };
+  let hasStatSec = false;
   for (const sec of secs) {
     if (!sec.lines.some(Boolean)) continue;
-    const box = el('section', 'rsec' + (sec.title ? '' : ' rsec--prose'));
-    if (sec.title) box.append(el('div', 'rsec__h', sec.title));
+    if (/^(说明|备注)$/.test(sec.title) && sec.lines.some(l => /原模组|带团心得|补充模板/.test(l))) continue;
+    if (/衍生数值|初始面板|核心面板/.test(sec.title)) hasStatSec = true;
+    const secTitle = sec.title === '心得专属钩子' || sec.title === '背景钩子' ? '人物背景' : sec.title;
+    const box = el('section', 'rsec' + (secTitle ? '' : ' rsec--prose'));
+    if (secTitle) box.append(el('div', 'rsec__h', secTitle));
     let bullets = null, prose = [];
     const flushProse = () => { if (!prose.length) return; box.append(el('p', 'rsec__p', prose.join('\n'))); prose = []; };
     const flushBullets = () => { if (!bullets) return; box.append(bullets); bullets = null; };
+    const isChipSec = /技能|物品|装备|武器|特长|天赋|面板|资产/.test(secTitle);
     for (const ln of sec.lines) {
       if (!ln) { flushBullets(); flushProse(); continue; }
       const bm = ln.match(/^[·•\-–]\s*(.+)$/);
@@ -971,15 +1162,15 @@ function buildRoleDetail(text, brief, me) {
         const parts = ln.split(/\s*\|\s*/).filter(Boolean);
         if (parts.length >= 2 && parts.every(p => p.length <= 28 && /^([^\s：:]{1,14})\s+([^\s].*)$/.test(p))) {
           flushProse(); const g = el('div', 'dgrid');
-          parts.forEach(p => { const m = p.match(/^([^\s：:]{1,14})\s+([^\s].*)$/), c = el('div', 'dstat'); c.append(el('span', '', m[1]), el('b', '', m[2])); g.append(c); });
+          parts.forEach(p => { const m = p.match(/^([^\s：:]{1,14})\s+([^\s].*)$/); g.append(makeStat(box, m[1], m[2], secTitle)); });
           box.append(g); continue;
         }
-        if (parts.length >= 2) { flushProse(); const cs = el('div', 'dchips'); parts.forEach(p => cs.append(makeChip(p))); box.append(cs); continue; }
+        if (parts.length >= 2) { flushProse(); const cs = el('div', 'dchips'); parts.forEach(p => cs.append(makeChip(box, p, secTitle))); box.append(cs); continue; }
       }
       if (ln.includes('、')) {
         const parts = ln.split(/\s*、\s*/).filter(Boolean);
-        if (parts.length >= 3 && parts.filter(p => /\d/.test(p)).length >= Math.ceil(parts.length * .6)) {
-          flushProse(); const cs = el('div', 'dchips'); parts.forEach(p => cs.append(makeChip(p))); box.append(cs); continue;
+        if (parts.length >= 2 && (isChipSec || (parts.length >= 3 && parts.filter(p => /\d/.test(p)).length >= Math.ceil(parts.length * .6))) && parts.every(p => p.length <= 30 && !/[。！？]/.test(p))) {
+          flushProse(); const cs = el('div', 'dchips'); parts.forEach(p => cs.append(makeChip(box, p, secTitle))); box.append(cs); continue;
         }
       }
       prose.push(ln);
@@ -989,13 +1180,12 @@ function buildRoleDetail(text, brief, me) {
   if (me?.stats?.length) {
     const cs = el('section', 'rsec'), g = el('div', 'dgrid');
     cs.append(el('div', 'rsec__h', '当前数值' + (me.rank ? ` · ${me.rank}` : '')));
-    me.stats.forEach(x => { const c = el('div', 'dstat'); c.append(el('span', '', x.name), el('b', '', fmtN(x.value))); g.append(c); });
+    me.stats.forEach(x => g.append(makeStat(cs, x.name, fmtN(x.value), '当前数值')));
     cs.append(g); wrap.append(cs);
-  }
-  if (brief) {
+  } else if (brief && !hasStatSec) {
     const bs = el('section', 'rsec'), cs = el('div', 'dchips');
-    bs.append(el('div', 'rsec__h', '初始面板'));
-    String(brief).split(/\s*[，,、]\s*/).filter(Boolean).forEach(p => cs.append(makeChip(p)));
+    bs.append(el('div', 'rsec__h', '初始数值'));
+    String(brief).split(/\s*[，,、]\s*/).filter(Boolean).forEach(p => cs.append(makeChip(bs, p, '初始数值')));
     bs.append(cs); wrap.append(bs);
   }
   return wrap;
@@ -1106,7 +1296,7 @@ const fmtN = v => Number.isInteger(v) ? String(v) : v.toFixed(1);
 const readKey = () => 'jbs.read.' + (table?.key || '');
 const readSet = () => { try { return new Set(JSON.parse(store.get(readKey()) || '[]')); } catch (_) { return new Set(); } };
 const markRead = id => { const s = readSet(); s.add(id); store.set(readKey(), JSON.stringify([...s].slice(-300))); };
-/* 我的角色卡：正面数值、位分、银两、道具；背面角色介绍和「申请换角色」 */
+/* 我的角色卡：正面数值、位分、银两、道具（均可点击看说明）；背面角色介绍和「申请换角色」 */
 function renderMine() {
   const box = $('#mine'), me = table?.me, r = (table?.roles || []).find(x => x.name === meRole());
   if (SCREEN || !meRole() || !r) { box.hidden = true; box.classList.remove('is-flip'); return; } box.hidden = false;
@@ -1114,24 +1304,52 @@ function renderMine() {
   const inn = el('div', 'rcard__in'), f = el('div', 'rcard__f'), b = el('div', 'rcard__b');
   const top = el('div', 'rc__top'), av = el('span', 'rc__av bub'); av.append(el('b', '', [...r.name][0]));
   const nm = el('div', 'rc__nm'), bd = el('div', 'rc__bd'); if (r.tag) bd.append(el('span', 'tg', r.tag)); if (me?.rank) bd.append(el('span', 'rank', me.rank)); if (me?.dead) bd.append(el('span', 'dead', me.out ? '已出局' : '已死亡'));
-  nm.append(el('span', 'rc__k', '我的角色卡'), el('h2', '', r.name), bd); top.append(av, nm); f.append(top);
+  nm.append(el('span', 'rc__k', '我的角色卡 · 点数值看说明'), el('h2', '', r.name), bd); top.append(av, nm); f.append(top);
+  const clearCardPop = () => { f.querySelectorAll('.rc__itemd').forEach(x => x.remove()); f.querySelectorAll('.is-on').forEach(x => x.classList.remove('is-on')); };
+  const toggleStatPop = (anchor, btnEl, keyName, valStr) => {
+    const old = f.querySelector('.rc__itemd'), same = old?.dataset.n === 'stat:' + keyName;
+    clearCardPop(); if (same) return;
+    btnEl.classList.add('is-on');
+    const info = explainTerm(keyName, valStr, '当前数值'), d = el('div', 'rc__itemd'); d.dataset.n = 'stat:' + keyName;
+    d.append(el('p', '', `【${info.name}${info.val ? '：' + info.val : ''}】${info.desc}${info.sub ? '\n' + info.sub : ''}`));
+    if (info.checkVal && table?.dice && !SCREEN && PEEK == null) {
+      const gb = el('button', 'rc__use', `用「${info.name}」掷骰检定`); gb.type = 'button';
+      gb.addEventListener('click', ev => { ev.stopPropagation(); jumpRollSkill(info.name, info.checkVal); });
+      d.append(gb);
+    }
+    anchor.after(d); if (!RM) gsap.from(d, { y: -8, opacity: 0, duration: .35, ease: 'back.out(2)' });
+  };
   const st = el('div', 'rc__stats');
-  for (const x of me?.stats || []) { const d = el('div', 'rc__stat'); d.dataset.k = x.name; d.append(el('span', '', x.name), el('b', '', fmtN(x.value))); st.append(d); }
-  if (me?.silver != null) { const d = el('div', 'rc__stat rc__stat--m'); d.dataset.k = '银两'; d.append(el('span', '', '银两'), el('b', '', me.silver)); st.append(d); }
+  for (const x of me?.stats || []) {
+    const d = el('button', 'rc__stat'); d.type = 'button'; d.dataset.k = x.name;
+    d.append(el('span', '', x.name), el('b', '', fmtN(x.value)));
+    d.addEventListener('click', ev => { ev.stopPropagation(); toggleStatPop(st, d, x.name, fmtN(x.value)); });
+    st.append(d);
+  }
+  if (me?.silver != null) {
+    const d = el('button', 'rc__stat rc__stat--m'); d.type = 'button'; d.dataset.k = '银两';
+    d.append(el('span', '', '银两'), el('b', '', me.silver));
+    d.addEventListener('click', ev => { ev.stopPropagation(); toggleStatPop(st, d, '银两', String(me.silver)); });
+    st.append(d);
+  }
   if (st.children.length) f.append(st);
-  if (me?.status?.length) { const sb = el('div', 'rc__sts'); me.status.forEach(x => sb.append(el('span', 'stb st-' + x.kind, `${x.name} · ${x.text}${x.left < 90 ? ' ' + x.left : ''}`))); f.append(sb); }
+  if (me?.status?.length) { const sb = el('div', 'rc__sts'); me.status.forEach(x => {
+    const sbBtn = el('button', 'stb st-' + x.kind, `${x.name} · ${x.text}${x.left < 90 ? ' ' + x.left : ''}`); sbBtn.type = 'button';
+    sbBtn.addEventListener('click', ev => { ev.stopPropagation(); toggleStatPop(sb, sbBtn, x.text || x.name, x.left < 90 ? `剩余 ${x.left} 回合` : '持续生效'); });
+    sb.append(sbBtn);
+  }); f.append(sb); }
   if (me?.items?.length) { const groups = {}; me.items.forEach(n => (groups[table?.kinds?.[n]?.kind || '道具'] ||= []).push(n));
     for (const [kind, list] of Object.entries(groups)) { const it = el('div', 'rc__items'); it.append(el('span', 'rc__ik', kind));
       list.forEach(n => { const b = el('button', 'item ik-' + kind, n); b.type = 'button';
-        b.addEventListener('click', () => { const old = f.querySelector('.rc__itemd'), same = old?.dataset.n === n; old?.remove(); $$('.rc__items .item').forEach(x => x.classList.remove('is-on')); const t = me.itemInfo?.[n] || table?.kinds?.[n]?.desc; if (same || !t) return;
+        b.addEventListener('click', ev => { ev.stopPropagation(); const old = f.querySelector('.rc__itemd'), same = old?.dataset.n === n; clearCardPop(); const t = me.itemInfo?.[n] || table?.kinds?.[n]?.desc || table?.glossary?.[n] || `已获得的${kind}「${n}」。`; if (same) return;
           b.classList.add('is-on'); const d = el('div', 'rc__itemd'); d.dataset.n = n; d.append(el('p', '', t));
-          if (!SCREEN && !me.dead && me.itemUse?.[n]?.length) { const wait = pend.has(pkey('item', '', n)), u = el('button', 'rc__use' + (wait ? ' is-wait' : ''), wait ? '已申请' : '使用'); u.type = 'button'; if (wait) u.disabled = true; else u.addEventListener('click', () => openUseSheet(n)); d.append(u); }
+          if (!SCREEN && !me.dead && me.itemUse?.[n]?.length) { const wait = pend.has(pkey('item', '', n)), u = el('button', 'rc__use' + (wait ? ' is-wait' : ''), wait ? '已申请' : '使用'); u.type = 'button'; if (wait) u.disabled = true; else u.addEventListener('click', e2 => { e2.stopPropagation(); openUseSheet(n); }); d.append(u); }
           it.after(d); gsap.from(d, { y: -8, opacity: 0, duration: .4, ease: 'back.out(2)' }); }); it.append(b); }); f.append(it); } }
   if (r.intro || r.detail) f.append(el('p', 'rc__intro', r.intro || r.detail));
-  const fl = el('button', 'rc__flip', '角色介绍'); fl.type = 'button'; f.append(fl);
-  b.append(el('h3', '', r.name)); if (r.tag) b.append(el('span', 'tg', r.tag)); b.append(buildRoleDetail(r.detail || r.intro || '', r.brief));
+  const fl = el('button', 'rc__flip', '完整角色档案 / 技能'); fl.type = 'button'; f.append(fl);
+  b.append(el('h3', '', r.name)); if (r.tag) b.append(el('span', 'tg', r.tag)); b.append(buildRoleDetail(r.detail || r.intro || '', r.brief, me));
   const row = el('div', 'row'), bk = el('button', 'rc__flip', '翻回正面'); bk.type = 'button'; row.append(bk); if (!table?.shared) row.append(reqBtn('seat', '', '申请换角色')); b.append(row);
-  f.addEventListener('click', e => { if (!e.target.closest('button') || e.target.closest('.rc__flip')) flipCard(true); });
+  f.addEventListener('click', e => { if (!e.target.closest('button, .rc__itemd') || e.target.closest('.rc__flip')) flipCard(true); });
   b.addEventListener('click', e => { if (e.target.closest('.rc__flip') || !e.target.closest('.dossier, button')) flipCard(false); });
   inn.append(f, b); box.replaceChildren(inn); }
 function flipCard(on) { const box = $('#mine'); if (box.classList.contains('is-flip') === on) return; box.classList.toggle('is-flip', on); const m = mid(box); burst(m.x, m.y, m.r * .5, 16); fzAt(m.x, m.y, 12); }
@@ -1162,12 +1380,29 @@ async function answer(askId, i) {
     else if (!r.ok) { toast('没提交上'); return; }
     else { mine[askId] = i; toast('已提交'); fzAt(innerWidth / 2, innerHeight * .5, 30); navigator.vibrate?.(20); }
     $('#stage').dataset.id = ''; renderRoom(); } catch (_) { toast('连不上工坊'); } }
-const qText = p => p.ask?.q != null ? p.ask.q : (p.text || '').split('\n\n')[0];
+function splitAskText(p) {
+  const raw = String(p.text || '').trim(), qRaw = p.ask?.q != null ? String(p.ask.q).trim() : '';
+  const stripOpts = s => {
+    const opts = new Set((p.ask?.options || []).map(x => String(x || '').trim()));
+    const lines = s.split('\n');
+    while (lines.length > 1 && (!lines[lines.length - 1].trim() || opts.has(lines[lines.length - 1].trim()))) lines.pop();
+    return lines.join('\n').trim();
+  };
+  const body = stripOpts(raw) || raw;
+  if (qRaw) {
+    if (!body || body === qRaw) return { lead: '', q: qRaw };
+    const idx = body.lastIndexOf(qRaw);
+    if (idx >= 0) return { lead: body.slice(0, idx).trim(), q: qRaw };
+    return { lead: body, q: qRaw };
+  }
+  const paras = body.split(/\n{2,}/);
+  return paras.length > 1 ? { lead: paras.slice(0, -1).join('\n\n'), q: paras[paras.length - 1] } : { lead: '', q: body };
+}
 function renderChoose() { const box = $('#choose'); if (SCREEN || !meRole()) { box.hidden = true; return; }
   const asks = posts.filter(p => p.ask), open = [...asks].reverse().find(p => mine[p.ask.id] == null && !closed.has(p.ask.id)), p = open || asks[asks.length - 1];
   if (!p || (!open && (posts[posts.length - 1] !== p || mine[p.ask.id] == null))) { box.hidden = true; box.dataset.pid = ''; return; } box.hidden = false; const my = mine[p.ask.id];
   const h = el('div', 'choose__h'); h.append(el('h2', '', my == null ? '请你选择' : '你已作答'), el('span', 'k', p.ask.mode === 'vote' ? '投票' : '各自选择'));
-  const q = qText(p), lead = p.ask.q != null && (p.text || '').endsWith(q) ? p.text.slice(0, p.text.length - q.length).trim() : '';
+  const { lead, q } = splitAskText(p);
   const leadEl = lead ? el('p', 'lead', lead) : null, qEl = el('p', 'q', q), fresh = !typed.has(p.id) && my == null; if (fresh) typed.add(p.id);
   box.dataset.pid = p.id; box.replaceChildren(h, ...(p.title ? [el('p', 'ttl', p.title)] : []), ...(leadEl ? [leadEl] : []), qEl);
   box.classList.toggle('is-open', my == null);
@@ -1200,7 +1435,7 @@ function postEl(p, big) {
     if (big && !SCREEN) { const zb = el('button', 'imgzoom', '点击缩放 / 拖动查看'); zb.type = 'button'; zb.addEventListener('click', () => zoom(p.src, p.title || '图片')); c.append(zb); }
     if (p.text) { const tx = el('p', 'post__t', p.text); if (!big) tx.classList.add('clamp'); c.append(tx); } }
   else if (p.kind === 'answer') { c.append(el('div', 'st-ans st-ans--' + p.text, p.text)); if (p.n) c.append(el('div', 'st-n', `第 ${p.n} 问`)); }
-  else { const tx = el('p', 'post__t', p.ask && p.ask.q == null ? qText(p) : (p.text || '')); if (!big) tx.classList.add('clamp'); c.append(tx); }
+  else { const sp = p.ask ? splitAskText(p) : null, tx = el('p', 'post__t', sp ? [sp.lead, sp.q].filter(Boolean).join('\n\n') : (p.text || '')); if (!big) tx.classList.add('clamp'); c.append(tx); }
   if (p.ask && mine[p.ask.id] != null) c.append(el('span', 'anote', `你选了：${p.ask.options[mine[p.ask.id]]}`));
   return c; }
 const shortLabel = p => (p.title || KIND[p.kind] || '消息').replace(/^[A-Za-z0-9]+[.、．]\s*/, '').replace(/\s/g, '').slice(0, 4);
@@ -1346,10 +1581,20 @@ function zoom(src, title) {
   z.append(top, st); document.body.append(z); gsap.fromTo(z, { opacity: 0 }, { opacity: 1, duration: .22 });
 }
 
-/* 骰子：只有用骰子的跑团才出现 */
+/* 骰子：只有用骰子的跑团才出现，统一用通俗中文说明 */
 let diceBp = 0, diceLabel = '';
 const bpLabel = bp => bp > 0 ? `奖${bp}` : bp < 0 ? `惩${-bp}` : '';
-const fsel = $('#facesel'), dieGo = $('#diego'), dieFace = $('#dieface'), dieHint = $('#diehint'), d100Row = $('#d100row'), rollForm = $('#rollf');
+const fmtDiceExpr = (expr, e) => {
+  const s = String(expr || '').trim().toLowerCase();
+  if (s === '1d100') return (e?.label || e?.skill) ? '检定' : '1～100';
+  const m1 = /^1d(\d+)$/.exec(s);
+  if (m1) return `1～${m1[1]} 点`;
+  const mn = /^(\d+)d(\d+)(.*)$/.exec(s);
+  if (mn) return `${mn[1]}颗${mn[2]}面骰${mn[3] || ''}`;
+  return expr || '';
+};
+const fsel = $('#facesel'), dieGo = $('#diego'), dieFace = $('#dieface'), dieHint = $('#diehint'), d100Row = $('#d100row'), rollForm = $('#rollf'), dieHelp = $('#diehelp'), dieGuide = $('#dieguide'), skDesc = $('#skdesc');
+if (dieHelp && dieGuide) dieHelp.addEventListener('click', () => { dieGuide.hidden = !dieGuide.hidden; dieHelp.textContent = dieGuide.hidden ? '？说明' : '收起说明'; });
 const syncDieUi = () => {
   const f = fsel ? fsel.value : '100', is100 = f === '100', isCust = f === 'custom';
   if (d100Row) d100Row.hidden = !is100;
@@ -1357,36 +1602,46 @@ const syncDieUi = () => {
   if (dieGo) dieGo.hidden = isCust;
   $$('.bp__b', '#bprow').forEach(b => b.classList.toggle('is-on', +b.dataset.v === diceBp));
   const t = bpLabel(diceBp);
-  if (dieFace && !isCust) dieFace.textContent = 'd' + f;
-  if (dieHint) dieHint.textContent = is100 ? (t ? `1~100 技能检定 · ${t}` : '1~100 技能检定') : isCust ? '输入公式后点击掷' : `1~${f} 随机点数`;
+  if (dieFace) dieFace.textContent = '掷骰';
+  if (dieHint) dieHint.textContent = is100 ? (t ? `不超过数值即成功 · ${t}` : '掷 1～100，不超过数值即成功') : isCust ? '输入组合后点击掷' : `随机掷出 1～${f} 点`;
 };
+function updateSkDesc() {
+  if (!skDesc) return;
+  const v = Math.floor(+$('#skill')?.value || 0);
+  if (!diceLabel || !v) { skDesc.hidden = true; skDesc.textContent = ''; return; }
+  const info = explainTerm(diceLabel, String(v), '主要技能');
+  skDesc.hidden = false;
+  skDesc.textContent = `${info.name}（${v}）：${info.desc.replace(/。.*$/, '')} · 掷出 ≤${v} 成功（≤${Math.floor(v / 2)} 困难 / ≤${Math.floor(v / 5)} 极难）`;
+}
 function setSkillPick(val, label) {
   const sk = $('#skill'), tg = $('#sktag');
   if (val != null) { sk.value = String(val); if (fsel && fsel.value !== '100') { fsel.value = '100'; syncDieUi(); } }
   diceLabel = label || '';
   tg.hidden = !diceLabel; tg.textContent = diceLabel ? diceLabel + ' · 清除' : '';
   $$('.schip').forEach(b => b.classList.toggle('is-on', !!diceLabel && b.dataset.n === diceLabel));
+  updateSkDesc();
 }
 $('#skill').addEventListener('input', () => setSkillPick(null, ''));
 $('#sktag').addEventListener('click', () => { $('#skill').value = ''; setSkillPick(null, ''); });
 function renderSkillChips() {
   const box = $('#schips'), list = table?.me?.skills || [];
-  box.hidden = !list.length; if (!list.length) { box.replaceChildren(); return; }
+  box.hidden = !list.length; if (!list.length) { box.replaceChildren(); updateSkDesc(); return; }
   box.replaceChildren(...list.map(x => {
-    const b = el('button', 'schip' + (diceLabel === x.name ? ' is-on' : '')); b.type = 'button'; b.dataset.n = x.name;
-    b.append(document.createTextNode(x.name), el('b', '', String(x.value)));
-    b.addEventListener('click', () => { if (diceLabel === x.name) { $('#skill').value = ''; setSkillPick(null, ''); } else { setSkillPick(x.value, x.name); } });
+    const nm = cleanTermKey(x.name), b = el('button', 'schip' + (diceLabel === nm ? ' is-on' : '')); b.type = 'button'; b.dataset.n = nm;
+    b.append(document.createTextNode(nm), el('b', '', String(x.value)));
+    b.addEventListener('click', () => { if (diceLabel === nm) { $('#skill').value = ''; setSkillPick(null, ''); } else { setSkillPick(x.value, nm); } });
     return b;
   }));
+  updateSkDesc();
 }
 function renderDice() { const on = !!table?.dice && !SCREEN; $('#dicebox').hidden = !on; if (on) { renderSkillChips(); renderRolls(); syncDieUi(); } }
 function renderRolls() { const box = $('#rolls'); box.replaceChildren(...rolls.slice(-6).reverse().map(e => { const d = el('div');
-  const tag = (e.label ? e.label + ' · ' : '') + e.expr + (e.bp ? `(${bpLabel(e.bp)})` : '');
+  const tag = (e.label ? e.label + ' · ' : '') + fmtDiceExpr(e.expr, e) + (e.bp ? `（${bpLabel(e.bp)}）` : '');
   d.append(`${e.who} · ${tag} → `, el('b', '', String(e.total)));
   if (e.rolls?.length > 1) d.append(' ', el('span', '', '(' + e.rolls.join(e.bp ? '/' : '+') + ')'));
-  if (e.level) d.append(' ', el('span', 'lv lv--' + e.level, e.level + (e.skill ? ' / ' + e.skill : ''))); return d; })); }
+  if (e.level) d.append(' ', el('span', 'lv lv--' + e.level, e.level + (e.skill ? `（目标 ${e.skill}）` : ''))); return d; })); }
 function popRoll(e, small) {
-  const p = el('div', 'pop bub'); p.append(el('b', '', '0'), el('span', '', `${e.who} · ${e.label ? e.label + ' · ' : ''}${e.expr}${e.bp ? '(' + bpLabel(e.bp) + ')' : ''}`));
+  const p = el('div', 'pop bub'); p.append(el('b', '', '0'), el('span', '', `${e.who} · ${e.label ? e.label + ' · ' : ''}${fmtDiceExpr(e.expr, e)}${e.bp ? '（' + bpLabel(e.bp) + '）' : ''}`));
   if (e.level) p.append(el('span', 'lv lv--' + e.level, e.level));
   document.body.append(p); const o = { v: 0 }, b = p.querySelector('b');
   gsap.timeline({ onComplete: () => p.remove() })
@@ -1399,7 +1654,7 @@ async function sendRoll(expr, isD100) {
     const r = await fetch('/api/roll', { method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ expr, skill: isD100 ? Math.floor(+$('#skill').value || 0) : 0, bp: isD100 ? diceBp : 0, label: isD100 ? diceLabel : '', name: rollName() }) });
     if (r.ok) popRoll((await r.json()).entry, false);
-    else { const j = await r.json().catch(() => ({})); if (j.code === 'bad_dice') toast('骰子格式不对，例如 3d6 或 1d4+1d6'); }
+    else { const j = await r.json().catch(() => ({})); if (j.code === 'bad_dice') toast('组合格式示例：2d6（掷 2 颗六面骰相加）'); }
   } catch (_) {}
 }
 const bprow = $('#bprow');
