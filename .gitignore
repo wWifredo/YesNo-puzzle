@@ -1,6 +1,7 @@
 node_modules/
 dist/
 *.exe
+*.zip
 .page.html
 home/.taste-skill/
 home/shots/

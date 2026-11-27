@@ -6,8 +6,7 @@
 
 ## 直接使用
 
-- **Windows**：下载 [download/剧本杀工坊.exe](download/剧本杀工坊.exe)，双击运行。
-- **Mac / Linux（需要 Node.js 18+）**：下载 [download/GameTable-site.zip](download/GameTable-site.zip)，解压后在文件夹里运行 `node server.js`（Windows 也可以双击 `启动.bat`）。
+下载 [download/剧本杀工坊.exe](download/剧本杀工坊.exe)，双击运行即可。
 
 详细步骤见 [使用说明.txt](使用说明.txt)，剧本包怎么写见 [docs/剧本包格式.md](docs/剧本包格式.md)。
 
