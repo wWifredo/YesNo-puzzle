@@ -583,6 +583,15 @@ body.peek .chatb { display: none; }
 /* 平票掷骰 */
 .roll { display: grid; gap: 12px; padding: 16px; border-radius: 22px; border: 2px solid transparent; background: linear-gradient(#fff, #fff) padding-box, linear-gradient(120deg, #f2b705, #e27bb7, #7b5bd6) border-box; box-shadow: var(--soft); }
 .roll[hidden] { display: none; }
+.foes { display: grid; gap: 10px; } .foes[hidden] { display: none; }
+.foe { padding: 12px 16px; border-radius: 20px; background: #fff; box-shadow: var(--soft); }
+.foe__h { display: flex; align-items: baseline; gap: 8px; } .foe__h b { font: 900 17px "Noto Sans SC", sans-serif; } .foe__h span { margin-left: auto; font: 700 15px var(--font-mono, monospace); }
+.foe__bar { height: 12px; margin-top: 8px; border-radius: 99px; background: rgba(19,32,26,.08); overflow: hidden; }
+.foe__bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #e2566f, #f29a6b); transition: width .6s cubic-bezier(.2,.9,.3,1.2); }
+.foe.is-down .foe__bar i { background: #b9c2bd; } .foe.is-down b { text-decoration: line-through; opacity: .6; }
+.chkc .chk__t { margin: 0; font: 900 18px "Noto Sans SC", sans-serif; } .chkc .chk__g { margin: 0; color: var(--muted); font-weight: 600; }
+.chkc .chk__r { justify-self: center; font: 900 44px var(--font-mono, monospace); } .chkc .chk__r.is-ok { color: #1f7a4d; } .chkc .chk__r.is-bad { color: #b2384c; }
+.chkc .chk__lv { justify-self: center; font-weight: 800; }
 .roll__h { display: flex; align-items: center; gap: 8px; }
 .roll__h h2 { margin: 0; font-size: 18px; font-weight: 800; }
 .roll__h .k { margin-left: auto; font: 700 12px var(--mono); color: var(--muted); }
@@ -676,7 +685,9 @@ body.peek .chatb { display: none; }
    </aside>
    <div class="feed">
     <section class="auc" id="auc" hidden aria-label="拍卖"></section>
+    <section class="foes" id="foes" hidden aria-label="对手"></section>
     <section class="roll" id="rolloff" hidden aria-label="平票掷骰"></section>
+    <section class="roll chkc" id="chkc" hidden aria-label="检定"></section>
     <section class="choose" id="choose" hidden aria-label="请你选择"></section>
     <section class="box box--priv" id="privbox" hidden aria-label="私人消息">
       <div class="boxh"><h2>私人消息</h2><span class="n" id="privn"></span></div>
@@ -1275,7 +1286,7 @@ function connect() {
     else if (m.type === 'chat' && m.msg) onChat(m.msg);
     else if (m.type === 'auction') onAuction(m.auction || null);
     else if (m.type === 'reset') { reads = {}; rolloff = null; rollSeen = {}; posts = []; role = ''; skipped = false; prevMe = null; openId = ''; mine = {}; pend = new Set(); chat = []; auction = null; renderChat(); route(); }
-    else if (m.type === 'roll' && m.entry) { rolls.push(m.entry); renderRolls(); if (SCREEN || m.entry.who !== rollName() || m.entry.host) popRoll(m.entry, true); } };
+    else if (m.type === 'roll' && m.entry) { if (!rolls.some(x => x.t && x.t === m.entry.t && x.who === m.entry.who && x.total === m.entry.total)) rolls.push(m.entry); renderRolls(); if (m.entry.check && view === 'room') renderCheck(); if (SCREEN || m.entry.who !== rollName() || m.entry.host) popRoll(m.entry, true); } };
 }
 function setTable(m, first) {
   table = m.table || null; seats = m.seats || {}; role = m.role || ''; updTags();
@@ -1516,7 +1527,29 @@ function renderRoll() { const box = $('#rolloff'); if (!rolloff || SCREEN && !ro
   if (all) { const w = r.people.find(x => x.roll === max), t = el('p', 'roll__w', `${w.name} 掷出 ${max} 点 · 按「${w.label}」走`); box.append(t);
     if (!rollSeen.__win) { rollSeen.__win = 1; gsap.fromTo(t, { opacity: 0, y: 10 }, { opacity: 1, y: 0, delay: 1, duration: .5, ease: 'back.out(2)', clearProps: 'transform,opacity' });
       setTimeout(() => { const c = box.querySelector('.die-c.is-win'); if (c) { const m = mid(c); burst(m.x, m.y, m.r, 40); fzAt(m.x, m.y, 50); gsap.fromTo(c, { scale: 1.2 }, { scale: 1, duration: .8, ease: 'elastic.out(1,.4)', clearProps: 'transform' }); } }, 1000); } } }
-function renderRoom(first, fresh) { renderMine(); renderAuc(); renderRoll(); renderChoose(); renderDice(); renderPriv(fresh); renderPub(first, fresh);
+/* 对手血量：主持人在这一步放了领主 / 怪物，大家都看得到 */
+function renderFoes() { const box = $('#foes'), list = SCREEN || meRole() ? (table?.foes || []) : []; box.hidden = !list.length; if (!list.length) { box.replaceChildren(); return; }
+  const old = Object.fromEntries([...box.querySelectorAll('.foe')].map(x => [x.dataset.n, +x.dataset.hp]));
+  box.replaceChildren(...list.map(x => { const c = el('div', 'foe' + (x.hp <= 0 ? ' is-down' : '')), h = el('div', 'foe__h'), bar = el('div', 'foe__bar'), i = el('i'); c.dataset.n = x.name; c.dataset.hp = x.hp;
+    h.append(el('b', '', x.name), el('span', '', `${fmtN(x.hp)} / ${fmtN(x.max || x.hp)}`)); i.style.width = Math.max(0, Math.min(100, x.hp / (x.max || x.hp || 1) * 100)) + '%'; bar.append(i); c.append(h, bar);
+    if (x.desc) c.addEventListener('click', () => toast(x.desc));
+    if (old[x.name] != null && old[x.name] !== x.hp) { gsap.fromTo(c, { x: x.hp < old[x.name] ? -8 : 0, scale: 1.04 }, { x: 0, scale: 1, duration: .6, ease: 'elastic.out(1,.4)' }); const m = mid(c); burst(m.x, m.y, m.r * .5, 10); }
+    return c; })); }
+/* 检定：主持人发起后，轮到我的就点「掷骰」，点数不超过目标值算成功 */
+function renderCheck() { const box = $('#chkc'), me = meRole(); if (SCREEN || !me) { box.hidden = true; return; }
+  const p = [...posts].reverse().find(x => x.check && x.check.targets && me in x.check.targets); if (!p) { box.hidden = true; box.dataset.id = ''; return; }
+  const c = p.check, tgt = c.targets[me], mineRoll = rolls.find(e => e.check === c.id && e.role === me), res = posts.find(x => x.to === me && x.t >= p.t && (x.title || '').startsWith(c.label + ' · ')), newer = posts.some(x => x.t > p.t && !x.check && (!x.to || x.to === 'all'));
+  if ((mineRoll || res) && newer) { box.hidden = true; return; }
+  if (!mineRoll && res) { box.hidden = false; box.dataset.id = c.id; const ok = /成功$/.test(res.title); box.replaceChildren(el('p', 'chk__t', c.label), el('b', 'chk__r ' + (ok ? 'is-ok' : 'is-bad'), (res.text.match(/^\D*(\d+) 点/) || [])[1] || (ok ? '✓' : '✗')), el('span', 'chk__lv', ok ? '成功' : '失败')); return; }
+  box.hidden = false; const was = box.dataset.id; box.dataset.id = c.id;
+  const h = el('p', 'chk__t', c.label), g = el('p', 'chk__g', `掷 1～100，点数 ≤ ${tgt} 就成功`);
+  if (!mineRoll) { const b = el('button', 'okb rollb', '掷骰'); b.type = 'button'; b.addEventListener('click', async () => { b.disabled = true; const m = mid(b); burst(m.x, m.y, m.r, 20);
+      try { const r = await fetch('/api/roll', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ expr: '1d100', skill: tgt, label: c.label, check: c.id, pid, name: rollName() }) });
+        if (r.ok) { const e = (await r.json()).entry; rolls.push(e); popRoll(e, false); renderCheck(); } else { b.disabled = false; toast('没掷出去，再试一次'); } } catch (_) { b.disabled = false; toast('连不上工坊'); } });
+    box.replaceChildren(h, g, b); if (was !== c.id) gsap.fromTo(box, { y: 30, opacity: 0, scale: .96 }, { y: 0, opacity: 1, scale: 1, duration: .7, ease: 'back.out(1.8)', clearProps: 'transform,opacity' }); return; }
+  const ok = mineRoll.total <= tgt && mineRoll.total !== 100, r = el('b', 'chk__r ' + (ok ? 'is-ok' : 'is-bad'), String(mineRoll.total));
+  box.replaceChildren(h, g, r, el('span', 'chk__lv', ok ? '成功' : '失败')); }
+function renderRoom(first, fresh) { renderFoes(); renderCheck(); renderMine(); renderAuc(); renderRoll(); renderChoose(); renderDice(); renderPriv(fresh); renderPub(first, fresh);
   { const pub = posts.filter(x => !x.to || x.to === 'all'), last = pub[pub.length - 1], ch = $('#choose'); $('.box--now').hidden = !SCREEN && !ch.hidden && !!last && ch.dataset.pid === last.id; } $('#v-room').classList.toggle('has-side', !$('#mine').hidden || !$('#dicebox').hidden); }
 function zoom(src, title) {
   $('.zoom')?.remove();

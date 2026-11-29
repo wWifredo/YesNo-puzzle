@@ -314,7 +314,8 @@ const OFFLINE_MS = Number(process.env.JBS_OFFLINE_MS) || 5 * 60 * 1000; // 掉�
 const voteTotal = () => live.table?.shared ? live.members.size : Object.keys(live.seats).length;
 const votesOf = askId => { const a = live.answers[askId] || {}, sh = !!live.table?.shared, by = {};
   if (sh) for (const [k, v] of Object.entries(a)) (by[v] ||= []).push(chatName(k.slice(2)));
-  return { ask:askId, n:Object.keys(a).length, total:voteTotal(), ...(sh ? { by, offline:[...live.members.values()].filter(m => !m.on).map(m => m.name) } : {}) }; };
+  const tos = live.posts.filter(p => p.ask?.id === askId).map(p => p.to), total = tos.length && !tos.includes("all") ? new Set(tos).size : voteTotal();
+  return { ask:askId, n:Object.keys(a).length, total, ...(sh ? { by, offline:[...live.members.values()].filter(m => !m.on).map(m => m.name) } : {}) }; };
 const sendVotes = askId => toPlayers(() => ({ type:"votes", ...votesOf(askId) }));
 const answersFor = (role, id) => live.table?.shared ? answersOf("p:" + id) : answersOf(role);
 const sendTo = (res, m) => res.write("data: " + JSON.stringify(m) + "\n\n");
@@ -324,7 +325,7 @@ const seatIds = () => Object.fromEntries(Object.entries(live.seats).map(([r, x])
 const roster = () => [...live.members.values()].map(m => ({ id:m.id, name:m.name, role:roleOf(m.id), on:m.on, off:m.on ? 0 : m.offSince, left:m.on ? 0 : Math.max(0, OFFLINE_MS - (Date.now() - m.offSince)) }));
 const seen = (post, role) => post.to === "all" || (!!role && post.to === role) || (!!live.table?.shared && post.to === live.table.shared);
 const tableFor = role => live.table ? { key:live.table.key, title:live.table.title, roles:live.table.roles, dice:live.table.dice, pick:live.table.pick, phase:live.table.phase, cover:live.table.cover, people:roster().map(x => x.name),
-  shared:live.table.shared || "", kinds:live.table.kinds || {}, glossary:live.table.glossary || {}, outTitle:live.table.outTitle || "", me:(role || live.table.shared) ? (live.table.stats[role || live.table.shared] || null) : null } : null;
+  shared:live.table.shared || "", kinds:live.table.kinds || {}, glossary:live.table.glossary || {}, outTitle:live.table.outTitle || "", foes:live.table.foes || [], me:(role || live.table.shared) ? (live.table.stats[role || live.table.shared] || null) : null } : null;
 const toHosts = m => { for (const r of live.hosts) sendTo(r, m); };
 const toPlayers = fn => { for (const [r, p] of [...live.players, ...live.peeks]) { const m = fn(roleOf(p.id), p); if (m) sendTo(r, m); } };
 const toScreens = m => { for (const r of live.screens) sendTo(r, m); };
@@ -415,6 +416,8 @@ async function roll(req, res){
   const e = { kind:"roll", who:host ? "主持人" : (String(b.name || "").trim().slice(0, 24) || "玩家"), host, expr:parsed.expr, rolls, total, hidden:host && b.hidden === true, ...(bp ? { bp } : {}), ...(label ? { label } : {}) };
   const skill = Math.floor(Number(b.skill));
   if (isSingle100 && skill >= 1 && skill <= 999) { e.skill = skill; e.level = coc(e.total, skill); }
+  const chk = typeof b.check === "string" ? b.check.replace(/[^\w#/:-]/g, "").slice(0, 80) : "";
+  if (chk && isSingle100 && !bp) { const r = roleOf(String(b.pid || "")); if (r) { e.check = chk; e.role = r; } }
   pushLog(e); json(res, 200, { ok:true, entry:e });
 }
 const cleanPost = (b, to) => {
@@ -430,7 +433,9 @@ const cleanPost = (b, to) => {
         ...(Array.isArray(b.ask.off) ? { off:b.ask.off.slice(0, 12).map(x => String(x || "").slice(0, 300)) } : {}) } : null;
   const banner = b.banner && typeof b.banner === "object" ? { title:String(b.banner.title || "").slice(0, 40), big:String(b.banner.big || "").slice(0, 40), sub:String(b.banner.sub || "").slice(0, 160), tone:b.banner.tone === "bad" ? "bad" : "warn" } : null;
   const read = typeof b.read === "string" ? b.read.replace(/[^\w-]/g, "").slice(0, 40) : "";
-  return { id:crypto.randomBytes(5).toString("hex"), kind:b.kind, src, text:String(b.text || "").slice(0, 20000), title:String(b.title || "").slice(0, 100), n:Math.floor(Number(b.n)) || 0, to, t:Date.now(), ...(ask ? { ask } : {}), ...(map ? { map } : {}), ...(banner ? { banner } : {}), ...(read ? { read } : {}) };
+  const check = b.check && typeof b.check === "object" && typeof b.check.id === "string" ? { id:b.check.id.replace(/[^\w#/:-]/g, "").slice(0, 80), label:String(b.check.label || "").slice(0, 40),
+    targets:Object.fromEntries(Object.entries(b.check.targets && typeof b.check.targets === "object" ? b.check.targets : {}).slice(0, 24).map(([k, v]) => [String(k).slice(0, 24), Math.max(0, Math.min(999, Math.floor(+v) || 0))])) } : null;
+  return { id:crypto.randomBytes(5).toString("hex"), kind:b.kind, src, text:String(b.text || "").slice(0, 20000), title:String(b.title || "").slice(0, 100), n:Math.floor(Number(b.n)) || 0, to, t:Date.now(), ...(ask ? { ask } : {}), ...(map ? { map } : {}), ...(banner ? { banner } : {}), ...(read ? { read } : {}), ...(check ? { check } : {}) };
 };
 const addPost = post => {
   live.posts.push(post); if (live.posts.length > 400) live.posts.shift();
@@ -474,7 +479,8 @@ async function tableEp(req, res){
   const shared = roles.some(r => r.name === b.shared) ? b.shared : "";
   const kinds = b.kinds && typeof b.kinds === "object" ? Object.fromEntries(Object.entries(b.kinds).slice(0, 300).map(([k, v]) => [str(k, 40), { kind:str(v?.kind, 8), desc:str(v?.desc, 400) }])) : {};
   const glossary = b.glossary && typeof b.glossary === "object" ? Object.fromEntries(Object.entries(b.glossary).slice(0, 300).map(([k, v]) => [str(k, 40), str(v, 500)]).filter(([k, v]) => k && v)) : {};
-  live.table = { key, title:str(b.title, 80), roles, dice:!!b.dice, pick:Number(b.pick) || 0, phase, cover, stats, shared, kinds, glossary, outTitle:str(b.outTitle, 12) };
+  const foes = (Array.isArray(b.foes) ? b.foes : []).slice(0, 6).map(x => ({ name:str(x?.name, 24).trim(), hp:Number(x?.hp) || 0, max:Number(x?.max) || 0, desc:str(x?.desc, 300) })).filter(x => x.name);
+  live.table = { key, title:str(b.title, 80), roles, dice:!!b.dice, pick:Number(b.pick) || 0, phase, cover, stats, shared, kinds, glossary, outTitle:str(b.outTitle, 12), foes };
   syncTable(); json(res, 200, { ok:true });
 }
 async function answer(req, res){
