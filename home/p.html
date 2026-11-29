@@ -80,7 +80,6 @@ main > * { min-width: 0; }
 .pick { display: grid; gap: 16px; min-width: 0; padding-bottom: 12px; }
 .pstory { display: grid; gap: 8px; padding: 18px 20px; border-radius: 22px; background: rgba(255,255,255,.86); box-shadow: var(--soft); }
 .pstory[hidden] { display: none; }
-.pwait { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 6px 0; font-weight: 700; color: var(--muted); } .pwait[hidden] { display: none; }
 .pstory__t { font: 900 15px "Noto Sans SC", sans-serif; color: var(--violet); letter-spacing: .06em; }
 .pstory__p { margin: 0; font: 500 16px/1.9 "Noto Sans SC", sans-serif; color: #24302a; white-space: pre-wrap; }
 .pick h1 { margin: 6px 0 0; font: 900 clamp(26px, 4.5vw, 32px) "Noto Sans SC", sans-serif; text-align: center; }
@@ -650,7 +649,6 @@ body.peek .chatb { display: none; }
   </section>
   <section id="v-pick" class="pick" hidden>
     <article class="pstory" id="pstory" hidden><b class="pstory__t"></b><p class="pstory__p"></p></article>
-    <p class="pwait" id="pwait" hidden><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>等主持人让大家选角色</span></p>
     <h1 class="irid" id="pickh">选择你的角色</h1>
     <div class="vcards" id="vcards"></div>
     <button class="skip" type="button" id="skip">只围观，不选角色</button>
@@ -954,7 +952,7 @@ function renderPickStory() { const st = $('#pstory'), p = [...posts].reverse().f
   const t = st.querySelector('.pstory__t'), b = st.querySelector('.pstory__p'); t.textContent = p.title || '旁白'; b.textContent = p.text;
   if (!typed.has(p.id)) { typed.add(p.id); typeIn([b], null, p.id); } }
 function renderPick() { renderPickStory();
-  const open = table?.pickOpen !== false, was = !$('#vcards').hidden; $('#pwait').hidden = open; $('#pickh').hidden = !open; $('#vcards').hidden = !open; $('#skip').hidden = !open;
+  const open = table?.pickOpen !== false, was = !$('#vcards').hidden; $('#pickh').hidden = !open; $('#vcards').hidden = !open; $('#skip').hidden = !open;
   $('#pickh').textContent = table?.pickText || '选择你的角色'; if (!open) return; if (!was) setTimeout(() => { animatePickCards(); const m = mid($('#pickh')); burst(m.x, m.y, 30, 18); }, 30);
   const roles = table?.roles || [], box = $('#vcards');
   const same = roles.length && box.children.length === roles.length && [...box.children].every((c, i) => c.dataset.role === roles[i].name);
