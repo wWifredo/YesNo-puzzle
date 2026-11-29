@@ -73,30 +73,19 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .done .tick { width: 92px; height: 92px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(140deg, #e9f7ef, #e6f2ff); }
 .done .tick svg { width: 46px; height: 46px; fill: none; stroke: var(--ok); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .done h2 { text-align: center; }
-.quit { position: fixed; top: 18px; right: 22px; z-index: 10; display: inline-flex; align-items: center; gap: 8px; height: 38px; min-width: 38px; padding: 0 11px; border: 0; border-radius: 999px; background: rgba(255,255,255,.82); box-shadow: 0 20px 50px -24px rgba(96,120,210,.42), inset 0 0 0 1px #fff; font-weight: 600; font-size: 13px; transition: background .25s, color .25s, transform .25s; }
+.ctl { position: fixed; top: 18px; right: 22px; z-index: 10; display: flex; align-items: center; }
+.quit { display: inline-flex; align-items: center; gap: 8px; height: 38px; min-width: 38px; padding: 0 11px; border: 0; border-radius: 999px; background: rgba(255,255,255,.82); box-shadow: 0 20px 50px -24px rgba(96,120,210,.42), inset 0 0 0 1px #fff; font-weight: 600; font-size: 13px; transition: background .25s, color .25s, transform .25s; }
 .quit:hover { background: #fff; transform: translateY(-2px); }
 .quit svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 .quit span { display: none; }
 .quit.is-arm { background: #d0457a; color: #fff; }
 .quit.is-arm span { display: inline; }
 [hidden] { display: none !important; }
-@media (max-width: 720px) {
-  .wrap { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 18px; padding: 24px 18px; overflow-y: auto; }
-  .side { gap: 10px; }
-  .side .bub { width: 88px; height: 88px; }
-  .panel { padding: 24px 20px; border-radius: 26px; }
-}
-@media (max-height: 580px) {
-  .wrap { padding: 16px 24px; gap: 14px; overflow-y: auto; }
-  .side .bub { width: 96px; height: 96px; }
-  .panel { padding: 22px 24px; gap: 14px; }
-  #form { gap: 14px; }
-}
 </style>
 </head>
 <body>
 <div class="sky" aria-hidden="true"><i></i><i></i><i></i></div>
-<button class="quit" type="button" id="quit" aria-label="退出"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v7"/><path d="M6.2 5.6a6 6 0 1 0 7.6 0"/></svg><span>退出</span></button>
+<div class="ctl"><button class="quit" type="button" id="quit" aria-label="退出"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v7"/><path d="M6.2 5.6a6 6 0 1 0 7.6 0"/></svg><span>退出</span></button></div>
 <div class="wrap">
   <div class="side"><div class="bub" id="mark" aria-hidden="true"></div><h1 id="name"></h1><div class="ver" id="ver"></div></div>
   <div class="panel" id="panel">
@@ -119,8 +108,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
     </div>
   </div>
 </div>
+<script src="assets/winctl.js"></script>
 <script src="assets/gsap/gsap.min.js"></script>
 <script>
+const fitZoom = () => { const z = Math.min(1, innerWidth / 820, innerHeight / 560); document.documentElement.style.zoom = z < .999 ? String(Math.max(.4, z)) : ''; };
+fitZoom(); addEventListener('resize', fitZoom);
 const BOOT = window.__JBS_BOOT__ || {}, $ = s => document.querySelector(s);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, G = !reduce && window.gsap;
 const VER = (() => { const t = BOOT.ver ? new Date(BOOT.ver) : null; return t && !isNaN(t) ? `${t.getFullYear()}.${t.getMonth() + 1}.${t.getDate()} ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}` : ''; })();

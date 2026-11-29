@@ -155,6 +155,7 @@ button, .top, .foot { user-select: none; -webkit-user-select: none; }
 </main>
 <div id="burst" aria-hidden="true"></div>
 
+<script src="assets/winctl.js"></script>
 <script src="assets/gsap/gsap.min.js"></script>
 <script>
 const BOOT = window.__JBS_BOOT__ || {}, $ = s => document.querySelector(s);
@@ -265,7 +266,7 @@ addEventListener('contextmenu', e => { e.preventDefault(); const ed = e.target.c
   if (ed) out.push(item('剪切', () => { ed.focus(); document.execCommand('cut'); }, 'Ctrl+X'), item('复制', () => { ed.focus(); document.execCommand('copy'); }, 'Ctrl+C'),
     item('粘贴', async () => { try { const t = await navigator.clipboard.readText(); ed.focus(); ed.setRangeText(t, ed.selectionStart, ed.selectionEnd, 'end'); ed.dispatchEvent(new Event('input', { bubbles: true })); } catch (_) { ed.focus(); document.execCommand('paste'); } }, 'Ctrl+V'),
     item('全选', () => { ed.focus(); ed.select(); }, 'Ctrl+A'), document.createElement('hr'));
-  out.push(item('刷新', () => location.reload(), 'F5'), item(document.fullscreenElement ? '退出全屏' : '全屏', () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(), 'F11'));
+  out.push(item('刷新', () => location.reload(), 'F5'), ...(window.WinCtl?.inApp ? [item('最大化 / 还原窗口', () => WinCtl.toggleMax())] : []), item(document.fullscreenElement ? '退出全屏' : '全屏', () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(), 'F11'));
   if (BOOT.host) out.push(item('退出主持人登录', async () => { await fetch('/api/host-logout', { method: 'POST' }).catch(() => {}); location.reload(); }));
   if (IS_APP) out.push(document.createElement('hr'), item('退出工坊', doQuit));
   if (VER) out.push(Object.assign(document.createElement('div'), { className: 'ver', textContent: '版本 ' + VER }));

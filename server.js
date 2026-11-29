@@ -658,6 +658,15 @@ async function seat(req, res){
 
 /* ---------------- 剧本库与网址抓取（只有主持人） ---------------- */
 const LIB_F = path.join(DATA, "library.json");
+// 随版本带的剧本（打包时从 jvben/ 复制进来）：主持人页面打开剧本库时自动导入 / 更新
+const BUNDLE_DIR = path.join(PUB, "jvben");
+const bundled = () => { try { return fs.readdirSync(BUNDLE_DIR).filter(f => /\.jbs$/i.test(f)).map(f => { const buf = fs.readFileSync(path.join(BUNDLE_DIR, f)); return { name:f.replace(/\.jbs$/i, ""), hash:crypto.createHash("sha1").update(buf).digest("hex").slice(0, 16), size:buf.length }; }); } catch { return []; } };
+async function bundledEp(req, res, p){
+  if (p === "/api/bundled" && req.method === "GET") return json(res, 200, { list:bundled(), seen:cfg.bundleSeen || {} });
+  if (p === "/api/bundled/seen" && req.method === "POST") { let b; try { b = JSON.parse(await readBody(req, 4096)); } catch { return json(res, 400, { code:"bad_json" }); }
+    cfg = { ...cfg, bundleSeen:{ ...(cfg.bundleSeen || {}), [str(b.name, 80)]:str(b.hash, 32) } }; try { fs.writeFileSync(CFG_F, JSON.stringify(cfg, null, 2), { mode:0o600 }); } catch {} return json(res, 200, { ok:true }); }
+  const name = decodeURIComponent(p.slice("/api/bundled/".length)), f = bundled().find(x => x.name === name); if (!f) return json(res, 404, { code:"not_found" });
+  res.writeHead(200, { "content-type":"application/json; charset=utf-8", "cache-control":"no-store" }); fs.createReadStream(path.join(BUNDLE_DIR, name + ".jbs")).pipe(res); }
 async function library(req, res){
   if (req.method === "GET") return json(res, 200, { items:readJSON(LIB_F, []) });
   if (req.method !== "PUT") return json(res, 405, { code:"method" });
@@ -771,6 +780,7 @@ const handle = async (req, res) => {
       if (p === "/api/request/resolve" && req.method === "POST") return resolveReq(req, res);
       if (p === "/api/note" && req.method === "POST") { let b; try { b = JSON.parse(await readBody(req, 8192)); } catch { return json(res, 400, { code:"bad_json" }); } pushLog({ kind:"note", who:"主持人", text:String(b.text || "").slice(0, 300) }); return json(res, 200, { ok:true }); }
       if (p === "/api/library") return library(req, res);
+      if (p.startsWith("/api/bundled")) return bundledEp(req, res, p);
       if (p === "/api/fetch" && req.method === "POST") return fetchPage(req, res);
       if (p === "/api/lan" && req.method === "POST") return setLan(req, res);
       if (p === "/api/wan" && req.method === "POST") return setWan(req, res);

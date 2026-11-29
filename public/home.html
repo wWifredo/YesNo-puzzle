@@ -879,6 +879,7 @@ html.cur-text .cur, html.cur-text .cur-o { opacity: 0 !important; }
 
 <script src="assets/gsap/gsap.min.js"></script>
 <script src="assets/dice.js"></script>
+<script src="assets/winctl.js"></script>
 <script src="assets/flowmap.js"></script>
 <script src="assets/gsap/CustomEase.min.js"></script>
 <script src="assets/gsap/CustomWiggle.min.js"></script>
@@ -1123,6 +1124,7 @@ const okSrc = s => typeof s === 'string' && (/^\/_blob\/[a-f0-9]{24}\.(jpg|png|w
 const norm = x => ({ id: txt(x?.id) || rid(), type: TYPES[x?.type] ? x.type : 'trpg', title: txt(x?.title) || '未命名', url: txt(x?.url), host: txt(x?.host), text: typeof x?.text === 'string' ? x.text.slice(0, 200000) : '',
   images: Array.isArray(x?.images) ? x.images.filter(okSrc).slice(0, 300) : [], hue: Math.abs(Number(x?.hue) | 0) % 360, qn: 0, state: x?.state === 'error' ? 'error' : 'ok',
   ...(isFlow(x?.flow) ? { flow: x.flow, play: x.play && typeof x.play === 'object' ? x.play : undefined } : {}),
+  ...(x?.bundle ? { bundle: txt(x.bundle), bhash: txt(x.bhash) } : {}),
   ...(x?.live && typeof x.live === 'object' ? { live: { phase: PHASES.includes(x.live.phase) ? x.live.phase : 'lobby', session: txt(x.live.session) || rid(), started: !!x.live.started, begun: !!x.live.begun || ['pick', 'play'].includes(x.live.phase) } } : {}) });
 const PHASES = ['lobby', 'intro', 'pick', 'play'];
 const liveOf = it => { if (!it.live || typeof it.live !== 'object') it.live = { phase: 'lobby', session: rid(), started: false, begun: false }; return it.live; };
@@ -1214,7 +1216,7 @@ async function resolveFlowMedia(it) {
   if (f?.assets && typeof f.assets === 'object') for (const [k, v] of Object.entries(f.assets)) { const u = await put(v); if (u) { f.assets[k] = u; imgs.add(u); } }
   if (f?.steps) for (const s of f.steps) for (const b of s.blocks || []) if (b.t === 'image' && b.src) { const u = await put(b.src); if (u) { b.src = u; imgs.add(u); } }
   it.images = [...imgs].filter(okSrc).slice(0, 300); delete it._rawPk; }
-async function addFiles(files, from) {
+async function addFiles(files, from, tag) {
   files = [...files]; const imgs = files.filter(f => /^image\//.test(f.type)), pk = files.filter(f => /\.(jbs|json)$/i.test(f.name));
   if (!imgs.length && !pk.length) return toast('只能放图片或剧本包');
   const items = [], labels = [];
@@ -1225,9 +1227,11 @@ async function addFiles(files, from) {
     const needMedia = hasDataImgs(d);
     const it = { id: rid(), type: TYPES[d?.type] ? d.type : guess(title, text + (d?.characters ? ' 人物剧本' : '')), title, url: '', host: '', text, images: Array.isArray(d?.images) ? d.images.filter(okSrc).slice(0, 300) : [], hue: hash(title) % 360, qn: 0, state: !d ? 'error' : needMedia ? 'loading' : 'ok' };
     if (isFlow(d)) { it.flow = d; const seen = new Set(it.images); for (const s of d.steps) for (const b of s.blocks || []) if (b.t === 'image') { const u = srcOfBlk(d, b); if (okSrc(u) && !seen.has(u)) { seen.add(u); it.images.push(u); } } }
-    if (needMedia) it._rawPk = d;
+    if (needMedia) it._rawPk = d; if (tag?.[f.name]) Object.assign(it, tag[f.name]);
     items.push(it); labels.push(f.name); }
-  await place(items, from, labels);
+  if (tag) { S.items.push(...items); grid.hidden = false; gsap.set(empty, { display: 'none' }); const nodes = items.map(cardEl); nodes.forEach(n => grid.insertBefore(n, add)); applyFilter(); counts();
+    gsap.from(nodes, { scale: .6, opacity: 0, duration: .9, ease: 'elastic.out(1,.6)', stagger: .1 }); }
+  else await place(items, from, labels);
   for (const it of items.filter(i => i._files)) { const out = []; let bad = 0;
     for (const f of it._files) { try { out.push(await api.upload(f)); } catch (_) { bad++; } }
     delete it._files; it.images = out; it.state = out.length ? 'ok' : 'error'; if (bad) toast(`${bad} 张没导进来`); refresh(it); }
@@ -1373,7 +1377,7 @@ function cmItems(e) { const t = e.target, it = S.cur, out = [], sel = String(get
   const card = t.closest('.jcard'); const ci = card && S.items.find(x => x.id === card.dataset.id);
   if (ci) { add({ head: ci.title }, [hasProg(ci) ? '继续游玩' : '开始游玩', () => openTable(ci.id, true)]); if (hasProg(ci)) add(['从头开始', () => { restart(ci); openTable(ci.id, true); }, '', true]); add(['移除', () => removeItem(ci.id, card), '', true], '-'); }
   if (S.view === 'table' && it?.flow) add(['下一步', () => nextStep(it), '→'], ['玩家视角', () => openPeek()], ['邀请玩家', () => $('.qrb')?.click()], '-');
-  add([S.view === 'lib' ? '去开桌' : '回剧本库', () => go(S.view === 'lib' ? 'table' : 'lib')], ['配乐 开 / 关', () => $('#mus')?.click()], [document.fullscreenElement ? '退出全屏' : '全屏', () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}), 'F11'], ['刷新', () => location.reload(), 'F5']);
+  add([S.view === 'lib' ? '去开桌' : '回剧本库', () => go(S.view === 'lib' ? 'table' : 'lib')], ['配乐 开 / 关', () => $('#mus')?.click()], ...(window.WinCtl?.inApp ? [['最大化 / 还原窗口', () => WinCtl.toggleMax()]] : []), [document.fullscreenElement ? '退出全屏' : '全屏', () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}), 'F11'], ['刷新', () => location.reload(), 'F5']);
   if (SERVER) add('-', ['回到开始页', () => { location.href = '/start'; }], ['退出主持人登录', async () => { try { await fetch('/api/host-logout', { method: 'POST' }); } catch (_) {} location.href = '/start'; }], ['退出工坊', () => doQuit(), '', true]); if (VER) add({ head: '版本 ' + VER, foot: true });
   return out; }
 function cmOpen(e) { const items = cmItems(e); while (items.length && items[items.length - 1] === '-') items.pop(); if (!items.length) return;
@@ -2815,9 +2819,22 @@ gsap.timeline({ delay: .15 })
   .from('#libcount', { duration: 1, scrambleText: { text: '', chars: '0123456789', speed: .5 } }, 1.3)
   .from('.bb', { scale: 0, opacity: 0, duration: 1.4, ease: 'elastic.out(1,.45)', stagger: .12 }, .6);
 addEventListener('resize', () => { fit(); buildOrbit(); movePill(S.view, true); });
-api.load().then(list => { const saved = list.map(norm); if (!saved.length) return;
+/* 随版本带的剧本：剧本库里没有就导入，有旧版就换成新版（进度保留）；删掉的只有下次剧本又更新时才会回来 */
+async function syncBundled() { if (!SERVER || S.syncing) return; S.syncing = true; try { await syncBundled_(); } catch (e) { console.error('[bundle]', e); } finally { S.syncing = false; } }
+async function syncBundled_() { let j; try { j = await (await fetch('/api/bundled')).json(); } catch (_) { return; }
+  const seen = j.seen || {}, add = [], tag = {}, upd = [];
+  for (const b of j.list || []) { const it = S.items.find(x => x.bundle === b.name) || S.items.find(x => !x.bundle && x.flow && x.title === b.name);
+    if (it && it.bhash === b.hash) continue; if (!it && seen[b.name] === b.hash) continue;
+    let text = ''; try { text = await (await fetch('/api/bundled/' + encodeURIComponent(b.name))).text(); } catch (_) { continue; }
+    if (!it) { const fn = b.name + '.jbs'; add.push(new File([text], fn, { type: 'application/json' })); tag[fn] = { bundle: b.name, bhash: b.hash }; continue; }
+    let d = null; try { d = JSON.parse(text); } catch (_) {} if (!isFlow(d)) continue;
+    it.flow = d; it.bundle = b.name; it.bhash = b.hash; it.title = txt(d.title) || it.title; if (hasDataImgs(d)) { it._rawPk = d; await resolveFlowMedia(it); } upd.push(it.title); }
+  if (add.length) await addFiles(add, mid($('#addtile') || document.body), tag);
+  for (const b of j.list || []) if (seen[b.name] !== b.hash) post('/api/bundled/seen', { name: b.name, hash: b.hash }).catch(() => {});
+  if (upd.length) { persist(); S.items.forEach(refresh); toast(`已更新到新版：${upd.join('、')}`); } else if (add.length) toast(`已放进剧本库：${add.map(f => f.name.replace(/\.jbs$/, '')).join('、')}`); }
+api.load().then(list => { const saved = list.map(norm); if (!saved.length) { syncBundled(); return; }
   S.items = saved; gsap.set(empty, { display: 'none' }); grid.hidden = false; saved.map(cardEl).forEach(n => grid.insertBefore(n, add)); counts(); applyFilter();
-  gsap.from('.jcard, #addtile', { y: 60, scale: .8, opacity: 0, stagger: .06, duration: 1.1, ease: 'elastic.out(1,.6)', delay: .4 }); }).catch(() => {});
+  gsap.from('.jcard, #addtile', { y: 60, scale: .8, opacity: 0, stagger: .06, duration: 1.1, ease: 'elastic.out(1,.6)', delay: .4 }); setTimeout(syncBundled, 1600); }).catch(() => {});
 </script>
 </body>
 </html>
