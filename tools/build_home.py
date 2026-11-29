@@ -6,7 +6,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HOME, PUB = os.path.join(ROOT, "home"), os.path.join(ROOT, "public")
 ASSETS = [
     "assets/system.css", "assets/ui/base.css",
-    "assets/effects/fx.js", "assets/flowmap.js", "assets/dice.js", "assets/winctl.js", "assets/effects/aurora-curtains/effect.js",
+    "assets/effects/fx.js", "assets/flowmap.js", "assets/dice.js", "assets/winctl.js", "assets/sbx.js", "assets/sbxp.js", "assets/effects/aurora-curtains/effect.js",
     "assets/gsap/gsap.min.js", "assets/gsap/CustomEase.min.js", "assets/gsap/CustomWiggle.min.js",
     "assets/gsap/SplitText.min.js", "assets/gsap/ScrambleTextPlugin.min.js", "assets/gsap/MotionPathPlugin.min.js",
 ]

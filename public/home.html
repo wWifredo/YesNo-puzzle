@@ -812,6 +812,55 @@ html.cur-text .cur, html.cur-text .cur-o { opacity: 0 !important; }
 .nx--go { margin-left: 6px; }
 .fb__about { margin: 4px 0 8px; padding: 10px 12px; border-radius: 12px; background: rgba(111,140,255,.08); font: 500 13px/1.7 "Noto Sans SC", sans-serif; color: #3d4a6b; white-space: pre-wrap; }
 .fb__about::before { content: '为什么有这道题　'; font-weight: 800; color: #3d55c8; }
+
+/* ---------- 自由调查：主持面板 ---------- */
+.sbx { padding: 0; overflow: hidden; }
+.sbx__body { flex: 1; min-height: 0; overflow-y: auto; display: grid; align-content: start; gap: 14px; padding: 16px; }
+.sbx__head { position: sticky; top: -16px; z-index: 3; margin: -16px -16px 0; padding: 14px 16px; display: flex; align-items: center; flex-wrap: wrap; gap: 10px; background: rgba(255,255,255,.94); backdrop-filter: blur(12px); border-bottom: 1px solid rgba(19,32,26,.07); }
+.sbx__when { display: flex; align-items: baseline; gap: 10px; margin-right: auto; }
+.sbx__when b { font: 800 26px/1 "Noto Sans SC", sans-serif; letter-spacing: .04em; }
+.sbx__when span { font: 700 18px/1 "Noto Sans SC", sans-serif; color: var(--blue); }
+.sbx__wait { font-size: 13px; color: var(--muted); }
+.sbx__adv { height: 40px; }
+.sbx__groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; align-items: start; }
+.sbg { display: grid; gap: 10px; padding: 14px; border-radius: 20px; background: rgba(255,255,255,.78); box-shadow: 0 6px 24px rgba(19,32,26,.06), inset 0 0 0 1px #fff; }
+.sbg__h { display: flex; align-items: baseline; gap: 8px; } .sbg__h b { font-size: 17px; } .sbg__h span { font-size: 12px; color: var(--muted); }
+.sbg__ppl { display: grid; gap: 8px; }
+.sbp { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 8px; padding: 10px 12px; border-radius: 14px; background: var(--chip); }
+.sbp.is-done { opacity: .62; } .sbp.is-down { background: #fde8ee; }
+.sbp b { font-size: 15px; } .sbp__n { font-size: 12px; color: var(--muted); }
+.sbp__ap { display: inline-flex; gap: 4px; } .sbp__ap i { width: 9px; height: 9px; border-radius: 50%; background: rgba(19,32,26,.14); } .sbp__ap i.on { background: var(--blue); }
+.sbp__st { grid-column: 1 / -1; font-size: 12px; color: var(--muted); }
+.sbp__q { grid-column: 1 / -1; font-size: 12px; font-weight: 700; color: #b5532a; }
+.sbp__tools { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+.sbp__mv, .sbg__ev { height: 30px; padding: 0 8px; border: 0; border-radius: 10px; background: #fff; box-shadow: inset 0 0 0 1px rgba(19,32,26,.1); font: inherit; font-size: 12px; max-width: 100%; }
+.sbg__feed { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 260px; overflow-y: auto; }
+.sbf { display: flex; gap: 6px; align-items: baseline; font-size: 12.5px; line-height: 1.55; }
+.sbf__k { flex: none; min-width: 2.6em; font-size: 11px; color: var(--muted); }
+.sbf b { flex: none; } .sbf__t { color: #2b3632; }
+.sbf--roll .sbf__t { font-weight: 700; } .sbf--clue .sbf__t { color: #2f6fb0; font-weight: 700; } .sbf--host .sbf__t { color: var(--muted); }
+.sbf--event .sbf__t, .sbf--fight .sbf__t { color: #b5532a; font-weight: 700; } .sbf--secret .sbf__t { color: #8b5fbf; }
+.sbg__note summary, .sbmap summary, .sbclue summary, .sbflag summary, .sblog summary { cursor: pointer; font-weight: 700; font-size: 13px; }
+.sbg__note pre { margin: 8px 0 0; white-space: pre-wrap; font: 12.5px/1.65 "Noto Sans SC", sans-serif; color: #3a4642; max-height: 340px; overflow-y: auto; }
+.sbg__tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.sbg__say { flex: 1 1 100%; resize: vertical; min-height: 44px; padding: 8px 10px; border: 0; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 1px rgba(19,32,26,.1); font: inherit; font-size: 13px; }
+.sbmap, .sbclue, .sbflag, .sblog { padding: 12px 14px; border-radius: 18px; background: rgba(255,255,255,.7); }
+.sbmap__z { margin-top: 10px; } .sbmap__z > b { font-size: 12px; color: var(--muted); }
+.sbmap__g { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.sbmap__n { display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; border-radius: 999px; background: var(--chip); font-size: 12.5px; }
+.sbmap__n.is-on { background: #dfe8ff; font-weight: 700; } .sbmap__n i { font-style: normal; font-size: 11px; padding: 1px 6px; border-radius: 999px; background: #fff; }
+.sbclue ol { margin: 8px 0 0; padding-left: 20px; font-size: 13px; line-height: 1.7; } .sbclue span { color: var(--muted); font-size: 12px; }
+.sbflag__w { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.sbfight { display: grid; gap: 10px; padding: 14px; border-radius: 20px; background: #fff4ef; box-shadow: inset 0 0 0 1px #f3d6c8; }
+.sbfight__h { display: flex; align-items: baseline; gap: 10px; } .sbfight__h b { font-size: 18px; color: #b5532a; } .sbfight__h span { font-size: 13px; color: var(--muted); }
+.sbfight__foes { display: grid; gap: 6px; }
+.sbfoe { display: grid; grid-template-columns: 7.5em 1fr auto auto auto auto; align-items: center; gap: 8px; font-size: 13px; }
+.sbfoe.is-dead { opacity: .45; } .sbfoe.is-wait { opacity: .7; }
+.sbfoe__bar { height: 8px; border-radius: 99px; background: rgba(181,83,42,.15); overflow: hidden; } .sbfoe__bar i { display: block; height: 100%; background: #d0453a; transition: width .5s; }
+.sbfoe__n { font-variant-numeric: tabular-nums; color: var(--muted); }
+.sbfight__who { margin: 0; font-size: 13px; color: var(--muted); }
+.sbfight__log { margin: 0; white-space: pre-wrap; font: 12.5px/1.6 "Noto Sans SC", sans-serif; max-height: 200px; overflow-y: auto; }
+.sbfight__act { display: flex; flex-wrap: wrap; gap: 8px; }
 </style>
 </head>
 <body>
@@ -883,6 +932,7 @@ html.cur-text .cur, html.cur-text .cur-o { opacity: 0 !important; }
 <script src="assets/dice.js"></script>
 <script src="assets/winctl.js"></script>
 <script src="assets/flowmap.js"></script>
+<script src="assets/sbx.js"></script>
 <script src="assets/gsap/CustomEase.min.js"></script>
 <script src="assets/gsap/CustomWiggle.min.js"></script>
 <script src="assets/gsap/SplitText.min.js"></script>
@@ -1272,6 +1322,7 @@ $$('.side__item').forEach(b => b.addEventListener('click', () => { S.f = b.datas
 
 /* ---------- 牌桌直播：推送、骰子、玩家 ---------- */
 function onLive(m) {
+  if (m.type === 'players' || m.type === 'table') setTimeout(() => { if (S.cur && sbOn(S.cur) && sbP(S.cur)) sbSync(S.cur); }, 0);
   if (m.type === 'init' && m.build) { if (S.build && S.build !== m.build) { location.reload(); return; } S.build = m.build; }
   if (m.type === 'init') { S.reads = m.reads || {}; S.rolloff = m.rolloff || null; S.posts = Array.isArray(m.posts) ? m.posts : []; S.log = Array.isArray(m.log) ? m.log : []; S.players = Array.isArray(m.players) ? m.players : []; S.seats = m.seats || {}; S.answers = m.answers || {}; S.requests = Array.isArray(m.requests) ? m.requests : []; S.seatIds = m.seatIds || {}; S.chats = m.chats || {}; S.auction = m.auction || null;
     for (const [k, c] of Object.entries(S.chats)) S.chatRead[k] = Math.max(S.chatRead[k] || 0, c.msgs?.at(-1)?.t || 0); renderChat(); renderLog(); renderPlayers(); renderPosts(); markLive(); refreshAsks(); renderReqs(); }
@@ -1283,6 +1334,7 @@ function onLive(m) {
   else if (m.type === 'auction') { S.auction = m.auction || null; refreshLots(); }
   else if (m.type === 'reset') { S.posts = []; S.seats = {}; S.answers = {}; S.requests = []; S.chats = {}; S.chatRead = {}; S.auction = null; closeChat(); renderPosts(); markLive(); refreshAsks(); renderReqs(); }
   else if (m.type === 'log') onLog(m.entry);
+  else if (m.type === 'act') sbAct(m);
   else if (m.type === 'logtrim') { S.log = S.log.filter(e => (e.t || 0) <= m.after); renderLog(); }
   else if (m.type === 'reads') { S.reads[m.gate] = m.ids || []; onReads(m.gate); }
   else if (m.type === 'rolloff') { S.rolloff = m.rolloff || null; onRolloff(); }
@@ -1489,7 +1541,7 @@ function phaseBar(it) { const lv = liveOf(it), wrap = el('div', 'phase'); wrap.s
     box.append(n, b); return box; }
   ['pick', 'play'].forEach((k, i) => { const b = btn('phase__b' + (lv.phase === k ? ' is-on' : ''), PH_NAME[k]);
     if (lv.phase === k) b.setAttribute('aria-current', 'step'); else cf(b, '确认：' + PH_NAME[k], () => setPhase(it, k)); wrap.append(b); }); return wrap; }
-function setPhase(it, k) { liveOf(it).phase = k; persist(); syncTable(it); $('.phase')?.replaceWith(phaseBar(it));
+function setPhase(it, k) { liveOf(it).phase = k; persist(); syncTable(it); $('.phase')?.replaceWith(phaseBar(it)); if (it.flow?.sandbox && S.view === 'table') setTimeout(renderTable, 0);
   toast({ lobby: '大厅', intro: '开场', pick: '选角色', play: '游戏开始' }[k]); const c = mid($('.phase') || document.body); burst(c.x, c.y, 30, 18); }
 function restart(it) { if (it.flow) it.play = undefined; it.live = { phase: 'lobby', session: rid(), started: false, begun: false }; it.qn = 0; S.answers = {}; S.requests = []; closeChat(); persist();
   if (S.view !== 'table') go('table'); else { renderTable(); enter('table'); } refreshCard(it); toast('已从头开始'); }
@@ -1740,11 +1792,11 @@ function renderTable() {
   dock.append(playersBubble(!it.flow), postsBubble(), qrBubble(), moreBubble(it));
   head.append(back, h, phaseBar(it), el('span', 'tb__sp'), dock);
   const bodyEl = el('div', 'tb__body');
-  if (it.flow) { bodyEl.classList.add('is-flow'); bodyEl.append(flowPane(it), rolesPane(it)); }
+  if (it.flow) { bodyEl.classList.add('is-flow'); bodyEl.append(sbOn(it) ? sbxPane(it) : flowPane(it), rolesPane(it)); }
   else if (it.type === 'soup') bodyEl.append(...soupPanes(it));
   else bodyEl.append(matPane(it), it.type === 'trpg' ? dicePane() : logPane('记录'));
   tbl.append(head, bodyEl);
-  if (it.flow) { renderStep(it, true); renderRoles(it); }
+  if (it.flow) { if (sbOn(it)) sbEnter(it); else renderStep(it, true); renderRoles(it); }
   renderReqs(); renderLog(); renderPlayers(); renderPosts(); markLive(); syncTable(it);
   if (S.log.length) { const lastR = [...S.log].reverse().find(x => x.kind === 'roll'); if (lastR) showRes(lastR); } }
 
@@ -2491,7 +2543,7 @@ document.addEventListener('click', e => {
     S.hideNotes = true; renderHostNotes(S._curNotes || [], true, true);
   }
 });
-function renderStep(it, first, fwd = true) {
+function renderStep(it, first, fwd = true) { if (sbOn(it)) return;
   const f = it.flow, p = playOf(it), vi = viewOf(it), s = f.steps[vi], body = $('#fbody'); if (!body) return;
   $$('.fnav__s').forEach(b => { const i = +b.dataset.i, st = f.steps[i]; b.classList.toggle('is-on', i === vi); b.classList.toggle('is-cur', i === p.step); b.classList.toggle('is-seen', i !== p.step && (p.trail.includes(i) || !!p.auto[st?.id])); b.classList.toggle('is-skip', !!st?.if && !condOk(it, meOf(it), st.if)); }); $(`.fnav__s[data-i="${vi}"]`)?.scrollIntoView({ block: 'nearest' });
   const cnt = $('#fcount'); if (cnt) cnt.textContent = `${vi + 1} / ${f.steps.length}`;

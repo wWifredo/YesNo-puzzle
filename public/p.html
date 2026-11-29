@@ -623,6 +623,108 @@ body.peek .chatb { display: none; }
 .kicked { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 24px; background: rgba(244,246,250,.96); backdrop-filter: blur(12px); }
 .kicked[hidden] { display: none; }
 .kicked b { font-size: clamp(22px, 6vw, 34px); font-weight: 900; color: var(--ink); text-align: center; }
+
+/* ---------- 自由调查 ---------- */
+body[data-view="sbx"] main { max-width: 1240px; padding-bottom: 0; }
+.sbxv { display: grid; gap: 0; }
+.sbh { position: sticky; top: var(--toph, 54px); z-index: 4; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 18px; margin: 0 -2px; padding: 12px 16px; border-radius: 0 0 22px 22px; background: rgba(255,255,255,.93); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 10px 30px -20px rgba(96,120,210,.5); }
+.sbh__t { display: flex; align-items: baseline; gap: 10px; }
+.sbh__ch { font: 900 clamp(24px, 5vw, 34px)/1 "Noto Sans SC", sans-serif; letter-spacing: .06em; }
+.sbh__per { font: 700 17px/1 "Noto Sans SC", sans-serif; padding: 5px 10px; border-radius: 999px; background: #e7eeff; color: #4561d8; }
+.sbh__per.is-night { background: #2b2f4a; color: #e2e6ff; }
+.sbh__loc { display: grid; gap: 2px; margin-right: auto; } .sbh__loc b { font-size: 16px; } .sbh__loc span { font-size: 12px; color: var(--muted); }
+.sbh__me { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.sbh__ap { display: inline-flex; gap: 5px; } .sbh__ap i { width: 12px; height: 12px; border-radius: 50%; background: rgba(19,32,26,.12); } .sbh__ap i.on { background: var(--blue); box-shadow: 0 0 0 3px rgba(111,140,255,.2); }
+.sbh__bar { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; } .sbh__bar b { font-weight: 600; color: var(--muted); }
+.sbh__track { width: 64px; height: 7px; border-radius: 99px; background: rgba(19,32,26,.1); overflow: hidden; } .sbh__track i { display: block; height: 100%; border-radius: 99px; transition: width .6s; }
+.sbh__bar--hp i { background: #e0556b; } .sbh__bar--san i { background: #7b5bd6; } .sbh__n { font-variant-numeric: tabular-nums; }
+.sbm { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; padding-top: 16px; }
+@media (min-width: 960px) { .sbm { grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr); align-items: start; } .sbr { position: sticky; top: calc(var(--toph, 54px) + 92px); max-height: calc(100svh - var(--toph, 54px) - 108px); } .sbtab { display: none !important; } }
+.sbs { display: grid; gap: 14px; min-width: 0; padding-bottom: 28px; }
+.sbs__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.sbe__card, .sbe__ev { padding: 18px 20px; border-radius: 22px; background: var(--glass); box-shadow: var(--soft), inset 0 0 0 1px #fff; }
+.sbe__card h3, .sbe__ev h3 { margin: 0 0 8px; font: 800 18px/1.3 "Noto Sans SC", sans-serif; }
+.sbe__card p, .sbe__ev p { margin: 0; white-space: pre-wrap; font-size: 15.5px; line-height: 1.85; }
+.sbe__ev { background: #fff5ef; box-shadow: inset 0 0 0 1px #f5d9cb; } .sbe__ev h3 { color: #b5532a; }
+.sbe--end .sbe__ev { background: linear-gradient(160deg, #fff, #eef3ff); box-shadow: var(--soft), inset 0 0 0 1px #dfe6ff; } .sbe--end .sbe__ev h3 { color: #4561d8; }
+.sbe__time { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.sbe__time::before, .sbe__time::after { content: ""; flex: 1; height: 1px; background: rgba(19,32,26,.12); }
+.sbe__do { display: inline-block; padding: 6px 12px; border-radius: 999px; background: #e9efff; color: #3d55c4; font-size: 13.5px; font-weight: 600; }
+.sbe__res { margin: 0; padding: 0 4px; white-space: pre-wrap; font-size: 15px; line-height: 1.8; }
+.sbe__roll { display: inline-flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; padding: 10px 14px; border-radius: 16px; background: #fff; box-shadow: inset 0 0 0 1px rgba(19,32,26,.08); font-size: 13px; color: var(--muted); }
+.sbe__roll b { font: 800 22px/1 var(--mono); color: var(--ink); } .sbe__roll em { font-style: normal; font-weight: 800; }
+.sbe__roll.is-ok em { color: #2f8f5b; } .sbe__roll.is-bad em { color: #c2413b; }
+.sbe__clue { padding: 14px 16px; border-radius: 18px; background: linear-gradient(160deg, #f1f7ff, #fff); box-shadow: inset 0 0 0 1.5px #cfe0ff; }
+.sbe__tag { font-size: 11.5px; font-weight: 700; color: #4561d8; letter-spacing: .06em; }
+.sbe__clue h4 { margin: 4px 0 6px; font-size: 15.5px; } .sbe__clue p { margin: 0; white-space: pre-wrap; font-size: 14px; line-height: 1.8; color: #2d3a35; }
+.sbe__map, .sbe__go, .sbe__stat { font-size: 13px; color: var(--muted); padding: 0 4px; white-space: pre-wrap; } .sbe__map { color: #2f8f5b; font-weight: 700; } .sbe__stat { color: #b5532a; font-weight: 600; }
+.sbe__secret { margin: 0; padding: 12px 16px; border-radius: 16px; background: #f5f0ff; color: #5b3d9c; font-style: italic; font-size: 14.5px; line-height: 1.75; }
+.sbe__host { display: grid; gap: 4px; padding: 12px 16px; border-radius: 18px 18px 18px 6px; background: #fff; box-shadow: inset 0 0 0 1px rgba(19,32,26,.08); } .sbe__host b { font-size: 12px; color: var(--muted); } .sbe__host p { margin: 0; white-space: pre-wrap; line-height: 1.75; }
+.sbe__round { padding: 12px 16px; border-radius: 16px; background: #fff7f2; font-size: 13.5px; } .sbe__round ul { margin: 6px 0 0; padding-left: 18px; line-height: 1.7; }
+.sbe__img { width: 100%; border-radius: 18px; box-shadow: var(--soft); cursor: zoom-in; }
+.sbs__now { display: grid; gap: 12px; padding: 16px; border-radius: 24px; background: linear-gradient(170deg, rgba(255,255,255,.96), rgba(240,245,255,.92)); box-shadow: var(--soft), inset 0 0 0 1.5px #dfe6ff; }
+.sbs__now:empty { display: none; }
+.sbn__sec { display: grid; gap: 8px; } .sbn__sec h4, .sbn__fsec h5 { margin: 0; font-size: 12.5px; letter-spacing: .06em; color: var(--muted); }
+.sbn__acts, .sbn__topics { display: flex; flex-wrap: wrap; gap: 8px; }
+.sba { display: grid; gap: 2px; text-align: left; min-height: 44px; padding: 10px 14px; border: 0; border-radius: 16px; background: #fff; box-shadow: 0 6px 18px -12px rgba(96,120,210,.6), inset 0 0 0 1px rgba(111,140,255,.25); transition: transform .2s, box-shadow .2s, background .2s; }
+.sba b { font-size: 14.5px; font-weight: 700; } .sba small { font-size: 11.5px; color: var(--muted); }
+.sba:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 22px -12px rgba(96,120,210,.8), inset 0 0 0 1.5px var(--blue); }
+.sba:active:not(:disabled) { transform: scale(.97); }
+.sba.is-off { opacity: .5; cursor: not-allowed; } .sba.is-wait { opacity: .6; }
+.sba--topic { background: #fbf9ff; box-shadow: inset 0 0 0 1px rgba(123,91,214,.25); } .sba--hot { background: #fff1ec; box-shadow: inset 0 0 0 1.5px #f0a487; } .sba--push { background: #fff6e8; }
+.sbn__go { display: flex; flex-wrap: wrap; gap: 8px; }
+.sbg2 { display: grid; gap: 2px; text-align: left; padding: 9px 14px; border: 0; border-radius: 999px; background: #eef6f1; box-shadow: inset 0 0 0 1px rgba(47,143,91,.2); }
+.sbg2 b { font-size: 13.5px; } .sbg2 small { font-size: 11px; color: var(--muted); } .sbg2:disabled { opacity: .5; } .sbg2.is-far { background: #eef0ff; box-shadow: inset 0 0 0 1px rgba(111,140,255,.3); }
+.sbn__sec--night h4 { color: #4b4f8a; }
+.sbn__foot { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding-top: 4px; border-top: 1px dashed rgba(19,32,26,.1); }
+.sbn__wtxt { margin-right: auto; font-size: 13px; color: var(--muted); }
+.ghost2 { height: 38px; padding: 0 16px; border: 0; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px rgba(19,32,26,.14); font-weight: 600; font-size: 13.5px; }
+.sbn__wait { text-align: center; color: var(--muted); } .sbn__wait p { margin: 4px 0 0; }
+.sbn__roll { display: grid; justify-items: center; gap: 8px; padding: 6px 0; text-align: center; }
+.sbn__roll h3 { margin: 0; font: 800 20px/1.3 "Noto Sans SC", sans-serif; } .sbn__roll p { margin: 0; color: var(--muted); font-size: 14px; }
+.sbn__rk { font-size: 12px; font-weight: 700; color: var(--blue); letter-spacing: .1em; } .sbn__roll.is-failed .sbn__rk { color: #c2413b; }
+.sbn__tgt { font-weight: 600; color: var(--ink) !important; }
+.sbn__die { width: 112px; height: 112px; border: 0; border-radius: 30px; background: linear-gradient(150deg, #fff, #e9efff); box-shadow: 0 18px 40px -16px rgba(96,120,210,.7), inset 0 0 0 2px #fff, inset 0 -8px 18px rgba(111,140,255,.18); font: 900 24px/1 "Noto Sans SC", sans-serif; color: #3d55c4; }
+.sbn__die:active { transform: scale(.94); }
+.sbn__opts { display: grid; gap: 8px; width: 100%; } .sbn__got { font-size: 16px !important; color: var(--ink) !important; }
+.sbn__fight { display: grid; gap: 12px; } .sbn__fh { display: flex; align-items: baseline; gap: 10px; } .sbn__fh b { font-size: 18px; color: #b5532a; } .sbn__fh span { color: var(--muted); font-size: 13px; }
+.sbn__foes { display: grid; gap: 6px; } .sbn__foe { display: grid; grid-template-columns: minmax(5em, auto) 1fr auto; align-items: center; gap: 10px; font-size: 13.5px; }
+.sbn__foe.is-dead, .sbn__foe.is-left { opacity: .45; } .sbn__fbar { height: 8px; border-radius: 99px; background: rgba(208,69,58,.14); overflow: hidden; } .sbn__fbar i { display: block; height: 100%; background: #d0453a; transition: width .6s; }
+.sbn__flog { padding: 10px 14px; border-radius: 14px; background: #fff7f2; font-size: 13px; } .sbn__flog ul { margin: 4px 0 0; padding-left: 18px; line-height: 1.65; }
+.sbn__fsec { display: grid; gap: 6px; } .sbn__hint { margin: 0; font-size: 13px; color: var(--muted); }
+.sbn__path { display: flex; gap: 6px; } .sbn__path span { flex: 1; padding: 8px; border-radius: 12px; text-align: center; font-size: 13px; background: rgba(19,32,26,.06); } .sbn__path .done { background: #def3e6; color: #2f8f5b; } .sbn__path .on { background: #ffe4dc; color: #b5532a; font-weight: 700; }
+.sbr { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 10px; min-width: 0; padding: 12px; border-radius: 24px; background: var(--glass); box-shadow: var(--soft), inset 0 0 0 1px #fff; }
+.sbr__tabs { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--chip); }
+.sbr__t { flex: 1; height: 34px; border: 0; border-radius: 999px; background: none; font-size: 13.5px; font-weight: 600; color: var(--muted); }
+.sbr__t.is-on { background: #fff; color: var(--ink); box-shadow: 0 4px 12px -6px rgba(96,120,210,.6); }
+.sbr__body { min-height: 0; overflow-y: auto; padding: 2px; }
+.sbr__none { color: var(--muted); font-size: 14px; text-align: center; padding: 24px 8px; }
+.sbclues { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.sbclue2 { padding: 10px 12px; border-radius: 14px; background: #fff; box-shadow: inset 0 0 0 1px rgba(111,140,255,.2); }
+.sbclue2 summary { cursor: pointer; display: grid; gap: 2px; list-style: none; } .sbclue2 summary::-webkit-details-marker { display: none; }
+.sbclue2 summary b { font-size: 14px; } .sbclue2 summary span { font-size: 11.5px; color: var(--muted); } .sbclue2 p { margin: 8px 0 0; white-space: pre-wrap; font-size: 13.5px; line-height: 1.75; }
+.sbmap2__p { position: relative; width: 100%; border-radius: 18px; background: radial-gradient(circle at 30% 20%, #eef7f1, #f3f6ff 70%); box-shadow: inset 0 0 0 1px rgba(19,32,26,.06); }
+.sbmap2__n { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 2px; max-width: 46%; padding: 6px 10px; border-radius: 14px; background: #fff; box-shadow: 0 6px 16px -10px rgba(19,32,26,.4); text-align: center; }
+.sbmap2__n b { font-size: 12px; line-height: 1.3; } .sbmap2__n span { font-size: 10.5px; color: #4561d8; }
+.sbmap2__n.is-here { background: #4561d8; color: #fff; z-index: 2; } .sbmap2__n.is-here span { color: #dfe6ff; } .sbmap2__n.is-new b::after { content: " ·新"; color: #2f8f5b; }
+.sbmap2__who { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 4px; font-size: 13px; color: var(--muted); } .sbmap2__who .is-with { color: var(--ink); font-weight: 600; }
+.sbme { display: grid; gap: 12px; } .sbme__h { display: grid; gap: 2px; } .sbme__h b { font-size: 18px; } .sbme__h span { font-size: 12.5px; color: var(--muted); }
+.sbme__g { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; } .sbme__s { display: grid; gap: 2px; padding: 10px 12px; border-radius: 14px; background: #fff; } .sbme__s span { font-size: 11.5px; color: var(--muted); } .sbme__s b { font: 800 18px/1.1 var(--mono); }
+.sbme__items h5 { margin: 0 0 6px; font-size: 12px; color: var(--muted); } .sbme__items div { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip2 { display: inline-block; padding: 4px 10px; border-radius: 999px; background: var(--chip); font-size: 12.5px; }
+.sbme__d summary { cursor: pointer; font-weight: 700; font-size: 13px; } .sbme__d pre { margin: 8px 0 0; white-space: pre-wrap; font: 13px/1.75 var(--sans); }
+.sbme__mod { margin: 0; font-size: 12.5px; color: #b5532a; }
+.sbhist { display: grid; gap: 8px; } .sbhist__c { padding: 10px 12px; border-radius: 16px; background: #fff; } .sbhist__c > summary { cursor: pointer; display: flex; align-items: baseline; gap: 8px; } .sbhist__c > summary b { font-size: 15px; } .sbhist__c > summary span { font-size: 11.5px; color: var(--muted); }
+.sbhist__s { margin-top: 10px; } .sbhist__s h5 { margin: 0 0 6px; font-size: 12.5px; color: #4561d8; }
+.sbs__list--mini { gap: 6px; } .sbs__list--mini .sbe__card, .sbs__list--mini .sbe__ev { padding: 10px 12px; box-shadow: none; background: #f7f9fd; } .sbs__list--mini .sbe__card p, .sbs__list--mini .sbe__ev p, .sbs__list--mini .sbe__res { font-size: 13px; line-height: 1.7; } .sbs__list--mini .sbe__card h3, .sbs__list--mini .sbe__ev h3 { font-size: 13.5px; margin-bottom: 4px; }
+.sbtab { position: sticky; bottom: 0; z-index: 4; display: flex; gap: 4px; margin: 0 -2px; padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px)); background: rgba(255,255,255,.94); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-radius: 22px 22px 0 0; box-shadow: 0 -10px 30px -20px rgba(96,120,210,.5); }
+.sbtab__b { flex: 1; height: 42px; border: 0; border-radius: 14px; background: none; font-size: 13.5px; font-weight: 600; color: var(--muted); } .sbtab__b.is-on { background: #e7eeff; color: #3d55c4; }
+@media (max-width: 959px) { .sbxv[data-tab="scene"] .sbr { display: none; } .sbxv:not([data-tab="scene"]) .sbs { display: none; } .sbr { box-shadow: none; background: none; padding: 0; } .sbr__tabs { display: none; } .sbh__track { width: 44px; } }
+.sbend { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 20px; background: radial-gradient(circle at 50% 30%, rgba(255,255,255,.97), rgba(232,240,255,.95)); overflow-y: auto; }
+.sbend__in { max-width: 640px; display: grid; gap: 14px; text-align: center; } .sbend__in p { margin: 0; white-space: pre-wrap; line-height: 1.9; font-size: 15.5px; }
+.sbend__k { font: 900 44px/1 "Noto Sans SC", sans-serif; letter-spacing: .3em; color: #4561d8; } .sbend__ep { color: var(--muted); }
+.sbend__card { display: grid; gap: 8px; padding: 18px 20px; border-radius: 22px; background: #fff; box-shadow: var(--soft); text-align: left; } .sbend__card h3 { margin: 0; font-size: 17px; }
+.sbend .ghost2 { justify-self: center; }
 </style>
 </head>
 <body>
@@ -659,6 +761,7 @@ body.peek .chatb { display: none; }
     <button class="skip" type="button" id="skip">只围观，不选角色</button>
   </section>
   <section id="v-mycard" class="mycard" hidden></section>
+  <section id="v-sbx" class="sbxv" hidden aria-label="自由调查"></section>
   <section id="v-room" class="room" hidden>
    <aside class="side">
     <section class="rcard" id="mine" hidden aria-label="我的角色卡"></section>
@@ -730,6 +833,7 @@ body.peek .chatb { display: none; }
 <script src="/assets/gsap/gsap.min.js"></script>
 <script src="/assets/dice.js"></script>
 <script src="/assets/flowmap.js"></script>
+<script src="/assets/sbxp.js"></script>
 <script>
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], R = (a, b) => a + Math.random() * (b - a);
 /* 入场动画一律「从某处回到原位」并在结束时清掉行内样式：
@@ -894,7 +998,7 @@ function reqBtn(kind, ask, label) { const wait = pend.has(pkey(kind, ask)), b = 
 const setPend = list => { pend = new Set((Array.isArray(list) ? list : []).map(x => pkey(x.kind, x.ask, x.item))); };
 
 /* 画面：入座 → 开场展示 → 选角色 → 游戏中 */
-const VIEWS = ['join', 'lobby', 'intro', 'pick', 'mycard', 'room'];
+const VIEWS = ['join', 'lobby', 'intro', 'pick', 'mycard', 'room', 'sbx'];
 const waterFx = () => { if (RM) return; for (let i = 0; i < 7; i++) fzAt(R(0, innerWidth), innerHeight + 10, 8); burst(innerWidth / 2, innerHeight * .45, Math.min(innerWidth, innerHeight) * .22, 0); };
 function show(v, force) { if (v === view && !force) { refresh(); return; }
   const old = view ? $('#v-' + view) : null; view = v; document.body.dataset.view = v; renderChat();
@@ -913,8 +1017,9 @@ function enterView(v) {
     fzAt(innerWidth / 2, innerHeight * .7, 50); }
   if (v === 'pick') { renderPick(); animatePickCards(); }
   if (v === 'mycard') { renderMyCard(); gsap.from('#v-mycard .vcard', { scale: .5, rotation: -8, duration: 1.1, ease: 'elastic.out(1,.5)' }); }
+  if (v === 'sbx') { sbxRender(); if (!RM) gsap.from('#v-sbx .sbh, #v-sbx .sbs, #v-sbx .sbr', { y: 30, opacity: 0, stagger: .1, duration: .9, ease: 'expo.out', clearProps: 'transform,opacity' }); }
   if (v === 'room') { renderRoom(); gsap.from(['#mine', '#auc', '#choose', '#privbox', '.box--now', '#histbox', '#dicebox'], { y: 40, opacity: 0, stagger: .1, duration: .9, ease: 'expo.out', clearProps: 'transform,opacity' }); } }
-function refresh() { if (view === 'lobby') renderLobby(); else if (view === 'intro') renderCover(); else if (view === 'pick') renderPick(); else if (view === 'mycard') renderMyCard(); else if (view === 'room') renderRoom(); }
+function refresh() { if (view === 'lobby') renderLobby(); else if (view === 'intro') renderCover(); else if (view === 'pick') renderPick(); else if (view === 'mycard') renderMyCard(); else if (view === 'room') renderRoom(); else if (view === 'sbx') sbxRender(); }
 function route() {
   const ph = table?.phase || (table ? 'play' : 'lobby');
   if (SCREEN) return show(!table ? 'lobby' : (ph === 'lobby' || ph === 'intro') ? 'intro' : 'room');
@@ -924,6 +1029,7 @@ function route() {
   if (!isIn()) { if (waited) setIn(); else return show('intro'); }
   const needPick = table.roles?.length && !role && !skipped && !table.shared;
   if (ph === 'pick') return show(role ? 'mycard' : needPick ? 'pick' : 'room');
+  if (role && typeof SV !== 'undefined' && SV.v?.on && !SCREEN) return show('sbx');
   return show(needPick ? 'pick' : 'room'); }
 function updTags() { const rt = $('#roletag'), nt = $('#nametag'); rt.hidden = SCREEN || !meRole(); rt.textContent = meRole(); nt.hidden = SCREEN || !name || view === 'join'; nt.textContent = name;
   $('#ttl').textContent = table && table.phase !== 'lobby' ? (table.title || '剧本杀工坊') : '剧本杀工坊'; }
@@ -1298,8 +1404,9 @@ function connect() {
   es.onerror = () => document.body.classList.add('is-off');
   es.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (_) { return; }
     if (m.type === 'init' && m.build) { if (build0 && build0 !== m.build) { location.reload(); return; } build0 = m.build; }
+    if (m.type === 'init') { SV.v = m.sbx || null; SV.first = true; }
     if (m.type === 'init') { if (m.peek) name = m.peek.name || '玩家'; closed = new Set(m.closed || []); reads = Object.fromEntries((m.reads || []).map(r => [r.gate, r])); rolloff = m.rolloff || null; typed = new Set((m.posts || []).map(x => x.id)); votes = Object.fromEntries((m.votes || []).map(v => [v.ask, v])); inited = true; posts = Array.isArray(m.posts) ? m.posts : []; rolls = Array.isArray(m.rolls) ? m.rolls : []; mine = m.mine || {}; setPend(m.pending); chat = Array.isArray(m.chat) ? m.chat : []; auction = m.auction || null; setTable(m, true); route(); renderChat(); }
-    else if (m.type === 'table') { if (Array.isArray(m.posts)) { m.posts.forEach(x => typed.add(x.id)); posts = m.posts; mine = m.mine || {}; setPend(m.pending); openId = ''; $('#stage').dataset.id = ''; } setTable(m); route(); if (Array.isArray(m.posts)) refresh(); playFx(); }
+    else if (m.type === 'table') { if ('sbx' in m) { SV.v = m.sbx || null; SV.first = true; SV.sceneKey = ''; } if (Array.isArray(m.posts)) { m.posts.forEach(x => typed.add(x.id)); posts = m.posts; mine = m.mine || {}; setPend(m.pending); openId = ''; $('#stage').dataset.id = ''; } setTable(m); route(); if (Array.isArray(m.posts)) refresh(); playFx(); }
     else if (m.type === 'reqres') { pend.delete(pkey(m.kind, m.ask, m.item));
       const say = m.kind === 'item' ? (m.ok ? `${m.item} 已使用` : `${m.item} 没有用成`) : m.ok ? (m.kind === 'seat' ? '可以重新选角色了' : '可以重新选了') : '主持人没有同意'; hold = { text: say, until: Date.now() + 2500 }; toast(say); navigator.vibrate?.(m.ok ? [20, 30, 20] : 40);
       if (m.ok) fzAt(innerWidth / 2, innerHeight * .4, 40); refresh(); }
@@ -1309,11 +1416,12 @@ function connect() {
     else if (m.type === 'kicked') { es?.close(); const k = $('#kicked'); k.hidden = false; gsap.fromTo(k, { opacity: 0 }, { opacity: 1, duration: .5 }); gsap.fromTo('#kicked b', { scale: 1.6, opacity: 0, filter: 'blur(10px)' }, { scale: 1, opacity: 1, filter: 'blur(0px)', duration: .9, ease: 'expo.out' }); }
     else if (m.type === 'reads') { reads[m.gate] = m; renderReadBar(); }
     else if (m.type === 'rolloff') { rolloff = m.rolloff || null; if (view === 'room') renderRoll(); }
+    else if (m.type === 'sbx') { const had = !!SV.v?.on; sbxSet(m.view || null); if (!!m.view?.on !== had || (m.view?.on && view !== 'sbx')) route(); }
     else if (m.type === 'votes') { votes[m.ask] = m; if (view === 'room') renderChoose(); if (view === 'pick') renderPickStory(); }
     else if (m.type === 'closed') { if (m.on) closed.add(m.ask); else closed.delete(m.ask); if (view === 'room') renderRoom(); if (view === 'pick') renderPickStory(); }
     else if (m.type === 'chat' && m.msg) onChat(m.msg);
     else if (m.type === 'auction') onAuction(m.auction || null);
-    else if (m.type === 'reset') { reads = {}; rolloff = null; rollSeen = {}; posts = []; role = ''; skipped = false; prevMe = null; openId = ''; mine = {}; pend = new Set(); chat = []; auction = null; renderChat(); route(); }
+    else if (m.type === 'reset') { SV.v = null; reads = {}; rolloff = null; rollSeen = {}; posts = []; role = ''; skipped = false; prevMe = null; openId = ''; mine = {}; pend = new Set(); chat = []; auction = null; renderChat(); route(); }
     else if (m.type === 'roll' && m.entry) { if (!rolls.some(x => x.id && x.id === m.entry.id)) rolls.push(m.entry); renderRolls(); if (m.entry.check && view === 'room') renderCheck(); if (SCREEN || m.entry.who !== rollName() || m.entry.host) popRoll(m.entry, true); } };
 }
 function setTable(m, first) {
