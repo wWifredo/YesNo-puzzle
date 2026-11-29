@@ -1466,13 +1466,15 @@ function syncTable(it) {
         ...(sk.length ? { skills: sk } : {}),
         ...(money ? { silver: `${moneyOf(it, r.name).toLocaleString()} ${f.silver.unit || ''}`.trim(), silverN: moneyOf(it, r.name) } : {}), ...((money || !f.silver) ? { items: [...p.items[r.name]], itemInfo: Object.fromEntries(p.items[r.name].map(n => [n, itemText(f, n)])), itemUse: Object.fromEntries(p.items[r.name].map(n => [n, useOptions(f, n, r.name).map(o => ({ i: o.i, for: o.for, on: o.on }))])) } : {}) }; } }
   const lv = liveOf(it), cov = (f && f.cover && typeof f.cover === 'object') ? f.cover : {};
-  api.table({ foes: f ? foesNow(it) : [], shared: f?.shared || '', kinds: f?.items ? Object.fromEntries(Object.entries(f.items).map(([k, v]) => [k, { kind: v.kind || '道具', desc: v.desc || '' }])) : {}, glossary, outTitle: f?.death?.outTitle || '', key: `${it.id}:${lv.session}`, title: it.title, phase: lv.started ? (['pick', 'play'].includes(lv.phase) ? lv.phase : 'play') : 'lobby', dice: f ? !!f.dice : it.type === 'trpg', pick: S.pickAt || 0, stats,
+  api.table({ pickOpen: liveOf(it).pickOpen !== false, pickText: f?.pickText || '请各位选择自己的角色', foes: f ? foesNow(it) : [], shared: f?.shared || '', kinds: f?.items ? Object.fromEntries(Object.entries(f.items).map(([k, v]) => [k, { kind: v.kind || '道具', desc: v.desc || '' }])) : {}, glossary, outTitle: f?.death?.outTitle || '', key: `${it.id}:${lv.session}`, title: it.title, phase: lv.started ? (['pick', 'play'].includes(lv.phase) ? lv.phase : 'play') : 'lobby', dice: f ? !!f.dice : it.type === 'trpg', pick: S.pickAt || 0, stats,
     cover: { title: cov.title || it.title, subtitle: cov.subtitle || f?.tagline || it.host || '', players: cov.players || f?.players || '', duration: cov.duration || '', genre: cov.genre || TYPES[it.type] || '', intro: cov.intro || '' },
     roles: f ? f.roles.map(r => ({ name: r.name, tag: r.tag || '', intro: r.intro || '', detail: r.detail || '', brief: initTxt(f, r.stats) })) : [] }); }
 /* 开局阶段：大厅 → 开场展示 → 选角色 → 游戏中，主持人推进 */
 const PH_NAME = { lobby: '大厅', intro: '开场展示', pick: '选角色', play: '游戏中' };
 function phaseBar(it) { const lv = liveOf(it), wrap = el('div', 'phase'); wrap.setAttribute('role', 'group'); wrap.setAttribute('aria-label', '开局阶段');
   if (!it.flow?.roles?.length || it.flow.shared) return el('span', 'phase phase--none');
+  if (lv.phase === 'pick' && lv.pickOpen === false) { const box = el('div', 'phase phase--go'), b = btn('go__b is-ready', '发布：' + (it.flow.pickText || '请各位选择自己的角色'), e => { const c = mid(e.currentTarget); burst(c.x, c.y, c.r * 1.3, 36); lv.pickOpen = true; persist(); syncTable(it); $('.phase')?.replaceWith(phaseBar(it)); toast('角色卡已经发给大家'); });
+    box.append(b); return box; }
   if (lv.phase === 'pick') { const total = it.flow.roles.length, got = it.flow.roles.filter(r => S.seats?.[r.name]).length, all = got >= total;
     const box = el('div', 'phase phase--go'), n = el('span', 'go__n' + (all ? ' is-full' : ''), `${got} / ${total}`), b = btn('go__b' + (all ? ' is-ready' : ''), '开始游戏');
     const start = e => { const c = mid(e.currentTarget); burst(c.x, c.y, c.r * 1.3, 36); fizzAt(c.x, c.y, 50); setPhase(it, 'play'); const s0 = it.flow?.steps?.[playOf(it).step]; if (s0 && !playOf(it).auto[s0.id]) setTimeout(() => { autoPub(it); renderStep(it, true); }, 600); };
@@ -1489,6 +1491,7 @@ const refreshCard = it => { const old = findNode(it.id); if (old) old.replaceWit
 function startGame(it, b) { const lv = liveOf(it), resume = lv.begun;
   if (!['pick', 'play'].includes(lv.phase)) lv.phase = it.flow?.roles?.length && !it.flow.shared ? 'pick' : 'play';
   lv.started = true; lv.begun = true; persist(); syncTable(it); refreshCard(it);
+  if (!resume && lv.phase === 'pick' && it.flow) { const s0 = it.flow.steps[playOf(it).step]; if (s0 && !playOf(it).auto[s0.id] && (s0.blocks || []).some(b => b.t === 'say')) { lv.pickOpen = false; persist(); syncTable(it); setTimeout(() => autoPub(it), 500); } }
   if (b) { const c = mid(b); burst(c.x, c.y, c.r * 1.4, 40); fizzAt(c.x, c.y, 60); }
   toast(resume ? '继续' : '开始');
   gsap.timeline().to('.prep__cover', { x: -60, opacity: 0, scale: .94, filter: 'blur(10px)', duration: .55, ease: 'power3.in' }, 0)

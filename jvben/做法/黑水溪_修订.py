@@ -122,6 +122,7 @@ add = ["进山谷的意志检定、炸洞逃亡的三轮检定和幸运检定改
 if isinstance(d.get("gaps"), list): d["gaps"] += add
 else: d["gaps"] = (d.get("gaps") or "").rstrip() + "\n" + "\n".join("· " + g for g in add)
 # ---------- 给人看的文字里不用「1D6 / 3d6」这种写法，一律写成「6面骰子投1次」（数值里的 "-1d3" 是给工坊算的，不改） ----------
+d["pickText"] = "请各位调查员选择自己的角色"
 # ---------- 开局选角色由工坊自动做（进房间 → 选角色 → 开始），第一步不再放角色列表，也不再叫大家选角色 ----------
 for _s in d["steps"]:
     if _s["id"] == "s0-setup":
@@ -129,7 +130,7 @@ for _s in d["steps"]:
         _s["blocks"] = [b for b in _s["blocks"] if b["t"] != "roles"]
         for b in _s["blocks"]:
             if b["t"] == "say":
-                b["text"] = b["text"].replace("\n\n请各位调查员选择自己的角色，并在私密角色卡背面查看完整技能与人物关系。", "\n\n翻开你的角色卡背面，看看自己的技能和人物关系。")
+                b["text"] = b["text"].replace("\n\n请各位调查员选择自己的角色，并在私密角色卡背面查看完整技能与人物关系。", "")
 _PAT = re.compile(r"(?<![A-Za-z0-9])(\d*)[dD](\d+)(?![A-Za-z0-9])")
 _FORM = re.compile(r"^[+-]?\d*d\d+([+-]\d+)?$", re.I)
 def _words(x):

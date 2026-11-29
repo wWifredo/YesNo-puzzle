@@ -325,7 +325,7 @@ const seatIds = () => Object.fromEntries(Object.entries(live.seats).map(([r, x])
 const roster = () => [...live.members.values()].map(m => ({ id:m.id, name:m.name, role:roleOf(m.id), on:m.on, off:m.on ? 0 : m.offSince, left:m.on ? 0 : Math.max(0, OFFLINE_MS - (Date.now() - m.offSince)) }));
 const seen = (post, role) => post.to === "all" || (!!role && post.to === role) || (!!live.table?.shared && post.to === live.table.shared);
 const tableFor = role => live.table ? { key:live.table.key, title:live.table.title, roles:live.table.roles, dice:live.table.dice, pick:live.table.pick, phase:live.table.phase, cover:live.table.cover, people:roster().map(x => x.name),
-  shared:live.table.shared || "", kinds:live.table.kinds || {}, glossary:live.table.glossary || {}, outTitle:live.table.outTitle || "", foes:live.table.foes || [], me:(role || live.table.shared) ? (live.table.stats[role || live.table.shared] || null) : null } : null;
+  shared:live.table.shared || "", kinds:live.table.kinds || {}, glossary:live.table.glossary || {}, outTitle:live.table.outTitle || "", foes:live.table.foes || [], pickOpen:live.table.pickOpen !== false, pickText:live.table.pickText || "", me:(role || live.table.shared) ? (live.table.stats[role || live.table.shared] || null) : null } : null;
 const toHosts = m => { for (const r of live.hosts) sendTo(r, m); };
 const toPlayers = fn => { for (const [r, p] of [...live.players, ...live.peeks]) { const m = fn(roleOf(p.id), p); if (m) sendTo(r, m); } };
 const toScreens = m => { for (const r of live.screens) sendTo(r, m); };
@@ -480,7 +480,7 @@ async function tableEp(req, res){
   const kinds = b.kinds && typeof b.kinds === "object" ? Object.fromEntries(Object.entries(b.kinds).slice(0, 300).map(([k, v]) => [str(k, 40), { kind:str(v?.kind, 8), desc:str(v?.desc, 400) }])) : {};
   const glossary = b.glossary && typeof b.glossary === "object" ? Object.fromEntries(Object.entries(b.glossary).slice(0, 300).map(([k, v]) => [str(k, 40), str(v, 500)]).filter(([k, v]) => k && v)) : {};
   const foes = (Array.isArray(b.foes) ? b.foes : []).slice(0, 6).map(x => ({ name:str(x?.name, 24).trim(), hp:Number(x?.hp) || 0, max:Number(x?.max) || 0, desc:str(x?.desc, 300) })).filter(x => x.name);
-  live.table = { key, title:str(b.title, 80), roles, dice:!!b.dice, pick:Number(b.pick) || 0, phase, cover, stats, shared, kinds, glossary, outTitle:str(b.outTitle, 12), foes };
+  live.table = { key, title:str(b.title, 80), roles, dice:!!b.dice, pick:Number(b.pick) || 0, phase, cover, stats, shared, kinds, glossary, outTitle:str(b.outTitle, 12), foes, pickOpen:b.pickOpen !== false, pickText:str(b.pickText, 60) };
   syncTable(); json(res, 200, { ok:true });
 }
 async function answer(req, res){
