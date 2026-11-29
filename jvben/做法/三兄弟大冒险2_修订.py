@@ -199,6 +199,14 @@ if isinstance(d.get("gaps"), list): d["gaps"] += [g for g in add if g not in d["
 else: d["gaps"] = (d.get("gaps") or "").rstrip() + "\n" + "\n".join("· " + g for g in add if g not in (d.get("gaps") or ""))
 
 # ---------- 给人看的文字里不用「1D6 / 3d6」这种写法，一律写成「6面骰子投1次」（数值里的 "-1d3" 是给工坊算的，不改） ----------
+# ---------- 开局选角色由工坊自动做（进房间 → 选角色 → 开始），第一步不再放角色列表，也不再叫大家选角色 ----------
+for _s in d["steps"]:
+    if _s["id"] == "a1-0":
+        _s["title"] = "序幕 · 醒来"
+        _s["blocks"] = [b for b in _s["blocks"] if b["t"] != "roles"]
+        for b in _s["blocks"]:
+            if b["t"] == "say":
+                b["text"] = b["text"].replace("\n\n请各位调查员选择自己的角色，并在私密角色卡背面查看完整技能与人物关系。", "\n\n翻开你的角色卡背面，看看自己的技能和人物关系。")
 _PAT = re.compile(r"(?<![A-Za-z0-9])(\d*)[dD](\d+)(?![A-Za-z0-9])")
 _FORM = re.compile(r"^[+-]?\d*d\d+([+-]\d+)?$", re.I)
 def _words(x):
