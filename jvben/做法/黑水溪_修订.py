@@ -25,9 +25,11 @@ GIFT = lambda level: {"skill": "体质", "level": level, "hidden": True, "title"
 d.setdefault("glossary", {})["山谷共鸣"] = d["glossary"].get("山谷共鸣") or "你在黑水溪受到神秘气息浸染的深浅（0～7）。喝了当地的酒、碰了溪水或黑色脓液，都可能悄悄加深；它决定你离开黑水溪之后的余生。"
 
 # ---------- 开场：选导入 ----------
-S["s0-setup"]["blocks"].append({"t": "choice", "mode": "host", "prompt": "这一桌从哪条导入开始？",
-    "options": [{"label": "导入一 · 密斯卡托尼克大学（学者与侦探）", "goto": "s1-uni", "outcomes": []},
-                {"label": "导入二 · 波士顿码头仓库（私酒贩）", "goto": "s1-boot", "outcomes": []}]})
+# 选了哪条线，就只开放这条线的角色卡（私酒贩 6 张走码头仓库，学者 / 侦探 4 张走密大）
+BOOT = [r["name"] for r in d["roles"][:6]]; UNI = [r["name"] for r in d["roles"][6:]]
+S["s0-setup"]["blocks"].append({"t": "choice", "mode": "host", "prompt": "这一桌走哪条线？",
+    "options": [{"label": "导入一 · 密斯卡托尼克大学（学者与侦探）", "goto": "s1-uni", "outcomes": [{"roles": UNI}]},
+                {"label": "导入二 · 波士顿码头仓库（私酒贩）", "goto": "s1-boot", "outcomes": [{"roles": BOOT}]}]})
 for b in S["s0-setup"]["blocks"]:
     if b["t"] == "note":
         b["text"] = b["text"].replace("统一走「导入一：密大（s1-uni）」或「导入二：私酒贩（s1-boot）」，选定后跳过另一条导入即可", "统一走「导入一：密大」或「导入二：私酒贩」——在这一步最下面点选，工坊自动跳过去")

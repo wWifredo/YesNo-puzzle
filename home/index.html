@@ -1468,14 +1468,19 @@ function syncTable(it) {
   const lv = liveOf(it), cov = (f && f.cover && typeof f.cover === 'object') ? f.cover : {};
   api.table({ pickOpen: liveOf(it).pickOpen !== false, pickText: f?.pickText || '请各位选择自己的角色', foes: f ? foesNow(it) : [], shared: f?.shared || '', kinds: f?.items ? Object.fromEntries(Object.entries(f.items).map(([k, v]) => [k, { kind: v.kind || '道具', desc: v.desc || '' }])) : {}, glossary, outTitle: f?.death?.outTitle || '', key: `${it.id}:${lv.session}`, title: it.title, phase: lv.started ? (['pick', 'play'].includes(lv.phase) ? lv.phase : 'play') : 'lobby', dice: f ? !!f.dice : it.type === 'trpg', pick: S.pickAt || 0, stats,
     cover: { title: cov.title || it.title, subtitle: cov.subtitle || f?.tagline || it.host || '', players: cov.players || f?.players || '', duration: cov.duration || '', genre: cov.genre || TYPES[it.type] || '', intro: cov.intro || '' },
-    roles: f ? f.roles.map(r => ({ name: r.name, tag: r.tag || '', intro: r.intro || '', detail: r.detail || '', brief: initTxt(f, r.stats) })) : [] }); }
+    roles: f ? openRoles(it).map(r => ({ name: r.name, tag: r.tag || '', intro: r.intro || '', detail: r.detail || '', brief: initTxt(f, r.stats) })) : [] }); }
 /* 开局阶段：大厅 → 开场展示 → 选角色 → 游戏中，主持人推进 */
+/* 开放的角色：主持人裁定里写了 roles 的，只开放那几个 */
+const openRoles = it => { const p = playOf(it), set = p.roleSet; return set ? it.flow.roles.filter(r => set.includes(r.name)) : it.flow.roles; };
+const roleGate = it => { const f = it.flow, p = playOf(it), s = f.steps[p.step]; if (p.roleSet) return ''; const b = (s?.blocks || []).find((x, bi) => x.t === 'choice' && x.mode === 'host' && p.chosen[`${s.id}#${bi}`] == null && (x.options || []).some(o => (o.outcomes || []).some(oc => Array.isArray(oc.roles))));
+  return b ? b.prompt || '先选线路' : ''; };
 const PH_NAME = { lobby: '大厅', intro: '开场展示', pick: '选角色', play: '游戏中' };
 function phaseBar(it) { const lv = liveOf(it), wrap = el('div', 'phase'); wrap.setAttribute('role', 'group'); wrap.setAttribute('aria-label', '开局阶段');
   if (!it.flow?.roles?.length || it.flow.shared) return el('span', 'phase phase--none');
+  if (lv.phase === 'pick' && lv.pickOpen === false && roleGate(it)) { const box = el('div', 'phase phase--go'), b = btn('go__b', '先在下面选线路'); b.disabled = true; b.title = roleGate(it); box.append(b); return box; }
   if (lv.phase === 'pick' && lv.pickOpen === false) { const box = el('div', 'phase phase--go'), b = btn('go__b is-ready', '发布：' + (it.flow.pickText || '请各位选择自己的角色'), e => { const c = mid(e.currentTarget); burst(c.x, c.y, c.r * 1.3, 36); lv.pickOpen = true; persist(); syncTable(it); $('.phase')?.replaceWith(phaseBar(it)); toast('角色卡已经发给大家'); });
     box.append(b); return box; }
-  if (lv.phase === 'pick') { const total = it.flow.roles.length, got = it.flow.roles.filter(r => S.seats?.[r.name]).length, all = got >= total;
+  if (lv.phase === 'pick') { const total = openRoles(it).length, got = openRoles(it).filter(r => S.seats?.[r.name]).length, all = got >= total;
     const box = el('div', 'phase phase--go'), n = el('span', 'go__n' + (all ? ' is-full' : ''), `${got} / ${total}`), b = btn('go__b' + (all ? ' is-ready' : ''), '开始游戏');
     const start = e => { const c = mid(e.currentTarget); burst(c.x, c.y, c.r * 1.3, 36); fizzAt(c.x, c.y, 50); setPhase(it, 'play'); const s0 = it.flow?.steps?.[playOf(it).step]; if (s0 && !playOf(it).auto[s0.id]) setTimeout(() => { autoPub(it); renderStep(it, true); }, 600); };
     if (all) b.addEventListener('click', start); else cf(b, '确认开始', start);
@@ -2095,11 +2100,11 @@ const rankOf = (f, v) => { const r = f.ranks; if (!r) return ''; const hit = (r.
 const tierFor = (tiers, v) => tiers.find(t => (!('max' in t) || v <= t.max) && (!('min' in t) || v >= t.min)) || tiers[tiers.length - 1];
 function playOf(it) {
   const f = it.flow; if (!it.play || typeof it.play !== 'object') it.play = {}; const p = it.play;
-  p.step = Math.min(Math.max(p.step | 0, 0), f.steps.length - 1); for (const k of ['stats', 'reached', 'items', 'spent', 'scores', 'sold', 'status', 'fx', 'offer', 'used', 'picked', 'amap', 'auto', 'why', 'got', 'foes', 'cgo', 'chosen', 'checks']) if (!p[k] || typeof p[k] !== 'object') p[k] = {}; p.round = +p.round || 1; p.far = Math.max(+p.far || 0, p.step); if (!Array.isArray(p.trail)) p.trail = []; if (!Array.isArray(p.hist)) p.hist = []; if (!p.gate || typeof p.gate !== 'object' || !p.gate.id) p.gate = null;
+  p.step = Math.min(Math.max(p.step | 0, 0), f.steps.length - 1); for (const k of ['stats', 'reached', 'items', 'spent', 'scores', 'sold', 'status', 'fx', 'offer', 'used', 'picked', 'amap', 'auto', 'why', 'got', 'foes', 'cgo', 'chosen', 'checks']) if (!p[k] || typeof p[k] !== 'object') p[k] = {}; if (!Array.isArray(p.roleSet)) p.roleSet = null; p.round = +p.round || 1; p.far = Math.max(+p.far || 0, p.step); if (!Array.isArray(p.trail)) p.trail = []; if (!Array.isArray(p.hist)) p.hist = []; if (!p.gate || typeof p.gate !== 'object' || !p.gate.id) p.gate = null;
   for (const r of f.roles) { const n = r.name; if (!p.stats[n]) p.stats[n] = { ...(r.stats || {}) }; if (!Array.isArray(p.status[n])) p.status[n] = []; if (!Array.isArray(p.reached[n])) p.reached[n] = []; if (!Array.isArray(p.items[n])) p.items[n] = []; p.spent[n] = +p.spent[n] || 0; p.scores[n] = +p.scores[n] || 0; }
   return p; }
 const clone = o => JSON.parse(JSON.stringify(o ?? {}));
-const KEEP = ['stats', 'reached', 'items', 'spent', 'scores', 'applied', 'sold', 'status', 'offer', 'round', 'far', 'used', 'picked', 'amap', 'auto', 'why', 'trail', 'got', 'gate', 'foes', 'cgo', 'chosen', 'checks'];
+const KEEP = ['stats', 'reached', 'items', 'spent', 'scores', 'applied', 'sold', 'status', 'offer', 'round', 'far', 'used', 'picked', 'amap', 'auto', 'why', 'trail', 'got', 'gate', 'foes', 'cgo', 'chosen', 'checks', 'roleSet'];
 function mark(it) { if (!it?.flow) return; const p = playOf(it); if (!p.snaps || typeof p.snaps !== 'object') p.snaps = {};
   if (!p.snaps[p.step]) { const s = { t: Date.now() }; for (const k of KEEP) s[k] = clone(p[k]); p.snaps[p.step] = s; } }
 /* 把一次生效包起来：算出前后数值差、新达到的位分、发出去的结果，存到 applied[题][角色] */
@@ -2162,9 +2167,9 @@ function rolesPane(it) {
   p.append(paneH('角色', ctl), rq, box); return p; }
 function renderRoles(it) {
   const box = $('#roles'), f = it.flow, seated = Object.keys(S.seats || {}), rf = $('#rfilter');
-  const canFilter = f.roles.length > 1 && seated.length > 0 && seated.length < f.roles.length;
-  if (rf) { rf.hidden = !canFilter; if (canFilter) { rf.textContent = S.onlySeated ? `全部 (${f.roles.length})` : `仅已选 (${seated.length})`; rf.classList.toggle('is-on', !!S.onlySeated); } }
-  const list = (canFilter && S.onlySeated) ? f.roles.filter(r => S.seats[r.name]) : f.roles;
+  const all = openRoles(it), canFilter = all.length > 1 && seated.length > 0 && seated.length < all.length;
+  if (rf) { rf.hidden = !canFilter; if (canFilter) { rf.textContent = S.onlySeated ? `全部 (${all.length})` : `仅已选 (${seated.length})`; rf.classList.toggle('is-on', !!S.onlySeated); } }
+  const list = (canFilter && S.onlySeated) ? all.filter(r => S.seats[r.name]) : all;
   if (box) box.replaceChildren(...list.map(r => roleCard(it, r)));
   renderRound(it); renderFwd(it); }
 const atOk = (f, p, n) => !n.at || p.far >= f.steps.findIndex(s => s.id === n.at);
@@ -2535,6 +2540,7 @@ function runOutcome(it, o, oc, role, askId) { const f = it.flow, p = playOf(it),
     for (const n of [].concat(oc.gain || [], oc.tag || [])) { if (!inv.includes(n)) inv.push(n); p.got[n] ||= where; }
     for (const n of [].concat(oc.lose || [])) { const k = inv.indexOf(n); if (k >= 0) inv.splice(k, 1); } }
   for (const k of [].concat(oc.flag || [])) { p.used[k] = 1; p.got[k] ||= where; }
+  if (Array.isArray(oc.roles)) { p.roleSet = oc.roles.filter(n => f.roles.some(r => r.name === n)); syncSoon(); setTimeout(() => { $('.phase')?.replaceWith(phaseBar(it)); renderRoles(it); }, 0); }
   for (const [n, v] of Object.entries(oc.foe || {})) setFoe(it, n, foeHp(it, n) + (+v || 0));
   const g = oc.goto || o.goto; if (g && askId) { const i = f.steps.findIndex(x => x.id === g); if (i >= 0) p.cgo[askId] = { i, t: Date.now(), why: `选了「${short(o.label)}」${role ? `（${role}）` : ''}${oc.when && oc.tag ? '，' + oc.tag : ''}` }; }
   return { lines }; }
