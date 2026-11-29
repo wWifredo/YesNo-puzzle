@@ -312,12 +312,13 @@ const reqFor = id => live.requests.filter(r => r.pid === id).map(r => ({ id:r.id
 const answersOf = role => Object.fromEntries(Object.entries(live.answers).filter(([, a]) => role && a[role] != null).map(([k, a]) => [k, a[role]]));
 const OFFLINE_MS = Number(process.env.JBS_OFFLINE_MS) || 5 * 60 * 1000; // 掉线留位 5 分钟
 const voteTotal = () => live.table?.shared ? live.members.size : Object.keys(live.seats).length;
-const votesOf = askId => { const a = live.answers[askId] || {}, sh = !!live.table?.shared, by = {};
+const isOpenAsk = askId => live.posts.some(x => x.ask?.id === askId && x.ask.open);
+const votesOf = askId => { const a = live.answers[askId] || {}, op = isOpenAsk(askId), sh = !!live.table?.shared || op, by = {};
   if (sh) for (const [k, v] of Object.entries(a)) (by[v] ||= []).push(chatName(k.slice(2)));
-  const tos = live.posts.filter(p => p.ask?.id === askId).map(p => p.to), total = tos.length && !tos.includes("all") ? new Set(tos).size : voteTotal();
+  const tos = live.posts.filter(p => p.ask?.id === askId).map(p => p.to), total = op ? live.members.size : tos.length && !tos.includes("all") ? new Set(tos).size : voteTotal();
   return { ask:askId, n:Object.keys(a).length, total, ...(sh ? { by, offline:[...live.members.values()].filter(m => !m.on).map(m => m.name) } : {}) }; };
 const sendVotes = askId => toPlayers(() => ({ type:"votes", ...votesOf(askId) }));
-const answersFor = (role, id) => live.table?.shared ? answersOf("p:" + id) : answersOf(role);
+const answersFor = (role, id) => live.table?.shared ? answersOf("p:" + id) : { ...answersOf("p:" + id), ...answersOf(role) };
 const sendTo = (res, m) => res.write("data: " + JSON.stringify(m) + "\n\n");
 const roleOf = id => Object.keys(live.seats).find(r => live.seats[r].id === id) || "";
 const seatsPub = () => Object.fromEntries(Object.entries(live.seats).map(([r, x]) => [r, x.name]));
@@ -430,7 +431,7 @@ const cleanPost = (b, to) => {
   const src = typeof b.src === "string" && /^\/_blob\/[a-f0-9]{24}\.(jpg|png|webp|gif)$/.test(b.src) ? b.src : "";
   const ask = b.ask && typeof b.ask.id === "string" && Array.isArray(b.ask.options) && b.ask.options.length
     ? { id:b.ask.id.slice(0, 80), mode:b.ask.mode === "vote" ? "vote" : "each", options:b.ask.options.slice(0, 12).map(x => String(x).slice(0, 80)), ...(b.ask.q ? { q:String(b.ask.q).slice(0, 2000) } : {}),
-        ...(Array.isArray(b.ask.off) ? { off:b.ask.off.slice(0, 12).map(x => String(x || "").slice(0, 300)) } : {}) } : null;
+        ...(Array.isArray(b.ask.off) ? { off:b.ask.off.slice(0, 12).map(x => String(x || "").slice(0, 300)) } : {}), ...(b.ask.open ? { open:true } : {}) } : null;
   const banner = b.banner && typeof b.banner === "object" ? { title:String(b.banner.title || "").slice(0, 40), big:String(b.banner.big || "").slice(0, 40), sub:String(b.banner.sub || "").slice(0, 160), tone:b.banner.tone === "bad" ? "bad" : "warn" } : null;
   const read = typeof b.read === "string" ? b.read.replace(/[^\w-]/g, "").slice(0, 40) : "";
   const check = b.check && typeof b.check === "object" && typeof b.check.id === "string" ? { id:b.check.id.replace(/[^\w#/:-]/g, "").slice(0, 80), label:String(b.check.label || "").slice(0, 40),
@@ -485,10 +486,10 @@ async function tableEp(req, res){
 }
 async function answer(req, res){
   let b; try { b = JSON.parse(await readBody(req, 4096)); } catch { return json(res, 400, { code:"bad_json" }); }
-  const pid = String(b.id || "").replace(/[^\w-]/g, "").slice(0, 40), sh = live.table?.shared || "", seat = roleOf(pid);
+  const pid = String(b.id || "").replace(/[^\w-]/g, "").slice(0, 40), askId = String(b.ask || ""), open = isOpenAsk(askId), sh = live.table?.shared || (open ? "_" : ""), seat = roleOf(pid);
   if (!seat && !(sh && [...live.players.values()].some(x => x.id === pid))) return json(res, 403, { code:"no_role" });
-  const role = seat || sh, key = sh ? "p:" + pid : role;
-  const askId = String(b.ask || ""), post = live.posts.find(x => x.ask?.id === askId && seen(x, role)); if (!post) return json(res, 404, { code:"no_question" });
+  const role = open ? "" : seat || sh, key = sh ? "p:" + pid : role;
+  const post = live.posts.find(x => x.ask?.id === askId && seen(x, role)); if (!post) return json(res, 404, { code:"no_question" });
   if (live.table?.stats?.[role]?.dead && !askId.startsWith("revive:")) return json(res, 409, { code:"dead" });
   const choice = Math.floor(Number(b.choice)); if (!(choice >= 0 && choice < post.ask.options.length)) return json(res, 400, { code:"bad_choice" });
   if (post.ask.off?.[choice]) return json(res, 409, { code:"not_allowed" });
@@ -502,9 +503,9 @@ async function answer(req, res){
 // 玩家自己取消已确定的选择（题还没关之前），不用主持人同意
 async function cancelAnswer(req, res){
   let b; try { b = JSON.parse(await readBody(req, 4096)); } catch { return json(res, 400, { code:"bad_json" }); }
-  const pid = String(b.id || "").replace(/[^\w-]/g, "").slice(0, 40), sh = live.table?.shared || "", seat = roleOf(pid), role = seat || sh, key = sh ? "p:" + pid : role;
+  const pid = String(b.id || "").replace(/[^\w-]/g, "").slice(0, 40), askId = String(b.ask || ""), open = isOpenAsk(askId), sh = live.table?.shared || (open ? "_" : ""), seat = roleOf(pid), role = open ? "_" : seat || sh, key = sh ? "p:" + pid : role;
   if (!role) return json(res, 403, { code:"no_role" });
-  const askId = String(b.ask || ""); if (live.closed[askId]) return json(res, 409, { code:"closed" });
+  if (live.closed[askId]) return json(res, 409, { code:"closed" });
   const a = live.answers[askId]; if (!a || a[key] == null) return json(res, 404, { code:"no_answer" });
   delete a[key]; toHosts({ type:"answers", ask:askId, answers:a });
   toPlayers((r, pl) => (sh ? pl.id === pid : r === role) ? { type:"myanswer", ask:askId, choice:null } : null); sendVotes(askId); json(res, 200, { ok:true });
