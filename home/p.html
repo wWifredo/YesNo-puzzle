@@ -725,6 +725,54 @@ body[data-view="sbx"] main { max-width: 1240px; padding-bottom: 0; }
 .sbend__k { font: 900 44px/1 "Noto Sans SC", sans-serif; letter-spacing: .3em; color: #4561d8; } .sbend__ep { color: var(--muted); }
 .sbend__card { display: grid; gap: 8px; padding: 18px 20px; border-radius: 22px; background: #fff; box-shadow: var(--soft); text-align: left; } .sbend__card h3 { margin: 0; font-size: 17px; }
 .sbend .ghost2 { justify-self: center; }
+
+/* 自由调查 · 第二轮 */
+.sbh__bar--sta i { background: #2f8f5b; }
+.sbalert { display: grid; gap: 8px; padding-top: 10px; } .sbalert:empty { display: none; }
+.sbal { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 12px 16px; border-radius: 18px; background: #fff0ec; box-shadow: inset 0 0 0 1.5px #f0a487; }
+.sbal b { color: #b5332a; font-size: 15px; } .sbal span { font-size: 13px; color: #6b3b2a; margin-right: auto; } .sbal small { font-size: 12px; color: var(--muted); }
+.sbal__go { height: 38px; padding: 0 16px; border: 0; border-radius: 999px; background: #d0453a; color: #fff; font-weight: 700; font-size: 13.5px; }
+.sbn__npc { padding: 10px 12px; border-radius: 16px; background: #fbf9ff; box-shadow: inset 0 0 0 1px rgba(123,91,214,.18); }
+.sbn__npc > summary { cursor: pointer; display: flex; align-items: baseline; gap: 8px; list-style: none; } .sbn__npc > summary::-webkit-details-marker { display: none; }
+.sbn__npc > summary::before { content: "▸"; color: var(--violet); transition: transform .2s; } .sbn__npc[open] > summary::before { transform: rotate(90deg); }
+.sbn__npc > summary b { font-size: 14px; } .sbn__npc > summary span { font-size: 12px; color: var(--muted); }
+.sbn__npc .sbn__topics, .sbn__gol { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; }
+.sbn__go { background: #f3faf6; box-shadow: inset 0 0 0 1px rgba(47,143,91,.2); } .sbn__go > summary::before { color: #2f8f5b; }
+.sba--mate { background: #f3faf6; box-shadow: inset 0 0 0 1px rgba(47,143,91,.28); }
+.sbg2.is-alert { background: #fff0ec; box-shadow: inset 0 0 0 1.5px #f0a487; }
+.sbn__dead { display: grid; gap: 10px; } .sbn__dt { font: 900 30px/1 "Noto Sans SC", sans-serif; color: #b5332a; letter-spacing: .2em; } .sbn__dead > p { margin: 0; color: var(--muted); }
+.sbn__dopt { padding: 12px 14px; border-radius: 16px; background: #fff; box-shadow: inset 0 0 0 1px rgba(19,32,26,.08); } .sbn__dopt h5 { margin: 0 0 6px; font-size: 14px; } .sbn__dopt p { margin: 0 0 8px; font-size: 13.5px; line-height: 1.7; color: #3a4642; }
+.sbn__ftype { display: flex; flex-wrap: wrap; gap: 6px; }
+.sbn__ft { height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px rgba(19,32,26,.14); font-weight: 700; font-size: 13.5px; }
+.sbn__ft.is-on { background: #13201a; color: #fff; box-shadow: none; } .sbn__ft.is-hot { box-shadow: inset 0 0 0 1.5px #f0a487; }
+.sbn__wpn { display: flex; flex-wrap: wrap; gap: 6px; } .sbn__w { display: grid; gap: 2px; text-align: left; padding: 8px 12px; border: 0; border-radius: 14px; background: #fff; box-shadow: inset 0 0 0 1px rgba(19,32,26,.12); }
+.sbn__w b { font-size: 13.5px; } .sbn__w small { font-size: 11px; color: var(--muted); } .sbn__w.is-on { box-shadow: inset 0 0 0 2px var(--blue); background: #f2f5ff; }
+.sbn__ok { justify-self: start; height: 42px; padding: 0 22px; border: 0; border-radius: 999px; background: #13201a; color: #fff; font-weight: 700; }
+.sbn__flog summary { cursor: pointer; font-weight: 700; font-size: 13px; }
+.sbr__sub { margin: 0 0 8px; font-size: 12px; color: var(--muted); }
+.sbgoal { display: grid; gap: 12px; }
+.sbgoal__now { padding: 14px 16px; border-radius: 18px; background: linear-gradient(160deg, #13201a, #2b3a33); color: #fff; }
+.sbgoal__now span { font-size: 11.5px; letter-spacing: .1em; color: #a9e3c4; } .sbgoal__now h3 { margin: 4px 0 6px; font-size: 18px; } .sbgoal__now p { margin: 0; font-size: 13.5px; line-height: 1.7; color: #dfe9e4; }
+.sbgoal__now ul { margin: 8px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.7; color: #fff; }
+.sbgoal__sec { display: grid; gap: 6px; } .sbgoal__sec h5 { margin: 0; font-size: 12px; color: var(--muted); letter-spacing: .06em; }
+.sbgoal__prog { height: 6px; border-radius: 99px; background: rgba(19,32,26,.08); overflow: hidden; } .sbgoal__prog i { display: block; height: 100%; background: #4561d8; }
+.sbgoal__q { padding: 9px 12px; border-radius: 14px; background: #fff; display: grid; gap: 2px; } .sbgoal__q b { font-size: 13.5px; } .sbgoal__q p { margin: 0; font-size: 12.5px; color: var(--muted); line-height: 1.6; } .sbgoal__q small { font-size: 12px; color: #4561d8; }
+.sbgoal__q.is-done { opacity: .55; } .sbgoal__q.is-done b { color: #2f8f5b; } .sbgoal__q.is-now { box-shadow: inset 0 0 0 1.5px var(--blue); }
+.sbgoal__tip { font-size: 12px; color: var(--muted); } .ghost2--s { height: 30px; font-size: 12px; justify-self: start; }
+.sbmapw__box { height: min(62svh, 560px); } .sbmapw__box .sbmap3 { height: 100%; }
+.sbmapw__info { margin-top: 10px; } .sbmapw__card { display: grid; gap: 4px; padding: 12px 14px; border-radius: 16px; background: #fff; }
+.sbmapw__card b { font-size: 16px; } .sbmapw__card span { font-size: 12px; color: var(--muted); } .sbmapw__card p { margin: 0; font-size: 13px; } .sbmapw__card .is-off { color: var(--muted); } .sbmapw__card .is-hot { color: #b5332a; font-weight: 700; } .sbmapw__card .sba { justify-self: start; margin-top: 4px; }
+.sbme__h p { margin: 6px 0 0; font-size: 13px; line-height: 1.7; color: #3a4642; }
+.sbme__s { padding: 0; } .sbme__s > summary { cursor: pointer; display: grid; gap: 4px; padding: 10px 12px; list-style: none; } .sbme__s > summary::-webkit-details-marker { display: none; }
+.sbme__s p { margin: 0; padding: 0 12px 10px; font-size: 12px; line-height: 1.6; color: var(--muted); }
+.sbme__bar { display: block; height: 4px; border-radius: 99px; background: rgba(19,32,26,.08); overflow: hidden; } .sbme__bar i { display: block; height: 100%; background: #4561d8; }
+.sbme__sec { display: grid; gap: 6px; } .sbme__sec h5 { margin: 0; font-size: 12px; color: var(--muted); }
+.sbme__w { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; padding: 10px 12px; border-radius: 14px; background: #fff; } .sbme__w b { font-size: 14px; } .sbme__w span { font-size: 13px; color: #b5532a; text-align: right; } .sbme__w small { grid-column: 1 / -1; font-size: 11.5px; color: var(--muted); }
+.sbme__it, .sbme__sk { padding: 8px 12px; border-radius: 12px; background: #fff; } .sbme__it summary, .sbme__sk summary { cursor: pointer; display: flex; justify-content: space-between; font-size: 13.5px; font-weight: 600; }
+.sbme__it p, .sbme__sk p { margin: 6px 0 0; font-size: 12.5px; color: var(--muted); line-height: 1.6; } .sbme__sk b { font-family: var(--mono); }
+.sbme__more { padding: 8px 12px; border-radius: 14px; background: rgba(255,255,255,.6); } .sbme__more > summary { cursor: pointer; font-weight: 700; font-size: 13px; } .sbme__more > .sbme__sk { margin-top: 6px; }
+.sbe__clue.is-main { box-shadow: inset 0 0 0 2px #4561d8; } .sbclue2.is-main { box-shadow: inset 0 0 0 1.5px #4561d8; }
+@media (max-width: 959px) { .sbtab__b { font-size: 12.5px; } }
 </style>
 </head>
 <body>
@@ -833,6 +881,7 @@ body[data-view="sbx"] main { max-width: 1240px; padding-bottom: 0; }
 <script src="/assets/gsap/gsap.min.js"></script>
 <script src="/assets/dice.js"></script>
 <script src="/assets/flowmap.js"></script>
+<script src="/assets/sbmap.js"></script>
 <script src="/assets/sbxp.js"></script>
 <script>
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], R = (a, b) => a + Math.random() * (b - a);
@@ -1003,7 +1052,7 @@ const waterFx = () => { if (RM) return; for (let i = 0; i < 7; i++) fzAt(R(0, in
 function show(v, force) { if (v === view && !force) { refresh(); return; }
   const old = view ? $('#v-' + view) : null; view = v; document.body.dataset.view = v; renderChat();
   const reveal = () => { if (view !== v) return; VIEWS.forEach(k => { $('#v-' + k).hidden = k !== v; }); updTags(); scrollTo(0, 0); enterView(v); };
-  if (old && !old.hidden && !RM) { gsap.killTweensOf(old); waterFx(); gsap.to(old, { y: -36, opacity: 0, scale: .97, filter: 'blur(8px)', duration: .38, ease: 'power2.in', onComplete: () => { old.hidden = true; gsap.set(old, { clearProps: 'transform,opacity,filter' }); reveal(); } }); }
+  if (old && !old.hidden && !RM) { gsap.killTweensOf(old); waterFx(); gsap.to(old, { y: -36, opacity: 0, scale: .97, filter: 'blur(8px)', duration: .38, ease: 'power2.in', onComplete: () => { if (old.id !== 'v-' + view) old.hidden = true; gsap.set(old, { clearProps: 'transform,opacity,filter' }); reveal(); } }); }
   else reveal(); }
 function enterView(v) {
   if (v === 'join') { $('#nm').value = name; gsap.from('.jorb', { scale: .6, opacity: 0, duration: 1.2, ease: 'elastic.out(1,.5)' }); setTimeout(() => $('#nm').focus(), 300); }
@@ -1406,7 +1455,7 @@ function connect() {
     if (m.type === 'init' && m.build) { if (build0 && build0 !== m.build) { location.reload(); return; } build0 = m.build; }
     if (m.type === 'init') { SV.v = m.sbx || null; SV.first = true; }
     if (m.type === 'init') { if (m.peek) name = m.peek.name || '玩家'; closed = new Set(m.closed || []); reads = Object.fromEntries((m.reads || []).map(r => [r.gate, r])); rolloff = m.rolloff || null; typed = new Set((m.posts || []).map(x => x.id)); votes = Object.fromEntries((m.votes || []).map(v => [v.ask, v])); inited = true; posts = Array.isArray(m.posts) ? m.posts : []; rolls = Array.isArray(m.rolls) ? m.rolls : []; mine = m.mine || {}; setPend(m.pending); chat = Array.isArray(m.chat) ? m.chat : []; auction = m.auction || null; setTable(m, true); route(); renderChat(); }
-    else if (m.type === 'table') { if ('sbx' in m) { SV.v = m.sbx || null; SV.first = true; SV.sceneKey = ''; } if (Array.isArray(m.posts)) { m.posts.forEach(x => typed.add(x.id)); posts = m.posts; mine = m.mine || {}; setPend(m.pending); openId = ''; $('#stage').dataset.id = ''; } setTable(m); route(); if (Array.isArray(m.posts)) refresh(); playFx(); }
+    else if (m.type === 'table') { if (m.sbx) { SV.v = m.sbx; SV.first = true; SV.sceneKey = ''; } if (Array.isArray(m.posts)) { m.posts.forEach(x => typed.add(x.id)); posts = m.posts; mine = m.mine || {}; setPend(m.pending); openId = ''; $('#stage').dataset.id = ''; } setTable(m); route(); if (Array.isArray(m.posts)) refresh(); playFx(); }
     else if (m.type === 'reqres') { pend.delete(pkey(m.kind, m.ask, m.item));
       const say = m.kind === 'item' ? (m.ok ? `${m.item} 已使用` : `${m.item} 没有用成`) : m.ok ? (m.kind === 'seat' ? '可以重新选角色了' : '可以重新选了') : '主持人没有同意'; hold = { text: say, until: Date.now() + 2500 }; toast(say); navigator.vibrate?.(m.ok ? [20, 30, 20] : 40);
       if (m.ok) fzAt(innerWidth / 2, innerHeight * .4, 40); refresh(); }

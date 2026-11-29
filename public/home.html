@@ -861,6 +861,20 @@ html.cur-text .cur, html.cur-text .cur-o { opacity: 0 !important; }
 .sbfight__who { margin: 0; font-size: 13px; color: var(--muted); }
 .sbfight__log { margin: 0; white-space: pre-wrap; font: 12.5px/1.6 "Noto Sans SC", sans-serif; max-height: 200px; overflow-y: auto; }
 .sbfight__act { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.sbx__when em { font-style: normal; font-size: 12.5px; color: #b5532a; font-weight: 700; }
+.sbx__up { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; padding: 10px 14px; border-radius: 16px; background: rgba(255,255,255,.7); font-size: 12.5px; color: var(--muted); }
+.sbx__up b { color: var(--ink); } .sbx__up .is-hot { color: #b5332a; font-weight: 700; }
+.sbpub { padding: 12px 14px; border-radius: 18px; background: rgba(255,255,255,.7); } .sbpub > summary { cursor: pointer; font-weight: 700; font-size: 13px; }
+.sbpub__t { width: 100%; margin: 8px 0 6px; height: 34px; padding: 0 10px; border: 0; border-radius: 10px; background: #fff; box-shadow: inset 0 0 0 1px rgba(19,32,26,.1); font: inherit; font-size: 13px; }
+.sbpub__tasks { margin: 8px 0 0; padding-left: 20px; font-size: 13px; line-height: 1.9; } .sbpub__tasks .is-done { opacity: .5; }
+.sbg.is-fight { box-shadow: 0 6px 24px rgba(208,69,58,.15), inset 0 0 0 1.5px #f0a487; } .sbg.is-raid { box-shadow: inset 0 0 0 1.5px #f0c487; }
+.sbg__raid { margin: 0; padding: 8px 12px; border-radius: 12px; background: #fff0ec; color: #b5332a; font-size: 12.5px; font-weight: 700; }
+.sbg__sug { display: grid; gap: 6px; padding: 10px 12px; border-radius: 14px; background: #f4f7ff; } .sbg__sug > b { font-size: 12px; color: #4561d8; }
+.sbsug { display: grid; grid-template-columns: auto 1fr auto auto; gap: 8px; align-items: center; font-size: 12.5px; } .sbsug__k { font-size: 11px; color: var(--muted); white-space: nowrap; } .sbsug__t { line-height: 1.5; }
+.sbmap__box { height: 520px; margin-top: 10px; } .sbmap__box .sbmap3 { height: 100%; }
+.sbmap__tabs { display: inline-flex; gap: 6px; margin-left: 8px; } .sbmap__tabs .chipx.is-on { background: #13201a; color: #fff; }
+.sbclue li.is-done { opacity: .55; } .sbclue li.is-now b { color: #4561d8; }
 </style>
 </head>
 <body>
@@ -932,6 +946,7 @@ html.cur-text .cur, html.cur-text .cur-o { opacity: 0 !important; }
 <script src="assets/dice.js"></script>
 <script src="assets/winctl.js"></script>
 <script src="assets/flowmap.js"></script>
+<script src="assets/sbmap.js"></script>
 <script src="assets/sbx.js"></script>
 <script src="assets/gsap/CustomEase.min.js"></script>
 <script src="assets/gsap/CustomWiggle.min.js"></script>

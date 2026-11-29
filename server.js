@@ -8,7 +8,7 @@ const { exec, spawn } = require("child_process");
 const qrcode = require("qrcode-generator");
 
 const PUB = path.join(__dirname, "public");
-const BUILD = (() => { try { const h = require("crypto").createHash("sha1"); for (const f of [__filename, path.join(PUB, "home.html"), path.join(PUB, "p.html"), path.join(PUB, "start.html"), path.join(PUB, "install.html"), path.join(PUB, "assets/flowmap.js"), path.join(PUB, "assets/sbx.js"), path.join(PUB, "assets/sbxp.js")]) h.update(fs.readFileSync(f)); const wv = path.join(PUB, "win/JbsWindow.exe"); if (fs.existsSync(wv)) h.update(fs.readFileSync(wv)); return h.digest("hex").slice(0, 12); } catch { return "dev"; } })();
+const BUILD = (() => { try { const h = require("crypto").createHash("sha1"); for (const f of [__filename, path.join(PUB, "home.html"), path.join(PUB, "p.html"), path.join(PUB, "start.html"), path.join(PUB, "install.html"), path.join(PUB, "assets/flowmap.js"), path.join(PUB, "assets/sbx.js"), path.join(PUB, "assets/sbxp.js"), path.join(PUB, "assets/sbmap.js")]) h.update(fs.readFileSync(f)); const wv = path.join(PUB, "win/JbsWindow.exe"); if (fs.existsSync(wv)) h.update(fs.readFileSync(wv)); return h.digest("hex").slice(0, 12); } catch { return "dev"; } })();
 const DATA = process.env.JBS_DATA || path.join(os.homedir(), ".jubensha-workshop");
 const BLOBS = path.join(DATA, "blobs");
 fs.mkdirSync(BLOBS, { recursive: true });
@@ -658,7 +658,12 @@ async function closeAsk(req, res){
 async function seat(req, res){
   let b; try { b = JSON.parse(await readBody(req, 4096)); } catch { return json(res, 400, { code:"bad_json" }); }
   const role = str(b.role, 24);
-  if (isHost(req) && b.host === true) { if (b.release) delete live.seats[role]; syncTable(); return json(res, 200, { ok:true }); }
+  if (isHost(req) && b.host === true) {
+    if (b.assign && typeof b.assign === "object") { const id = str(b.assign.id, 40).replace(/[^\w-]/g, ""), to = str(b.assign.role, 24);
+      if (!id || !to) return json(res, 400, { code:"bad_assign" });
+      for (const r of Object.keys(live.seats)) if (live.seats[r].id === id) delete live.seats[r];
+      live.seats[to] = { id, name:chatName(id) }; syncTable(); return json(res, 200, { ok:true }); }
+    if (b.release) delete live.seats[role]; syncTable(); return json(res, 200, { ok:true }); }
   const id = str(b.id, 40).replace(/[^\w-]/g, ""), name = str(b.name, 16).trim() || "玩家";
   if (!id) return json(res, 400, { code:"bad_id" });
   const cur = roleOf(id);
@@ -685,7 +690,8 @@ async function library(req, res){
   if (req.method === "GET") return json(res, 200, { items:readJSON(LIB_F, []) });
   if (req.method !== "PUT") return json(res, 405, { code:"method" });
   let buf; try { buf = await readBody(req, 50 * 1024 * 1024); if (!Array.isArray(JSON.parse(buf))) throw 0; } catch { return json(res, 400, { code:"bad_json" }); }
-  fs.writeFile(LIB_F + ".tmp", buf, e => { if (e) return json(res, 500, { code:"write" }); fs.rename(LIB_F + ".tmp", LIB_F, e2 => json(res, e2 ? 500 : 200, { ok:!e2 })); });
+  const tmp = LIB_F + "." + crypto.randomBytes(4).toString("hex") + ".tmp"; // 同时保存好几次时各写各的临时文件，免得互相改名失败
+  fs.writeFile(tmp, buf, e => { if (e) return json(res, 500, { code:"write" }); fs.rename(tmp, LIB_F, e2 => { if (e2) fs.unlink(tmp, () => {}); json(res, e2 ? 500 : 200, { ok:!e2 }); }); });
 }
 const ENT = { amp:"&", lt:"<", gt:">", quot:'"', apos:"'", nbsp:" ", middot:"·", hellip:"…", mdash:"—", ldquo:"“", rdquo:"”", lsquo:"‘", rsquo:"’" };
 const unent = s => s.replace(/&(#x[\da-f]+|#\d+|\w+);/gi, (m, e) => { if (e[0] !== "#") return ENT[e.toLowerCase()] ?? m; try { return String.fromCodePoint(e[1].toLowerCase() === "x" ? parseInt(e.slice(2), 16) : +e.slice(1)); } catch { return m; } });
