@@ -258,7 +258,10 @@ main > * { min-width: 0; }
 .skdesc { margin: -2px 0 0; padding: 7px 11px; border-radius: 12px; background: rgba(111,140,255,.1); font: 600 12px/1.6 "Noto Sans SC", sans-serif; color: #3348a4; }
 .facesel { flex: 1; min-width: 0; height: 44px; border: 0; outline: 0; border-radius: 999px; padding: 0 16px; background: #fff; box-shadow: inset 0 0 0 1px rgba(19,32,26,.08); font: 700 14px var(--sans); color: var(--ink); cursor: pointer; }
 .d100row { display: grid; gap: 8px; }
-.d100row[hidden], .rollf[hidden], .diego[hidden] { display: none !important; }
+.d100row[hidden], .rollf[hidden], .diego[hidden], .cntrow[hidden] { display: none !important; }
+.cntrow { display: flex; align-items: center; justify-content: center; gap: 12px; font: 800 15px "Noto Sans SC", sans-serif; color: #3d4a6b; }
+.cntrow b { min-width: 2ch; text-align: center; font: 900 24px "DM Mono", ui-monospace, monospace; color: var(--ink); }
+.cnt__b { width: 40px; height: 40px; border: 0; border-radius: 50%; background: #eef2fb; font: 900 20px sans-serif; color: var(--ink); }
 .rollf { display: flex; gap: 6px; }
 .rollf input { flex: 1; min-width: 0; height: 38px; border: 0; outline: 0; border-radius: 999px; padding: 0 14px; background: #fff; box-shadow: inset 0 0 0 1px rgba(19,32,26,.08); font: 500 14px var(--mono); color: var(--ink); }
 .rollf button { flex: none; height: 38px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--ink); color: #fff; font-size: 13px; font-weight: 800; }
@@ -661,15 +664,14 @@ body.peek .chatb { display: none; }
       <div class="diehero">
         <button class="diego die bub" id="diego" type="button" aria-label="点击掷骰"><span id="dieface">掷骰</span></button>
         <select class="facesel" id="facesel" aria-label="选择掷骰方式">
-          <option value="100">技能检定（掷 1～100）</option>
-          <option value="6">普通骰子（掷 1～6）</option>
-          <option value="10">十面骰（掷 1～10）</option>
-          <option value="20">二十面骰（掷 1～20）</option>
-          <option value="12">十二面骰（掷 1～12）</option>
-          <option value="8">八面骰（掷 1～8）</option>
-          <option value="4">四面骰（掷 1～4）</option>
-          <option value="3">三面骰（掷 1～3）</option>
-          <option value="custom">多颗组合骰（自定义）</option>
+          <option value="100">百面骰子（技能检定）</option>
+          <option value="6">六面骰子</option>
+          <option value="10">十面骰子</option>
+          <option value="20">二十面骰子</option>
+          <option value="12">十二面骰子</option>
+          <option value="8">八面骰子</option>
+          <option value="4">四面骰子</option>
+          <option value="3">三面骰子</option>
         </select>
       </div>
       <div class="d100row" id="d100row">
@@ -679,7 +681,7 @@ body.peek .chatb { display: none; }
         </div>
         <div class="bprow" id="bprow" role="group" aria-label="奖惩骰"></div>
       </div>
-      <form class="rollf" id="rollf" hidden autocomplete="off"><input id="rexpr" placeholder="如 2d6 表示掷 2 颗 1～6 骰相加" aria-label="自定义组合骰"><button type="submit">掷</button></form>
+      <div class="cntrow" id="cntrow" hidden role="group" aria-label="投几次"><span>投</span><button type="button" class="cnt__b" id="cntdn" aria-label="少投一次">−</button><b id="cntn">1</b><button type="button" class="cnt__b" id="cntup" aria-label="多投一次">+</button><span>次</span></div>
       <div class="rolls" id="rolls"></div>
     </section>
    </aside>
@@ -716,6 +718,7 @@ body.peek .chatb { display: none; }
 <div class="death" id="death" hidden role="alert"><div class="death__in"><b class="death__t"></b><p class="death__s"></p></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="/assets/gsap/gsap.min.js"></script>
+<script src="/assets/dice.js"></script>
 <script src="/assets/flowmap.js"></script>
 <script>
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], R = (a, b) => a + Math.random() * (b - a);
@@ -1286,7 +1289,7 @@ function connect() {
     else if (m.type === 'chat' && m.msg) onChat(m.msg);
     else if (m.type === 'auction') onAuction(m.auction || null);
     else if (m.type === 'reset') { reads = {}; rolloff = null; rollSeen = {}; posts = []; role = ''; skipped = false; prevMe = null; openId = ''; mine = {}; pend = new Set(); chat = []; auction = null; renderChat(); route(); }
-    else if (m.type === 'roll' && m.entry) { if (!rolls.some(x => x.t && x.t === m.entry.t && x.who === m.entry.who && x.total === m.entry.total)) rolls.push(m.entry); renderRolls(); if (m.entry.check && view === 'room') renderCheck(); if (SCREEN || m.entry.who !== rollName() || m.entry.host) popRoll(m.entry, true); } };
+    else if (m.type === 'roll' && m.entry) { if (!rolls.some(x => x.id && x.id === m.entry.id)) rolls.push(m.entry); renderRolls(); if (m.entry.check && view === 'room') renderCheck(); if (SCREEN || m.entry.who !== rollName() || m.entry.host) popRoll(m.entry, true); } };
 }
 function setTable(m, first) {
   table = m.table || null; seats = m.seats || {}; role = m.role || ''; updTags();
@@ -1538,17 +1541,20 @@ function renderFoes() { const box = $('#foes'), list = SCREEN || meRole() ? (tab
 /* 检定：主持人发起后，轮到我的就点「掷骰」，点数不超过目标值算成功 */
 function renderCheck() { const box = $('#chkc'), me = meRole(); if (SCREEN || !me) { box.hidden = true; return; }
   const p = [...posts].reverse().find(x => x.check && x.check.targets && me in x.check.targets); if (!p) { box.hidden = true; box.dataset.id = ''; return; }
-  const c = p.check, tgt = c.targets[me], mineRoll = rolls.find(e => e.check === c.id && e.role === me), res = posts.find(x => x.to === me && x.t >= p.t && (x.title || '').startsWith(c.label + ' · ')), newer = posts.some(x => x.t > p.t && !x.check && (!x.to || x.to === 'all'));
+  const c = p.check, tgt = c.targets[me], mine2 = rolls.filter(e => e.check === c.id && e.role === me), mineRoll = mine2[mine2.length - 1], res = posts.find(x => x.to === me && x.t >= p.t && (x.title || '').startsWith(c.label + ' · ')), newer = posts.some(x => x.t > p.t && !x.check && (!x.to || x.to === 'all'));
   if ((mineRoll || res) && newer) { box.hidden = true; return; }
-  if (!mineRoll && res) { box.hidden = false; box.dataset.id = c.id; const ok = /成功$/.test(res.title); box.replaceChildren(el('p', 'chk__t', c.label), el('b', 'chk__r ' + (ok ? 'is-ok' : 'is-bad'), (res.text.match(/^\D*(\d+) 点/) || [])[1] || (ok ? '✓' : '✗')), el('span', 'chk__lv', ok ? '成功' : '失败')); return; }
-  box.hidden = false; const was = box.dataset.id; box.dataset.id = c.id;
-  const h = el('p', 'chk__t', c.label), g = el('p', 'chk__g', `掷 1～100，点数 ≤ ${tgt} 就成功`);
-  if (!mineRoll) { const b = el('button', 'okb rollb', '掷骰'); b.type = 'button'; b.addEventListener('click', async () => { b.disabled = true; const m = mid(b); burst(m.x, m.y, m.r, 20);
-      try { const r = await fetch('/api/roll', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ expr: '1d100', skill: tgt, label: c.label, check: c.id, pid, name: rollName() }) });
-        if (r.ok) { const e = (await r.json()).entry; rolls.push(e); popRoll(e, false); renderCheck(); } else { b.disabled = false; toast('没掷出去，再试一次'); } } catch (_) { b.disabled = false; toast('连不上工坊'); } });
+  if (!mineRoll && res) { box.hidden = false; box.dataset.id = c.id; const ok = /成功$/.test(res.title); box.replaceChildren(el('p', 'chk__t', c.label), el('b', 'chk__r ' + (ok ? 'is-ok' : 'is-bad'), (res.text.match(/(\d+) 点/) || [])[1] || (ok ? '✓' : '✗')), el('span', 'chk__lv', res.title.split(' · ').pop())); return; }
+  box.hidden = false;
+  const doRoll = async (b, label) => { b.disabled = true; const m = mid(b); burst(m.x, m.y, m.r, 20);
+    try { const r = await fetch('/api/roll', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ expr: '1d100', skill: tgt, bp: c.bp || 0, label, check: c.id, pid, name: rollName() }) });
+      if (r.ok) { const e = (await r.json()).entry; if (!rolls.some(x => x.id && x.id === e.id)) rolls.push(e); popRoll(e, false); renderCheck(); } else { b.disabled = false; toast('没掷出去，再试一次'); } } catch (_) { b.disabled = false; toast('连不上工坊'); } }; const was = box.dataset.id; box.dataset.id = c.id;
+  const h = el('p', 'chk__t', c.label), g = el('p', 'chk__g', `掷 1～100，点数 ≤ ${tgt} 就成功${c.bp > 0 ? `（${c.bp} 个奖励骰）` : c.bp < 0 ? `（${-c.bp} 个惩罚骰）` : ''}`);
+  if (!mineRoll) { const b = el('button', 'okb rollb', '掷骰'); b.type = 'button'; b.addEventListener('click', () => doRoll(b, c.label));
     box.replaceChildren(h, g, b); if (was !== c.id) gsap.fromTo(box, { y: 30, opacity: 0, scale: .96 }, { y: 0, opacity: 1, scale: 1, duration: .7, ease: 'back.out(1.8)', clearProps: 'transform,opacity' }); return; }
-  const ok = mineRoll.total <= tgt && mineRoll.total !== 100, r = el('b', 'chk__r ' + (ok ? 'is-ok' : 'is-bad'), String(mineRoll.total));
-  box.replaceChildren(h, g, r, el('span', 'chk__lv', ok ? '成功' : '失败')); }
+  const r2 = posts.filter(x => x.to === me && x.t >= p.t && (x.title || '').startsWith(c.label + ' · ')).pop(), word = r2 ? r2.title.split(' · ').pop() : mineRoll.total <= tgt && mineRoll.total !== 100 ? '成功' : '失败', ok = /成功$/.test(word), r = el('b', 'chk__r ' + (ok ? 'is-ok' : 'is-bad'), String(mineRoll.total));
+  const kids = [h, g, r, el('span', 'chk__lv', mine2.length > 1 ? '孤注一掷 · ' + word : word)];
+  if (c.push && r2 && word === '失败' && mine2.length === 1) { const pb = el('button', 'okb rollb', '孤注一掷，再掷一次'); pb.type = 'button'; pb.addEventListener('click', () => doRoll(pb, c.label + '（孤注一掷）')); kids.push(el('p', 'chk__g', '再失败的话，后果会更糟。'), pb); }
+  box.replaceChildren(...kids); }
 function renderRoom(first, fresh) { renderFoes(); renderCheck(); renderMine(); renderAuc(); renderRoll(); renderChoose(); renderDice(); renderPriv(fresh); renderPub(first, fresh);
   { const pub = posts.filter(x => !x.to || x.to === 'all'), last = pub[pub.length - 1], ch = $('#choose'); $('.box--now').hidden = !SCREEN && !ch.hidden && !!last && ch.dataset.pid === last.id; } $('#v-room').classList.toggle('has-side', !$('#mine').hidden || !$('#dicebox').hidden); }
 function zoom(src, title) {
@@ -1615,28 +1621,25 @@ function zoom(src, title) {
 }
 
 /* 骰子：只有用骰子的跑团才出现，统一用通俗中文说明 */
-let diceBp = 0, diceLabel = '';
+let diceBp = 0, diceLabel = '', diceN = 1;
 const bpLabel = bp => bp > 0 ? `奖${bp}` : bp < 0 ? `惩${-bp}` : '';
+/* 骰子一律说成「几面骰子投几次」 */
 const fmtDiceExpr = (expr, e) => {
   const s = String(expr || '').trim().toLowerCase();
-  if (s === '1d100') return (e?.label || e?.skill) ? '检定' : '1～100';
-  const m1 = /^1d(\d+)$/.exec(s);
-  if (m1) return `1～${m1[1]} 点`;
-  const mn = /^(\d+)d(\d+)(.*)$/.exec(s);
-  if (mn) return `${mn[1]}颗${mn[2]}面骰${mn[3] || ''}`;
-  return expr || '';
+  if (s === '1d100' && (e?.label || e?.skill)) return '检定';
+  return s.split('+').map(t => { const m = /^(\d*)d(\d+)$/.exec(t.trim()); return m ? `${m[2]}面骰子投${+m[1] || 1}次` : t.trim(); }).join(' + ') || expr || '';
 };
-const fsel = $('#facesel'), dieGo = $('#diego'), dieFace = $('#dieface'), dieHint = $('#diehint'), d100Row = $('#d100row'), rollForm = $('#rollf'), dieHelp = $('#diehelp'), dieGuide = $('#dieguide'), skDesc = $('#skdesc');
+const fsel = $('#facesel'), dieGo = $('#diego'), dieFace = $('#dieface'), dieHint = $('#diehint'), d100Row = $('#d100row'), rollForm = $('#cntrow'), dieHelp = $('#diehelp'), dieGuide = $('#dieguide'), skDesc = $('#skdesc');
 if (dieHelp && dieGuide) dieHelp.addEventListener('click', () => { dieGuide.hidden = !dieGuide.hidden; dieHelp.textContent = dieGuide.hidden ? '？说明' : '收起说明'; });
 const syncDieUi = () => {
-  const f = fsel ? fsel.value : '100', is100 = f === '100', isCust = f === 'custom';
+  const f = fsel ? fsel.value : '100', is100 = f === '100', isCust = false;
   if (d100Row) d100Row.hidden = !is100;
-  if (rollForm) rollForm.hidden = !isCust;
-  if (dieGo) dieGo.hidden = isCust;
+  if (rollForm) rollForm.hidden = is100; if ($('#cntn')) $('#cntn').textContent = diceN;
+  if (dieGo) dieGo.hidden = false;
   $$('.bp__b', '#bprow').forEach(b => b.classList.toggle('is-on', +b.dataset.v === diceBp));
   const t = bpLabel(diceBp);
   if (dieFace) dieFace.textContent = '掷骰';
-  if (dieHint) dieHint.textContent = is100 ? (t ? `不超过数值即成功 · ${t}` : '掷 1～100，不超过数值即成功') : isCust ? '输入组合后点击掷' : `随机掷出 1～${f} 点`;
+  if (dieHint) dieHint.textContent = is100 ? (t ? `不超过数值即成功 · ${t}` : '掷 1～100，不超过数值即成功') : `${f}面骰子投${diceN}次${diceN > 1 ? '，点数相加' : ''}`;
 };
 function updateSkDesc() {
   if (!skDesc) return;
@@ -1673,7 +1676,7 @@ function renderRolls() { const box = $('#rolls'); box.replaceChildren(...rolls.s
   d.append(`${e.who} · ${tag} → `, el('b', '', String(e.total)));
   if (e.rolls?.length > 1) d.append(' ', el('span', '', '(' + e.rolls.join(e.bp ? '/' : '+') + ')'));
   if (e.level) d.append(' ', el('span', 'lv lv--' + e.level, e.level + (e.skill ? `（目标 ${e.skill}）` : ''))); return d; })); }
-function popRoll(e, small) {
+function popRoll(e, small) { if (window.DiceFX) { DiceFX.throw(e, { small }); fzAt(innerWidth / 2, innerHeight * .42, e.level === '大成功' || e.level === '大失败' ? 60 : 20); return; }
   const p = el('div', 'pop bub'); p.append(el('b', '', '0'), el('span', '', `${e.who} · ${e.label ? e.label + ' · ' : ''}${fmtDiceExpr(e.expr, e)}${e.bp ? '（' + bpLabel(e.bp) + '）' : ''}`));
   if (e.level) p.append(el('span', 'lv lv--' + e.level, e.level));
   document.body.append(p); const o = { v: 0 }, b = p.querySelector('b');
@@ -1687,7 +1690,7 @@ async function sendRoll(expr, isD100) {
     const r = await fetch('/api/roll', { method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ expr, skill: isD100 ? Math.floor(+$('#skill').value || 0) : 0, bp: isD100 ? diceBp : 0, label: isD100 ? diceLabel : '', name: rollName() }) });
     if (r.ok) popRoll((await r.json()).entry, false);
-    else { const j = await r.json().catch(() => ({})); if (j.code === 'bad_dice') toast('组合格式示例：2d6（掷 2 颗六面骰相加）'); }
+    else toast('没掷出去，再试一次');
   } catch (_) {}
 }
 const bprow = $('#bprow');
@@ -1696,13 +1699,14 @@ const bprow = $('#bprow');
   b.addEventListener('click', () => { diceBp = diceBp === v && v !== 0 ? 0 : v; syncDieUi(); }); bprow.append(b);
 });
 if (dieGo) dieGo.addEventListener('click', () => {
-  const f = fsel ? fsel.value : '100'; if (f === 'custom') { rollForm?.requestSubmit(); return; }
+  const f = fsel ? fsel.value : '100';
   gsap.fromTo(dieGo, { rotation: -18, scale: .88 }, { rotation: 0, scale: 1, duration: .7, ease: 'elastic.out(1,.35)', clearProps: 'transform' });
-  sendRoll('1d' + f, f === '100');
+  sendRoll((f === '100' ? 1 : diceN) + 'd' + f, f === '100');
 });
-if (fsel) fsel.addEventListener('change', () => { syncDieUi(); if (fsel.value === 'custom') setTimeout(() => $('#rexpr')?.focus(), 40); });
+if (fsel) fsel.addEventListener('change', () => syncDieUi());
+$('#cntdn').addEventListener('click', () => { diceN = Math.max(1, diceN - 1); syncDieUi(); });
+$('#cntup').addEventListener('click', () => { diceN = Math.min(10, diceN + 1); syncDieUi(); });
 syncDieUi();
-$('#rollf').addEventListener('submit', e => { e.preventDefault(); const v = $('#rexpr').value.trim(); if (v) sendRoll(v, /^\s*1?d100\s*$/i.test(v)); });
 
 /* 和主持人私聊 */
 const chatKey = () => 'jbs.chat.' + (table?.key || '');

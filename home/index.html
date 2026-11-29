@@ -203,7 +203,10 @@ button, nav, .bar, .logo, .vtabs, .jcard, .thumb, label { user-select: none; -we
 .dieopt { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .facesel { flex: 1; min-width: 120px; height: 36px; border: 0; outline: 0; border-radius: 999px; padding: 0 14px; background: #fff; box-shadow: inset 0 0 0 1px rgba(19,32,26,.08); font: 700 13px var(--font-text); color: var(--ink); cursor: pointer; }
 .d100row { display: grid; gap: 7px; }
-.d100row[hidden], .rollf[hidden], .diego[hidden] { display: none !important; }
+.d100row[hidden], .rollf[hidden], .diego[hidden], .cntrow[hidden] { display: none !important; }
+.cntrow { display: flex; align-items: center; justify-content: center; gap: 10px; font: 800 14px "Noto Sans SC", sans-serif; color: #3d4a6b; }
+.cntrow b { min-width: 2ch; text-align: center; font: 900 20px var(--font-mono); color: var(--ink); }
+.cnt__b { width: 34px; height: 34px; border: 0; border-radius: 50%; background: #eef2fb; font: 900 18px sans-serif; }
 .log { list-style: none; margin: 0; padding: 2px; overflow: auto; min-height: 120px; display: grid; gap: 6px; align-content: start; flex: 1 1 140px; }
 .log li { display: flex; align-items: baseline; gap: 8px; font-size: 13px; padding: 8px 10px; border-radius: 12px; background: rgba(255,255,255,.62); }
 .log .who { font-weight: 700; max-width: 7em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: none; }
@@ -875,6 +878,7 @@ html.cur-text .cur, html.cur-text .cur-o { opacity: 0 !important; }
 <div class="bye" id="bye" hidden><span class="bub"></span><p>工坊已关闭</p></div>
 
 <script src="assets/gsap/gsap.min.js"></script>
+<script src="assets/dice.js"></script>
 <script src="assets/flowmap.js"></script>
 <script src="assets/gsap/CustomEase.min.js"></script>
 <script src="assets/gsap/CustomWiggle.min.js"></script>
@@ -1281,14 +1285,11 @@ if (SERVER) { const es = new EventSource('/api/live?role=host'); es.onmessage = 
 const hhmm = t => { const d = new Date(t || Date.now()); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
 const srcOfBlk = (f, b) => { const raw = b?.src || (b?.asset && f?.assets?.[b.asset]) || ''; return typeof raw === 'string' && raw.startsWith('@') ? (f?.assets?.[raw.slice(1)] || '') : raw; };
 const bpTxt = bp => bp > 0 ? `奖${bp}` : bp < 0 ? `惩${-bp}` : '';
+/* 骰子一律说成「几面骰子投几次」 */
 const fmtDiceExpr = (expr, e) => {
   const s = String(expr || '').trim().toLowerCase();
-  if (s === '1d100') return (e?.label || e?.skill) ? '检定' : '1～100';
-  const m1 = /^1d(\d+)$/.exec(s);
-  if (m1) return `1～${m1[1]} 点`;
-  const mn = /^(\d+)d(\d+)(.*)$/.exec(s);
-  if (mn) return `${mn[1]}颗${mn[2]}面骰${mn[3] || ''}`;
-  return expr || '';
+  if (s === '1d100' && (e?.label || e?.skill)) return '检定';
+  return s.split('+').map(t => { const m = /^(\d*)d(\d+)$/.exec(t.trim()); return m ? `${m[2]}面骰子投${+m[1] || 1}次` : t.trim(); }).join(' + ') || expr || '';
 };
 function logRow(e) {
   const li = el('li'); li.append(el('span', 'who', e.who || ''));
@@ -1301,7 +1302,7 @@ function logRow(e) {
 function renderLog() { const ol = $('#log'); if (!ol) return; ol.replaceChildren(...S.log.slice(-80).reverse().map(logRow)); }
 function onLog(e) { if (!e) return; S.log.push(e); if (S.log.length > 300) S.log.shift();
   const ol = $('#log'); if (ol) { const li = logRow(e); ol.prepend(li); gsap.from(li, { y: -16, opacity: 0, scale: .96, duration: .6, ease: 'back.out(2)' }); }
-  if (e.kind === 'roll') { showRes(e); if (e.check) onCheckRoll(e); } }
+  if (e.kind === 'roll') { showRes(e); if (window.DiceFX && S.view === 'table') DiceFX.throw(e, { small: !e.host }); if (e.check) onCheckRoll(e); } }
 function showRes(e) {
   const db = $('#dicebdg');
   if (db) { db.hidden = false; db.textContent = String(e.total); const hot = e.level === '大成功' || e.level === '大失败'; db.classList.toggle('is-hot', hot); db.classList.toggle('is-accent', !hot); }
@@ -1521,10 +1522,10 @@ function diceWidget() {
   go.setAttribute('aria-label', '点击掷骰'); go.title = '点击掷骰'; go.append(gs);
   hero.append(go, res);
   const bar = el('div', 'dieopt'), sel = el('select', 'facesel'); sel.setAttribute('aria-label', '选择掷骰类型');
-  [['100', '技能检定（掷 1～100）'], ['6', '普通骰子（掷 1～6）'], ['10', '十面骰（掷 1～10）'], ['20', '二十面骰（掷 1～20）'], ['12', '十二面骰（掷 1～12）'], ['8', '八面骰（掷 1～8）'], ['4', '四面骰（掷 1～4）'], ['3', '三面骰（掷 1～3）'], ['custom', '多颗组合骰（自定义）']].forEach(([v, t]) => {
+  [['100', '百面骰子（技能检定）'], ['6', '六面骰子'], ['10', '十面骰子'], ['20', '二十面骰子'], ['12', '十二面骰子'], ['8', '八面骰子'], ['4', '四面骰子'], ['3', '三面骰子']].forEach(([v, t]) => {
     const o = el('option', '', t); o.value = v; sel.append(o);
   });
-  sel.value = S.dieFace;
+  sel.value = S.dieFace === 'custom' ? '100' : S.dieFace;
   const lab = el('label', 'hidt'), cb = el('input'); cb.type = 'checkbox'; cb.id = 'hid'; cb.checked = !!S.hid;
   cb.addEventListener('change', () => { S.hid = cb.checked; });
   lab.append(cb, el('span', 'sw'), '暗骰');
@@ -1537,25 +1538,23 @@ function diceWidget() {
     const b = btn('bp__b ' + cls, t, () => { S.bp = S.bp === v && v !== 0 ? 0 : v; upd(); }); b.dataset.v = v; bprow.append(b);
   });
   d100.append(sr, bprow);
-  const rf = el('form', 'rollf'), ri = el('input'); ri.placeholder = '如 2d6 表示掷 2 颗 1～6 骰相加'; ri.setAttribute('aria-label', '自定义组合骰');
-  const rb2 = btn('mini-b', '掷'); rb2.type = 'submit';
-  rf.append(ri, rb2);
+  const rf = el('div', 'cntrow'), cn = el('b', '', String(S.diceN || 1)), cnt = d => { S.diceN = Math.max(1, Math.min(10, (S.diceN || 1) + d)); cn.textContent = S.diceN; };
+  rf.append(el('span', '', '投'), btn('cnt__b', '−', () => cnt(-1)), cn, btn('cnt__b', '+', () => cnt(1)), el('span', '', '次'));
   const upd = () => {
     const f = sel.value; S.dieFace = f;
-    const is100 = f === '100', isCust = f === 'custom';
-    d100.hidden = !is100; rf.hidden = !isCust; go.hidden = isCust;
+    const is100 = f === '100';
+    d100.hidden = !is100; rf.hidden = is100; go.hidden = false;
     $$('.bp__b', bprow).forEach(b => b.classList.toggle('is-on', +b.dataset.v === (S.bp || 0)));
     gs.textContent = '掷骰';
   };
   const rollNow = () => {
-    const f = sel.value; if (f === 'custom') { rf.requestSubmit(); return; }
+    const f = sel.value;
     const is100 = f === '100';
     gsap.fromTo(go, { rotation: -18, scale: .88 }, { rotation: 0, scale: 1, duration: .7, ease: 'elastic.out(1,.35)', clearProps: 'transform' });
-    api.roll('1d' + f, is100 ? Math.floor(+sk.value || 0) : 0, cb.checked, is100 ? (S.bp || 0) : 0);
+    api.roll((is100 ? 1 : S.diceN || 1) + 'd' + f, is100 ? Math.floor(+sk.value || 0) : 0, cb.checked, is100 ? (S.bp || 0) : 0);
   };
   rb.title = '点击再掷一次'; rb.style.cursor = 'pointer'; rb.addEventListener('click', rollNow);
-  sel.addEventListener('change', () => { upd(); if (sel.value === 'custom') setTimeout(() => ri.focus(), 40); });
-  rf.addEventListener('submit', e => { e.preventDefault(); const v = ri.value.trim(); if (!v) return; const is100 = /^\s*1?d100\s*$/i.test(v); api.roll(v, is100 ? Math.floor(+sk.value || 0) : 0, cb.checked, is100 ? (S.bp || 0) : 0); });
+  sel.addEventListener('change', () => upd());
   upd();
   return [hero, bar, d100, rf]; }
 function dicePane() {
@@ -2084,7 +2083,7 @@ function upkeepEl(it, s, b, bi) { const f = it.flow, p = playOf(it), key = `upke
   w.append(h); if (b.text) w.append(el('p', '', b.text)); return w; }
 /* ---------- 按流程开桌：步骤、选项结果一键生效、角色数值与位分、拍卖成交、结局 ---------- */
 const statName = (f, k) => (f.stats || []).find(s => s.key === k)?.name || k;
-const dtxt = (f, d) => Object.entries(d || {}).filter(([, v]) => typeof v === 'number').map(([k, v]) => `${statName(f, k)} ${v > 0 ? '+' : ''}${v}`).join('，');
+const dtxt = (f, d) => Object.entries(d || {}).map(([k, v]) => { if (typeof v === 'number') return `${statName(f, k)} ${v > 0 ? '+' : ''}${v}`; const m = /^([+-])?(\d*)d(\d+)$/i.exec(String(v).trim()); return m ? `${statName(f, k)} ${m[1] === '-' ? '减' : '加'}（${m[3]}面骰子投${+m[2] || 1}次）` : ''; }).filter(Boolean).join('，');
 const rankOf = (f, v) => { const r = f.ranks; if (!r) return ''; const hit = (r.list || []).find(x => v >= x.min); return hit ? hit.name : (r.floor || ''); };
 const tierFor = (tiers, v) => tiers.find(t => (!('max' in t) || v <= t.max) && (!('min' in t) || v >= t.min)) || tiers[tiers.length - 1];
 function playOf(it) {
@@ -2518,12 +2517,13 @@ const hasDice = d => Object.values(d || {}).some(v => typeof v === 'string' && /
 function runOutcome(it, o, oc, role, askId) { const f = it.flow, p = playOf(it), lines = []; const applyD = (it_, r, d, why) => d && hurt(it_, r, d, why, { attack: false });
   const who0 = (oc.all || oc.who === '全员') ? f.roles.map(r => r.name) : role ? [role] : [];
   if (oc.multi) for (const [r, d] of Object.entries(oc.multi)) applyD(it, r, rollD(d), o.label);
-  else for (const r of who0) { const d = rollD(oc.d); applyD(it, r, d, o.label); if (hasDice(oc.d)) lines.push((who0.length > 1 ? r + ' ' : '') + dtxt(f, d)); }
+  else for (const r of who0) { const d = rollD(oc.d), ik = f.insanity?.stat || 'san', was = +p.stats[r]?.[ik] || 0; applyD(it, r, d, o.label); if (hasDice(oc.d)) lines.push((who0.length > 1 ? r + ' ' : '') + dtxt(f, d));
+    if (f.insanity && d?.[ik] < 0) lines.push(...insanityLines(it, r, was - (+p.stats[r]?.[ik] || 0), +p.stats[r]?.[ik] || 0)); }
   for (const r of who0) for (const [k, v] of Object.entries(oc.set || {})) applyD(it, r, { [k]: v - (+p.stats[r]?.[k] || 0) }, o.label);
   if (oc.also) for (const [r, d] of Object.entries(oc.also)) applyD(it, r, rollD(d), `${role || ''}选${o.label}`);
-  if (oc.check && role) { const c = oc.check, roll = 1 + Math.floor(rnd() * 100), tgt = checkTarget(it, c, role), ok = roll !== 100 && roll <= tgt && !(tgt < 50 && roll >= 96), sub = (ok ? c.pass : c.fail) || {}, name = checkName(f, c);
-    const r2 = runOutcome(it, { label: name }, sub, role, askId); api.note(`${role} ${c.hidden ? '暗骰' : ''}${name}：${roll}/${tgt} ${ok ? '成功' : '失败'}`);
-    if (!c.hidden) lines.push(`${name}：${roll} 点，目标 ≤ ${tgt}，${ok ? '成功' : '失败'}。`, ...(sub.text ? [sub.text] : []), ...r2.lines); }
+  if (oc.check && role) { const c = oc.check, roll = d100(+c.bp || 0), tgt = checkTarget(it, c, role), g = gradeOf(roll, checkBase(it, c, role)), ok = passOf(g, c.level), sub = (g === '大成功' && c.crit) || (g === '大失败' && c.fumble) || (ok ? c.pass : c.fail) || {}, name = checkName(f, c);
+    const r2 = runOutcome(it, { label: name }, sub, role, askId), word = ok ? g : g === '大失败' ? '大失败' : '失败'; api.note(`${role} ${c.hidden ? '暗骰' : ''}${name}：${roll}/${tgt} ${word}`);
+    if (!c.hidden) lines.push(`${name}：${roll} 点，目标 ≤ ${tgt}，${word}。`, ...(sub.text ? [sub.text] : []), ...r2.lines); }
   const who = (oc.all || oc.who === '全员' || !role) ? f.roles.map(r => r.name) : [role], where = `${f.steps[p.step]?.title || ''} · ${short(o.label)}`;
   for (const r of who) { const inv = p.items[r] || (p.items[r] = []);
     for (const n of [].concat(oc.gain || [], oc.tag || [])) { if (!inv.includes(n)) inv.push(n); p.got[n] ||= where; }
@@ -2555,30 +2555,47 @@ function applyAnswers(it, b, askId) { const ans = S.answers[askId] || {}, roles 
   toast(n ? `已按 ${n} 位玩家的选择生效` : '都已生效'); refreshAsks(askId); if (playOf(it).cgo[askId]) renderStep(it, true); }
 /* 检定：玩家在手机上自己掷 d100（暗骰由主持人掷），点数 ≤ 目标值成功；困难 = 一半，极难 = 五分之一 */
 const LV = { 常规: 1, 困难: 2, 极难: 5 };
-function checkTarget(it, b, role) { const f = it.flow, r = f.roles.find(x => x.name === role), st = playOf(it).stats[role] || {};
+function checkBase(it, b, role) { const f = it.flow, r = f.roles.find(x => x.name === role), st = playOf(it).stats[role] || {};
   let v = b.stat ? +st[b.stat] || 0 : 0; if (!b.stat && r) { const k = b.skill || ''; v = +(r.skills && !Array.isArray(r.skills) ? r.skills[k] : 0) || +(skillsOfRole(f, r, st).find(x => x.name === k)?.value) || 0; }
-  if (!v && b.base) v = +b.base || 0; return Math.floor(v / (LV[b.level] || 1)); }
+  if (!v && b.base) v = +b.base || 0; return v; }
+const checkTarget = (it, b, role) => Math.floor(checkBase(it, b, role) / (LV[b.level] || 1));
+/* COC 7 版成功等级：01 大成功；100（技能不到 50 时 96～100）大失败；≤ 五分之一极难，≤ 一半困难，≤ 技能值成功 */
+const GRADE = ['大失败', '失败', '成功', '困难成功', '极难成功', '大成功'], NEED = { 常规: 2, 困难: 3, 极难: 4 };
+const gradeOf = (roll, base) => roll === 1 ? '大成功' : (roll === 100 || (base < 50 && roll >= 96)) ? '大失败' : roll <= Math.floor(base / 5) ? '极难成功' : roll <= Math.floor(base / 2) ? '困难成功' : roll <= base ? '成功' : '失败';
+const passOf = (g, level) => GRADE.indexOf(g) >= (NEED[level] || 2);
+const d100 = (bp = 0) => { const u = Math.floor(rnd() * 10), tens = Array.from({ length: 1 + Math.abs(bp) }, () => Math.floor(rnd() * 10) * 10).map(t => (t === 0 && u === 0) ? 100 : t + u); return bp > 0 ? Math.min(...tens) : bp < 0 ? Math.max(...tens) : tens[0]; };
+const pushable = b => b.push !== false && !b.stat && !b.hidden;
+/* 临时疯狂（剧本顶层 insanity）：一次失去 ≥ at 点理智 → 自动智力检定，成功就发作（从表里抽一条） */
+function insanityLines(it, role, loss, after) { const f = it.flow, I = f.insanity; if (!I) return []; const out = [];
+  if (loss >= (I.at || 5)) { const base = checkBase(it, { skill: I.skill || '智力' }, role), roll = d100(), ok = roll <= base;
+    if (ok) { const t = I.table?.length ? I.table[Math.floor(rnd() * I.table.length)] : ''; out.push(`一次失去 ${loss} 点${statName(f, I.stat || 'san')}，${I.skill || '智力'}检定 ${roll} / ${base} 成功——${I.ok || '你完全明白了刚才看到的是什么。'}${t ? '\n临时疯狂：' + t : ''}`); api.note(`${role} 临时疯狂${t ? '：' + t.split('：')[0] : ''}`); }
+    else out.push(`一次失去 ${loss} 点${statName(f, I.stat || 'san')}，${I.skill || '智力'}检定 ${roll} / ${base} 失败——${I.no || '你的大脑把这段记忆压了下去，暂时没有发作。'}`); }
+  if (after <= 0 && I.zero) { out.push(I.zero); api.note(`${role} ${statName(f, I.stat || 'san')}归零`); }
+  return out; }
 const checkWho = (it, b) => (Array.isArray(b.who) ? b.who : typeof b.who === 'string' && b.who !== '全员' ? [b.who] : it.flow.roles.map(r => r.name).filter(n => !Object.keys(S.seats || {}).length || S.seats[n])).filter(r => !b.only || condOk(it, r, b.only));
 const checkName = (f, b) => b.title || `${b.level && b.level !== '常规' ? b.level : ''}${b.stat ? statName(f, b.stat) : b.skill || ''}检定`;
 function pubCheck(it, s, b, bi) { const id = `${s.id}#${bi}`, f = it.flow, targets = Object.fromEntries(checkWho(it, b).map(r => [r, checkTarget(it, b, r)]));
-  push({ kind: 'text', title: checkName(f, b), text: b.prompt || `${checkName(f, b)}：点「掷骰」，点数不超过目标值就成功。`, check: { id, label: checkName(f, b), targets } }); }
-function settleCheck(it, s, b, bi, role, roll, how = '') { const p = playOf(it), id = `${s.id}#${bi}`, f = it.flow; if ((p.checks[id] ||= {})[role]) return;
-  const tgt = checkTarget(it, b, role), ok = roll !== 100 && roll <= tgt && !(tgt < 50 && roll >= 96), oc = (ok ? b.pass : b.fail) || {}, name = checkName(f, b);
-  track(it, id, role, ps => { p.checks[id][role] = { roll, tgt, ok }; const res = runOutcome(it, { label: name }, oc, role, id);
-    if (!b.hidden) ps.push(push({ kind: 'text', title: `${name} · ${ok ? '成功' : '失败'}`, text: [`${how}${roll} 点，目标 ≤ ${tgt}，${ok ? '成功' : '失败'}。`, oc.text || '', ...(res.lines.length ? res.lines : [fxLine(f, oc)])].filter(Boolean).join('\n\n') }, null, role)); });
+  push({ kind: 'text', title: checkName(f, b), text: b.prompt || `${checkName(f, b)}：点「掷骰」，点数不超过目标值就成功。`, check: { id, label: checkName(f, b), targets, ...(b.bp ? { bp: +b.bp } : {}), ...(pushable(b) ? { push: true } : {}) } }); }
+function settleCheck(it, s, b, bi, role, roll, how = '') { const p = playOf(it), id = `${s.id}#${bi}`, f = it.flow, prev = (p.checks[id] ||= {})[role]; let pushed = false;
+  if (prev) { if (how || !pushable(b) || prev.ok || prev.g === '大失败' || prev.pushed) return; revertAnswer(it, id, role); delete p.checks[id][role]; pushed = true; }
+  const base = checkBase(it, b, role), tgt = checkTarget(it, b, role), g = gradeOf(roll, base), ok = passOf(g, b.level), name = checkName(f, b);
+  const oc = (g === '大成功' && b.crit) || (g === '大失败' && b.fumble) || (pushed && !ok && b.pushFail) || (ok ? b.pass : b.fail) || {}, word = ok ? g : g === '大失败' ? '大失败' : '失败';
+  track(it, id, role, ps => { p.checks[id][role] = { roll, tgt, ok, g, ...(pushed ? { pushed } : {}) }; const res = runOutcome(it, { label: name }, oc, role, id);
+    const extra = pushed && !ok && !b.pushFail ? '孤注一掷失败了，情况比刚才更糟——主持人会告诉你额外付出的代价。' : '';
+    if (!b.hidden) ps.push(push({ kind: 'text', title: `${name} · ${word}`, text: [`${pushed ? '孤注一掷：' : how}${roll} 点，目标 ≤ ${tgt}，${word}。`, oc.text || '', ...(res.lines.length ? res.lines : [fxLine(f, oc)]), extra].filter(Boolean).join('\n\n') }, null, role)); });
   const left = checkWho(it, b).filter(r => !p.checks[id]?.[r]); if (!left.length && !b.hidden) { const list = blocksOf(it, s), k = list.findIndex(([, i]) => i === bi), nx = list.slice(k + 1).find(([x]) => x.t === 'check' || x.t === 'choice');
     if (nx && nx[0].t === 'check' && !nx[0].hidden && !p.auto[`${s.id}#${nx[1]}`]) { p.auto[`${s.id}#${nx[1]}`] = 1; setTimeout(() => { if (S.cur === it && checkWho(it, nx[0]).length) pubCheck(it, s, nx[0], nx[1]); }, 1800); } }
-  api.note(`${role} ${name}：${roll}/${tgt} ${ok ? '成功' : '失败'}${b.hidden ? '（暗骰）' : ''}`); persistSoon(); bump(it, role); if (S.cur === it) renderStep(it, true); }
+  api.note(`${role} ${name}${pushed ? '（孤注一掷）' : ''}：${roll}/${tgt} ${word}${b.hidden ? '（暗骰）' : ''}`); persistSoon(); bump(it, role); if (S.cur === it) renderStep(it, true); }
 function onCheckRoll(e) { const it = S.cur; if (!it?.flow || !e.check || !e.role) return; const [sid, bi] = e.check.split('#'), s = it.flow.steps.find(x => x.id === sid), b = s?.blocks?.[+bi]; if (b?.t !== 'check') return;
   if (!checkWho(it, b).includes(e.role)) return; settleCheck(it, s, b, +bi, e.role, +e.total); }
 function checkEl(it, s, b, bi) { const f = it.flow, p = playOf(it), id = `${s.id}#${bi}`, w = el('div', 'fb chk'), h = el('div', 'fb__h'), done = p.checks[id] || {}, who = checkWho(it, b);
   h.append(el('span', 'fb__k', b.hidden ? '暗骰检定' : '检定'), el('b', '', checkName(f, b)));
   const pend = who.filter(r => !done[r]);
   if (!b.hidden && pend.length) h.append(cf(btn('mini-b', '发起检定（玩家自己掷）'), '确认发给大家', () => pubCheck(it, s, b, bi)));
-  if (pend.length) h.append(cf(btn('mini-b mini-b--ghost', b.hidden ? '主持人暗骰' : '替还没掷的人掷'), '确认掷骰', () => pend.forEach(r => settleCheck(it, s, b, bi, r, 1 + Math.floor(crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32 * 100), b.hidden ? '暗骰 ' : '主持人代掷 '))));
+  if (pend.length) h.append(cf(btn('mini-b mini-b--ghost', b.hidden ? '主持人暗骰' : '替还没掷的人掷'), '确认掷骰', () => pend.forEach(r => settleCheck(it, s, b, bi, r, d100(+b.bp || 0), b.hidden ? '暗骰 ' : '主持人代掷 '))));
   w.append(h); if (b.prompt) w.append(el('p', 'fb__q', b.prompt));
   for (const r of [...new Set([...Object.keys(done), ...who])]) { const row = el('div', 'oc'), d = done[r]; row.append(el('span', 'oc__who', r));
-    const t = el('p', 'oc__t', d ? `${d.roll} / ${d.tgt} · ${d.ok ? '成功' : '失败'}` : `目标 ≤ ${checkTarget(it, b, r)}`); if (d) t.classList.add(d.ok ? 'is-ok' : 'is-bad'); row.append(t);
+    const t = el('p', 'oc__t', d ? `${d.roll} / ${d.tgt} · ${d.g || (d.ok ? '成功' : '失败')}${d.pushed ? '（孤注一掷）' : ''}` : `目标 ≤ ${checkTarget(it, b, r)}`); if (d) t.classList.add(d.ok ? 'is-ok' : 'is-bad'); row.append(t);
     if (!d) { const a = el('div', 'oc__a'); a.append(cf(btn('mini-b mini-b--ghost', '算成功'), `确认${r}成功`, () => settleCheck(it, s, b, bi, r, 1, '主持人判定 ')), cf(btn('mini-b mini-b--ghost', '算失败'), `确认${r}失败`, () => settleCheck(it, s, b, bi, r, 100, '主持人判定 '))); row.append(a); }
     w.append(row); }
   for (const [k, t] of [['pass', '成功'], ['fail', '失败']]) if (b[k]) { const r = el('div', 'oc'); r.append(el('span', 'oc__who', t), el('p', 'oc__t', b[k].text || ''), ...(fxLine(f, b[k]) || b[k].gain ? [el('div', 'oc__fx', [fxLine(f, b[k]), ...[].concat(b[k].gain || []).map(n => '获得 ' + n)].filter(Boolean).join('；'))] : [])); w.append(r); }

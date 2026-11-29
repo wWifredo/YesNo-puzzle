@@ -417,7 +417,7 @@ async function roll(req, res){
   const skill = Math.floor(Number(b.skill));
   if (isSingle100 && skill >= 1 && skill <= 999) { e.skill = skill; e.level = coc(e.total, skill); }
   const chk = typeof b.check === "string" ? b.check.replace(/[^\w#/:-]/g, "").slice(0, 80) : "";
-  if (chk && isSingle100 && !bp) { const r = roleOf(String(b.pid || "")); if (r) { e.check = chk; e.role = r; } }
+  if (chk && isSingle100) { const r = roleOf(String(b.pid || "")); if (r) { e.check = chk; e.role = r; } }
   pushLog(e); json(res, 200, { ok:true, entry:e });
 }
 const cleanPost = (b, to) => {
@@ -434,7 +434,7 @@ const cleanPost = (b, to) => {
   const banner = b.banner && typeof b.banner === "object" ? { title:String(b.banner.title || "").slice(0, 40), big:String(b.banner.big || "").slice(0, 40), sub:String(b.banner.sub || "").slice(0, 160), tone:b.banner.tone === "bad" ? "bad" : "warn" } : null;
   const read = typeof b.read === "string" ? b.read.replace(/[^\w-]/g, "").slice(0, 40) : "";
   const check = b.check && typeof b.check === "object" && typeof b.check.id === "string" ? { id:b.check.id.replace(/[^\w#/:-]/g, "").slice(0, 80), label:String(b.check.label || "").slice(0, 40),
-    targets:Object.fromEntries(Object.entries(b.check.targets && typeof b.check.targets === "object" ? b.check.targets : {}).slice(0, 24).map(([k, v]) => [String(k).slice(0, 24), Math.max(0, Math.min(999, Math.floor(+v) || 0))])) } : null;
+    targets:Object.fromEntries(Object.entries(b.check.targets && typeof b.check.targets === "object" ? b.check.targets : {}).slice(0, 24).map(([k, v]) => [String(k).slice(0, 24), Math.max(0, Math.min(999, Math.floor(+v) || 0))])), ...([-2, -1, 1, 2].includes(+b.check.bp) ? { bp:+b.check.bp } : {}), ...(b.check.push ? { push:true } : {}) } : null;
   return { id:crypto.randomBytes(5).toString("hex"), kind:b.kind, src, text:String(b.text || "").slice(0, 20000), title:String(b.title || "").slice(0, 100), n:Math.floor(Number(b.n)) || 0, to, t:Date.now(), ...(ask ? { ask } : {}), ...(map ? { map } : {}), ...(banner ? { banner } : {}), ...(read ? { read } : {}), ...(check ? { check } : {}) };
 };
 const addPost = post => {

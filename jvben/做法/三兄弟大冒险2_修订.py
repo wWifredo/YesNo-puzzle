@@ -164,7 +164,7 @@ verdict("a4-2", "打赢了：百变小鹦倒下", "a4-3", "全员倒下", "e-1",
 # 三神
 s = steps["a4-3"]
 for b in blocks("a4-3", "clue"):
-    b["explain"] = "把赔率表推送给大家方便下注。第 11 轮 4 点直接死；第 13、14 轮投两颗六面骰（玩家手机上选「自定义」写 2d6）。线上玩建议另备纸笔记筹码总量。"
+    b["explain"] = "把赔率表推送给大家方便下注。第 11 轮 4 点直接死；第 13、14 轮投两颗六面骰（玩家手机上选「自定义」选骰子面数和投几次）。线上玩建议另备纸笔记筹码总量。"
 for b in blocks("a4-3", "choice"):
     for o in b["options"]:
         for oc in o.get("outcomes", []):
@@ -198,6 +198,16 @@ for g in ["第三幕三人的个人路线由该玩家在手机上选方向、逐
 if isinstance(d.get("gaps"), list): d["gaps"] += [g for g in add if g not in d["gaps"]]
 else: d["gaps"] = (d.get("gaps") or "").rstrip() + "\n" + "\n".join("· " + g for g in add if g not in (d.get("gaps") or ""))
 
+# ---------- 给人看的文字里不用「1D6 / 3d6」这种写法，一律写成「6面骰子投1次」（数值里的 "-1d3" 是给工坊算的，不改） ----------
+_PAT = re.compile(r"(?<![A-Za-z0-9])(\d*)[dD](\d+)(?![A-Za-z0-9])")
+_FORM = re.compile(r"^[+-]?\d*d\d+([+-]\d+)?$", re.I)
+def _words(x):
+    if isinstance(x, dict): return {k: _words(v) for k, v in x.items()}
+    if isinstance(x, list): return [_words(v) for v in x]
+    if isinstance(x, str) and not _FORM.match(x.strip()) and not x.startswith("data:"):
+        return _PAT.sub(lambda m: f"{m.group(2)}面骰子投{int(m.group(1) or 1)}次", x)
+    return x
+d = _words(d)
 out = sys.argv[2] if len(sys.argv) > 2 else SRC
 json.dump(d, open(out, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 print("ok", out, len(items), "items")
