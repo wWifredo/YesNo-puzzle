@@ -1,0 +1,51 @@
+// 指令登记表：玩家端和主持人端只能发这些指令。
+// who：host 主持人；seat 已入座的玩家；any 任何连接（还没入座也行）；system 只有服务器自己能发（计时器）
+// args：参数名 → 类型（'string' | 'number' | 'boolean' | 'array' | 'id'），带 ? 的可以不写
+
+export const COMMANDS = {
+  'seat.claim':   { who: 'any',  args: { pc: 'id', name: 'string?' }, doc: '选一个角色并起名' },
+  'seat.confirm': { who: 'any',  args: {}, doc: '确认自己选的角色' },
+  'seat.release': { who: 'any',  args: {}, doc: '放弃自己选的角色' },
+  'game.start':   { who: 'host', args: {}, doc: '三人都确认后开局' },
+  'stage.next':   { who: 'host', args: {}, doc: '黑屏转场后继续' },
+
+  'combo.propose':{ who: 'seat', args: { a: 'id', b: 'id' }, doc: '提议把两张卡组合' },
+  'combo.vote':   { who: 'seat', args: { id: 'number', yes: 'boolean' }, doc: '同意或拒绝别人的提议' },
+  'combo.expire': { who: 'system', args: { id: 'number' }, doc: '提议超时作废' },
+  'token.order':  { who: 'seat', args: { order: 'array' }, doc: '调整收集到的密码片段的顺序' },
+  'lock.try':     { who: 'seat', args: { lock: 'id', code: 'string' }, doc: '在密码盘上输入密码' },
+
+  'hide.pick':    { who: 'seat', args: { spot: 'id' }, doc: '选一处藏身的地方' },
+  'hide.lock':    { who: 'seat', args: { on: 'boolean' }, doc: '藏好了（或者改主意）' },
+  'hide.smash':   { who: 'host', args: { spot: 'id' }, doc: '主持人砸一处' },
+
+  'soup.ask':     { who: 'seat', args: { text: 'string' }, doc: '向主持人提一个问题' },
+  'soup.answer':  { who: 'host', args: { qid: 'number', answer: 'id' }, doc: '主持人回答：是 / 不是 / 不重要' },
+  'task.publish': { who: 'host', args: { task: 'id' }, doc: '发布一个隐藏任务' },
+  'task.submit':  { who: 'seat', args: { task: 'id', text: 'string' }, doc: '填答案' },
+  'task.judge':   { who: 'host', args: { task: 'id', pc: 'id', right: 'boolean' }, doc: '主持人判对错' },
+  'truth.reveal': { who: 'host', args: {}, doc: '宣读汤底' },
+};
+
+const TYPE = {
+  string: v => typeof v === 'string' && v.length <= 400,
+  number: v => Number.isInteger(v),
+  boolean: v => typeof v === 'boolean',
+  array: v => Array.isArray(v) && v.length <= 40,
+  id: v => typeof v === 'string' && /^[a-z0-9][a-z0-9.\-_|*]{0,63}$/i.test(v),
+};
+
+// 返回错误说明（只给开发和主持人日志看），没问题返回 null
+export function checkCommand(cmd) {
+  if (!cmd || typeof cmd !== 'object') return '指令不是对象';
+  const def = COMMANDS[cmd.type];
+  if (!def) return `没登记的指令：${cmd.type}`;
+  const args = cmd.args || {};
+  for (const [k, t] of Object.entries(def.args)) {
+    const opt = t.endsWith('?'), tt = opt ? t.slice(0, -1) : t;
+    if (args[k] == null) { if (!opt) return `${cmd.type} 缺参数 ${k}`; continue; }
+    if (!TYPE[tt](args[k])) return `${cmd.type} 参数 ${k} 类型不对`;
+  }
+  for (const k of Object.keys(args)) if (!(k in def.args)) return `${cmd.type} 多了参数 ${k}`;
+  return null;
+}
