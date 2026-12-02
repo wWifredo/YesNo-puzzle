@@ -1,0 +1,14 @@
+/* 第四章 BOSS1 · 鼠国之战（照原型）：地下暗金。底：深褐；字：麦色；点缀：金 + 朱红。样子在 combat.css。 */
+@import 'combat.css';
+:root{
+  --bg:#171008; --bg2:#241708; --glow:#3a270e; --panel:#2e2010; --panel2:#3a2a14; --deep:#1d1307;
+  --ink:#f0e2c4; --ink2:#c9b183; --gold:#d9a441; --gold2:#f2c14e; --gold3:#9c6b1d; --gold-a:rgba(242,193,78,.35);
+  --accent:#c8451f; --edge:#6b4f22; --edge2:#a97e2f; --bad:#d96a4a; --good:#7ba05b;
+  --btn1:#8a6420; --btn2:#6d4d15; --btn-ink:#ffeec2; --banner-bg:rgba(22,13,4,.94); --pip:#2e2010; --bg-img:.18;
+  --felt1:rgba(80,55,20,.5); --felt2:rgba(46,32,16,.6); --felt3:rgba(29,19,7,.7); --seat1:rgba(58,42,20,.6); --seat2:rgba(29,19,7,.7);
+  --narr-ink:#f0e2c4; --narr-bg:rgba(36,23,8,.86); --narr-glow:rgba(0,0,0,.4);
+  --cast-ink:#ffe9b8; --cast-bg:rgba(24,15,4,.94); --cast-edge:#d9a441;
+  --set-bg:rgba(46,32,16,.96); --set-ink:#f0e2c4; --set-edge:#a97e2f;
+  --log-ink:#c9b183; --log-line:#6b4f22;
+  --big-bg:radial-gradient(ellipse at 50% 32%, rgba(58,39,14,.94), rgba(10,6,2,.7) 75%); --big-ink:#f2c14e; --big-sub:#f0e2c4; --red:#c8451f;
+}

@@ -1,0 +1,14 @@
+/* 第四章 BOSS2 · 羽林问答（照原型）：林间墨绿。底：深绿；字：米白；点缀：金 + 青。样子在 combat.css。 */
+@import 'combat.css';
+:root{
+  --bg:#0d2019; --bg2:#123528; --glow:#1d5c40; --panel:#173f2f; --panel2:#1d4a37; --deep:#0e2a1e;
+  --ink:#eef5e6; --ink2:#b9cfb2; --gold:#e8b64c; --gold2:#ffd977; --gold3:#9a7420; --gold-a:rgba(255,217,119,.32);
+  --accent:#39c2a5; --edge:#3d7a5f; --edge2:#4f9a78; --bad:#ff7a6b; --good:#7be0a3;
+  --btn1:#2f7a5c; --btn2:#1d5c40; --btn-ink:#fffbe8; --banner-bg:rgba(8,26,19,.95); --pip:#0d2019; --bg-img:.2;
+  --felt1:rgba(29,92,64,.5); --felt2:rgba(23,63,47,.6); --felt3:rgba(13,32,25,.7); --seat1:rgba(29,74,55,.6); --seat2:rgba(14,42,30,.7);
+  --narr-ink:#eef5e6; --narr-bg:rgba(18,53,40,.88); --narr-glow:rgba(0,0,0,.4);
+  --cast-ink:#ffe9a8; --cast-bg:rgba(8,26,19,.95); --cast-edge:#e8b64c;
+  --set-bg:rgba(23,63,47,.96); --set-ink:#eef5e6; --set-edge:#4f9a78;
+  --log-ink:#b9cfb2; --log-line:#3d7a5f;
+  --big-bg:radial-gradient(ellipse at 50% 32%, rgba(29,92,64,.94), rgba(5,14,10,.7) 75%); --big-ink:#ffd977; --big-sub:#eef5e6; --red:#e4572e;
+}

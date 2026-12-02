@@ -1,0 +1,14 @@
+/* 第四章 BOSS3 · 回响神殿（照原型）：星夜紫金。底：深紫；字：象牙；点缀：金。押骰桌是紫色呢面。样子在 combat.css。 */
+@import 'combat.css';
+:root{
+  --bg:#120e24; --bg2:#1a1438; --glow:#2a1c5e; --panel:#1d1742; --panel2:#2a2160; --deep:#171133;
+  --ink:#efe9dc; --ink2:#c9bfe6; --gold:#f0c75e; --gold2:#ffe9a8; --gold3:#8a6a20; --gold-a:rgba(240,199,94,.35);
+  --accent:#8f7ae0; --edge:#4a3a8f; --edge2:#6a58b8; --bad:#ff7a8a; --good:#8fe0b0;
+  --btn1:#4a3690; --btn2:#2e2266; --btn-ink:#fff6dc; --banner-bg:rgba(13,9,30,.95); --pip:#241a4d; --bg-img:.35;
+  --felt1:rgba(46,33,104,.52); --felt2:rgba(28,20,68,.62); --felt3:rgba(20,14,48,.72); --seat1:rgba(46,35,105,.42); --seat2:rgba(24,17,54,.55);
+  --narr-ink:#efe9dc; --narr-bg:rgba(26,20,56,.88); --narr-glow:rgba(0,0,0,.45);
+  --cast-ink:#ffe9a8; --cast-bg:rgba(13,9,30,.95); --cast-edge:#f0c75e;
+  --set-bg:rgba(29,23,66,.96); --set-ink:#efe9dc; --set-edge:#6a58b8;
+  --log-ink:#c9bfe6; --log-line:#4a3a8f;
+  --big-bg:radial-gradient(ellipse at 50% 32%, rgba(42,28,94,.94), rgba(5,3,12,.7) 75%); --big-ink:#ffe9a8; --big-sub:#efe9dc; --red:#e05a6a;
+}
