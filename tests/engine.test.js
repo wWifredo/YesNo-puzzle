@@ -116,10 +116,7 @@ test('第一章到第二章完整打通', () => {
   assert.equal(t.s.party.pcs['pc.a'].name, '甲');
   assert.equal(t.s.flags['ch1.door-open'], undefined);
   t.do(HOST, 'stage.next');
-  t.do(P['pc.a'], 'soup.ask', { text: '我们是人吗' });
-  assert.equal(t.do(P['pc.a'], 'soup.ask', { text: '再问' }).error, 'waiting');
-  assert.equal(t.do(HOST, 'soup.answer', { qid: 1, answer: 'maybe' }).error, 'bad-answer');
-  t.do(HOST, 'soup.answer', { qid: 1, answer: 'no' });
+  assert.equal(t.do(P['pc.a'], 'soup.ask', { text: '我们是人吗' }).error, 'not-now', '提问靠语音，屏幕上没有提问框');
   assert.equal(t.do(HOST, 'truth.reveal').error, 'not-yet');
   for (const task of ['task.cause', 'task.identity']) {
     assert.equal(t.do(P['pc.a'], 'task.submit', { task, text: '答' }).error, 'not-now');
