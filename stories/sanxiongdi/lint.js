@@ -4,10 +4,13 @@
 export default {
   // 大门密码的四个字母是剧情里的东西
   allowLetters: 'ECHO',
+  // 第三章起技能卡上写的是 BOSS 战（原型原文）
+  allowWords: ['BOSS'],
   // 第一章不能出现：三人的身份和“已经死了”（定稿：未揭晓的事物不标注、不暗示）
   spoilers: {
     ch1: ['猫', '狗', '龟', '宠物', '主人', '死了', '安乐', '贩子'],
     ch2: [],
+    ch3: [],
   },
   // 真名哪里都不出现（只存在密封档案里）——这条由测试扫全部代码，不靠这里
   waivers: [
@@ -28,5 +31,40 @@ export default {
     { where: 'ch1.tokens.letters.big.title', word: '！', kind: 'fixed', why: '原型「重大发现」大字卡' },
     { where: 'ch1.tokens.letters.big.title', word: '线索', kind: 'fixed', why: '原型「线索集齐！」，大字卡算叙述还是播报' },
     { where: 'ch1.hide.pop.hit', word: '！', kind: 'fixed', why: '原型砸中时的气泡「砸中了 X！」' },
+    // 第三章：原型原文，以原型为准
+    { where: 'kit.skill.a.zhaocai.2.a.name', word: 'shift', kind: 'fixed', why: '第三章原型的技能 / 道具原文' },
+    { where: 'kit.skill.a.zhaocai.2.a.name', word: '！', kind: 'fixed', why: '第三章原型的技能 / 道具原文' },
+    { where: 'kit.skill.c.watercannon.2.a.effect', word: '注意：', kind: 'fixed', why: '第三章原型的技能 / 道具原文' },
+    { where: 'kit.skill.c.watercannon.2.c.effect', word: '！', kind: 'fixed', why: '第三章原型的技能 / 道具原文' },
+    { where: 'kit.skill.c.watercannon.3.a.effect', word: '！', kind: 'fixed', why: '第三章原型的技能 / 道具原文' },
+    { where: 'kit.skill.c.groom.1.b.name', word: '！', kind: 'fixed', why: '第三章原型的技能 / 道具原文' },
+    { where: 'kit.skill.c.groom.1.b.effect', word: '注意：', kind: 'fixed', why: '第三章原型的技能 / 道具原文' },
+    { where: 'kit.skill.c.groom.2.c.effect', word: '！', kind: 'fixed', why: '第三章原型的技能 / 道具原文' },
+    { where: 'kit.item.bingliang.useLine', word: '体力', kind: 'fixed', why: '第三章原型的技能 / 道具原文' },
+    { where: 'ch3.steps.a.zhaocai.0.0', word: '！', kind: 'fixed', why: '第三章原型的叙述原文' },
+    { where: 'ch3.steps.a.zhaocai.2.0', word: '获得', kind: 'fixed', why: '第三章原型的叙述原文' },
+    { where: 'ch3.steps.a.xiaolingdang.0.1', word: '恭喜', kind: 'fixed', why: '第三章原型的叙述原文' },
+    { where: 'ch3.steps.a.xiaolingdang.1.0', word: '道具', kind: 'fixed', why: '第三章原型的叙述原文' },
+    { where: 'ch3.steps.a.xiaolingdang.2.0', word: '道具', kind: 'fixed', why: '第三章原型的叙述原文' },
+    { where: 'ch3.steps.a.xiaolingdang.3.1', word: '道具', kind: 'fixed', why: '第三章原型的叙述原文' },
+    { where: 'ch3.steps.c.ninja.0.2', word: '！', kind: 'fixed', why: '第三章原型的叙述原文' },
+    { where: 'ch3.steps.c.groom.0.3', word: '目标', kind: 'fixed', why: '第三章原型的叙述原文' },
+    { where: 'ch3.steps.b.dogtaoist.0.0', word: '线索', kind: 'fixed', why: '第三章原型的叙述原文' },
+    { where: 'ch3.steps.b.dogtaoist.2.0', word: '任务', kind: 'fixed', why: '第三章原型的叙述原文' },
+    { where: 'ch3.choices.a.zhaocai.2.a.1', word: '你获得了', kind: 'fixed', why: '第三章原型的叙述原文' },
+    { where: 'ch3.choices.a.zhaocai.2.a.1', word: '获得', kind: 'fixed', why: '第三章原型的叙述原文' },
+    { where: 'ch3.choices.a.zhaocai.3.b.1', word: '物品', kind: 'fixed', why: '第三章原型的叙述原文' },
+    { where: 'ch3.choices.a.zhaocai.3.d.1', word: '技能', kind: 'fixed', why: '第三章原型的叙述原文' },
+    { where: 'ch3.choices.a.xiaolingdang.1.a.0', word: '！', kind: 'fixed', why: '第三章原型的叙述原文' },
+    { where: 'ch3.choices.a.xiaolingdang.2.b.1', word: '99', kind: 'fixed', why: '第三章原型的叙述原文' },
+    { where: 'ch3.choices.c.ninja.1.b.0', word: '获得', kind: 'fixed', why: '第三章原型的叙述原文' },
+    { where: 'ch3.choices.c.ninja.2.a.t', word: '目标', kind: 'fixed', why: '第三章原型的叙述原文' },
+    { where: 'ch3.choices.c.ninja.2.c.0', word: '目标', kind: 'fixed', why: '第三章原型的叙述原文' },
+    { where: 'ch3.choices.c.watercannon.1.b.0', word: '道具', kind: 'fixed', why: '第三章原型的叙述原文' },
+    { where: 'ch3.choices.c.groom.1.b.1', word: '！', kind: 'fixed', why: '第三章原型的叙述原文' },
+    { where: 'ch3.choices.c.groom.1.c.1', word: '！', kind: 'fixed', why: '第三章原型的叙述原文' },
+    { where: 'ch3.choices.c.groom.2.c.2', word: '！', kind: 'fixed', why: '第三章原型的叙述原文' },
+    { where: 'ch3.choices.c.groom.2.c.3', word: '！', kind: 'fixed', why: '第三章原型的叙述原文' },
+    { where: 'ch3.choices.b.dogtaoist.2.a.0', word: '任务', kind: 'fixed', why: '第三章原型的叙述原文' },
   ],
 };

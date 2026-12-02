@@ -108,7 +108,8 @@ test('生命归零：同伴各付 1 点拉回来，付的人最低留 1', () => 
   assert.deepEqual(Object.values(t.s.party.pcs).map(p => p.hp), [1, 1, 16]);
 });
 
-test('第一章到第二章完整打通', () => {
+// 从开局一路打到第三章的转场；中间顺手检查前两章的关键规则
+function playToCh3() {
   const t = toEscape();
   t.combo('pc.c', 'pc.c', 'obj.pool');
   t.combo('pc.c', 'pc.c', 'obj.wardrobe');
@@ -155,6 +156,71 @@ test('第一章到第二章完整打通', () => {
   }
   t.do(HOST, 'truth.reveal');
   t.do(HOST, 'stage.next'); t.do(HOST, 'stage.next');
+  assert.equal(t.s.stage, 'ch3.parting');
+  return t;
+}
+
+// 个人线：每一节选第一个能选的选项；要道具就拿出来
+function walkLine(t, pc, route, pick = 0) {
+  t.do(P[pc], 'journey.begin', { pc });
+  t.do(P[pc], 'journey.route', { route });
+  for (let guard = 0; guard < 20 && t.s.journey.phase !== 'linedone'; guard++) {
+    const J = t.s.journey;
+    if (J.phase === 'choose') {
+      const st = story.chapters[2].routes[route].steps[J.step];
+      const ok = st.choices.filter(c => !c.need || t.s.kit.skills[pc].includes(c.need.knows.skill));
+      t.do(P[pc], 'journey.choose', { choice: (ok[pick] || ok[0]).id });
+    } else if (J.phase === 'item') {
+      const st = story.chapters[2].routes[route].steps[J.step];
+      t.do(P[pc], 'journey.give', { item: st.choices.find(c => c.id === J.pending).needItem });
+    } else t.do(P[pc], 'journey.next');
+  }
+  t.do(P[pc], 'journey.next');
+}
+
+test('第一章到第三章完整打通', () => {
+  const t = playToCh3();
+  t.do(HOST, 'stage.next');
+  assert.equal(t.s.stage, 'ch3.lines');
+  walkLine(t, 'pc.a', 'route.a.kungfu');
+  walkLine(t, 'pc.c', 'route.c.groom');
+  assert.equal(t.do(HOST, 'stage.next').error, 'not-yet');
+  walkLine(t, 'pc.b', 'route.b.dogtaoist');
+  assert.ok(t.last('journey.all'));
+  for (const pc of ['pc.a', 'pc.b', 'pc.c']) assert.equal(t.s.kit.skills[pc].length, 3, pc);
+  t.do(HOST, 'stage.next'); t.do(HOST, 'stage.next'); t.do(HOST, 'stage.next');
   assert.equal(t.s.phase, 'over');
   assert.deepEqual(t.errors.filter(e => !/not-yet|waiting|bad-answer|not-now/.test(e)), []);
+});
+
+test('第三章：功夫线狮王那一节——交朋友要先拿出火腿肠，残篇当场化成金钟罩', () => {
+  const t = playToCh3(); t.do(HOST, 'stage.next');
+  t.do(P['pc.a'], 'journey.begin', { pc: 'pc.a' });
+  t.do(P['pc.a'], 'journey.route', { route: 'route.a.kungfu' });
+  for (const c of [null, 'a.kungfu.1.a', 'a.kungfu.2.d']) { if (c) t.do(P['pc.a'], 'journey.choose', { choice: c }); t.do(P['pc.a'], 'journey.next'); }
+  assert.deepEqual(t.s.kit.items['pc.a'], ['item.sausage']);
+  const hp0 = t.s.party.pcs['pc.a'].hp;
+  t.do(P['pc.a'], 'journey.choose', { choice: 'a.kungfu.3.d' });
+  assert.equal(t.last('journey.ask').item, 'item.sausage');
+  t.do(P['pc.a'], 'journey.give', { item: 'item.sausage' });
+  assert.deepEqual(t.s.kit.items['pc.a'], []);
+  assert.ok(t.s.kit.skills['pc.a'].includes('skill.a.kungfu.3.d'));
+  assert.equal(t.s.party.pcs['pc.a'].hp, hp0 + 3);
+  assert.deepEqual(t.last('journey.chosen').changes.map(c => c.type), ['item-gone', 'item', 'item-gone', 'learn', 'hp']);
+});
+
+test('第三章：水炮龟没领悟高压水炮，蓝水晶选不了；忍者线先有最高龟格再拿勋章就合成', () => {
+  const t = playToCh3(); t.do(HOST, 'stage.next');
+  const R = story.chapters[2].routes;
+  t.do(P['pc.c'], 'journey.begin', { pc: 'pc.c' });
+  t.do(P['pc.c'], 'journey.route', { route: 'route.c.watercannon' });
+  t.do(P['pc.c'], 'journey.next');
+  const s1 = R['route.c.watercannon'].steps[1].choices.find(c => !c.run.some(e => e.learn?.skill === 'skill.c.watercannon.1.a'));
+  t.do(P['pc.c'], 'journey.choose', { choice: s1.id }); t.do(P['pc.c'], 'journey.next');
+  const locked = R['route.c.watercannon'].steps[2].choices.find(c => c.need);
+  t.do(P['pc.c'], 'journey.choose', { choice: locked.id });
+  assert.equal(t.last('journey.refused').to, 'pc.c');
+  assert.equal(t.s.journey.phase, 'choose');
+  const syn = R['route.c.ninja'].steps.flatMap(s => s.choices || []).find(c => c.bonus);
+  assert.ok(syn, '忍者线有合成');
 });

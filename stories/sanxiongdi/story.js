@@ -3,6 +3,8 @@
 
 import ch1 from './ch1/chapter.js';
 import ch2 from './ch2/chapter.js';
+import ch3 from './ch3/chapter.js';
+import kit from './kit.js';
 
 export default {
   schema: 1,
@@ -15,5 +17,7 @@ export default {
   ],
   // 生命归零：其余两人各付 1 点（最低留 1），倒下的人回到 1（原型）
   revive: { cost: 2, hp: 1, floor: 1 },
-  chapters: [ch1, ch2],
+  // 技能和道具（第三章起有，跟着人走）
+  kit,
+  chapters: [ch1, ch2, ch3],
 };

@@ -2,6 +2,8 @@
 
 import ch1 from './ch1/text.js';
 import ch2 from './ch2/text.js';
+import ch3 from './ch3/text.js';
+import kit from './kit-text.js';
 
 export default {
   title: '三兄弟大冒险 2',
@@ -17,6 +19,15 @@ export default {
     broken: '{card}已损坏',
     hp: '{pc} 生命 {delta}',
     free: '{pc} 已脱困',
+    // 第三章起：技能、道具、个人线（原型的播报原文）
+    learn: '{pc} 获得技能「{skill}」',
+    item: '{pc} 获得道具「{item}」',
+    used: '{pc} 使用了「{item}」',
+    lineDone: '{pc} 成为「{title}」',
+    allDone: '三条个人线 · 完',
   },
-  chapters: { ch1, ch2 },
+  // 技能、道具的名字和说明；等级的显示写法
+  kit,
+  grades: { skill: '{grade}级', form: '{grade}级形态', item: '{grade}级道具', plain: '道具' },
+  chapters: { ch1, ch2, ch3 },
 };
