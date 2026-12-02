@@ -1,5 +1,5 @@
 // 队伍：入座、起名、生命、被困 / 脱困、倒下后同伴凑生命复活。
-// 角色的初始生命写在剧本 story.pcs；每章开局谁被困写在 chapter.entry.trapped；复活规则写在 story.revive。
+// 角色的初始生命写在剧本 story.pcs；每章开局谁被困写在 chapter.entry.trapped；复活规则写在 story.revive（章节写 revive: null 就不用）。
 
 const NAME_MAX = 8;
 
@@ -63,7 +63,8 @@ export default {
   },
   // 生命归零：其余的人各付一点（不会因此降到 1 以下），倒下的人回到 1
   settle(ctx) {
-    const R = ctx.story.revive;
+    const ch = ctx.chapter();
+    const R = ch && 'revive' in ch ? ch.revive : ctx.story.revive; // 章节可以关掉（例如战斗章：倒下就是倒下）
     if (!R || ctx.state.phase !== 'play') return;
     const pcs = ctx.state.party.pcs, ids = Object.keys(pcs);
     for (const id of ids) {

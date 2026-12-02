@@ -16,6 +16,7 @@ export default {
       if (!K.items[pc]?.includes(a.item)) return { error: 'no-item' };
       const def = ctx.story.kit?.items?.[a.item];
       if (!def?.use) return { error: 'not-usable' };
+      if (ctx.state.party.pcs[pc].hp <= 0) return { error: 'down' }; // 倒下的人吃不了
       ctx.changes = [];
       ctx.run([{ take: { pc, item: a.item, how: 'used' } }]);
       if (def.use.hp) ctx.run([{ hp: { pc, delta: def.use.hp } }]);
