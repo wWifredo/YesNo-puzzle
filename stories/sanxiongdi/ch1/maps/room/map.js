@@ -21,10 +21,10 @@ const note = n => ({ hostNote: { note: n } });
 const c = (a, b, ...variants) => ({ pair: [a, b], variants });
 const v = (id, effects = [], cond) => (cond ? { id, if: cond, effects } : { id, effects });
 
-// 显示器没了、H 还没拿到时，提醒主持人：这个字母只能靠猜了（定稿：主持人须给提示）
+// 显示器没了、H 还没拿到：原型会提醒大家「那个字母只能靠猜了」（.noH 那条多一句播报）
 const monitorGone = (id, how) => [
   v(id, [lose('obj.monitor', how)], tok('H')),
-  v(id, [lose('obj.monitor', how), note('monitor-gone')]),
+  v(id + '.noH', [lose('obj.monitor', how)]),
 ];
 
 export const map = {
@@ -56,8 +56,8 @@ export const locks = {
   'lock.door': { card: 'obj.door', code: 'ECHO', charset: 'letters', onOpen: [setFlag('ch1.door-open'), { stageDone: {} }] },
 };
 
-// 被困的人够得着的组合（定稿：A 能撕开行李箱）
-export const reach = { 'pc.a': ['obj.suitcase|pc.a'] };
+// 被困的人够得着的组合：原型里被困的人什么都不能做，所以是空的
+export const reach = {};
 
 const eat = pc => c('obj.heart', pc, v('heart.eat', [hp(pc, 1), lose('obj.heart')]));
 
@@ -71,7 +71,7 @@ export const combos = [
   c('pc.b', 'obj.pool', v('pool-b', [gain('obj.monitor')])),
   c('obj.pool', 'obj.suitcase', v('pool-suitcase')),
   c('obj.pool', 'obj.wardrobe', v('pool-wardrobe', [hp('actor', -1)])),
-  c('obj.monitor', 'obj.pool', ...monitorGone('pool-monitor', 'gone')),
+  c('obj.monitor', 'obj.pool', v('pool-monitor', [lose('obj.monitor')])), // 原型这一条不提醒
   c('obj.computer', 'obj.pool', v('pool-computer', [hp('actor', 1)])),
   c('obj.key', 'obj.pool', v('pool-key')),
   c('obj.cage', 'obj.pool', v('pool-cage.b', [hp('actor', -2)], trapped('pc.b')), v('pool-cage', [hp('actor', -1)])),
@@ -80,9 +80,7 @@ export const combos = [
 
   // —— 行李箱 ——
   c('pc.c', 'obj.suitcase', v('suitcase-c.open', [], flag('ch1.suitcase-open')), v('suitcase-c', [{ openLock: { lock: 'lock.suitcase' } }])),
-  c('pc.a', 'obj.suitcase',
-    v('suitcase-a.tear', [{ free: { pc: 'pc.a' } }, setFlag('ch1.suitcase-open'), gain('obj.key')], [trapped('pc.a'), notFlag('ch1.suitcase-open')]),
-    v('suitcase-a')),
+  c('pc.a', 'obj.suitcase', v('suitcase-a')),
   c('pc.b', 'obj.suitcase', v('mark-b')),
   c('obj.monitor', 'obj.suitcase', v('suitcase-monitor')),
   c('obj.computer', 'obj.suitcase', v('suitcase-computer')),
@@ -96,7 +94,7 @@ export const combos = [
   c('pc.c', 'obj.wardrobe',
     v('wardrobe-c.again', [], has('obj.cage')),
     v('wardrobe-c', [setFlag('ch1.hidden-room'), gain('obj.cage'), gain('obj.vase'), gain('obj.computer'), gain('obj.door')])),
-  c('pc.a', 'obj.wardrobe', v('wardrobe-a.again', [], tok('C')), v('wardrobe-a', [letter('C', 'clue.c')])),
+  c('pc.a', 'obj.wardrobe', v('wardrobe-a', [letter('C', 'clue.c')])),
   c('pc.b', 'obj.wardrobe', v('mark-b')),
   c('obj.monitor', 'obj.wardrobe', v('wardrobe-monitor')),
   c('obj.computer', 'obj.wardrobe', v('wardrobe-computer')),
@@ -108,7 +106,6 @@ export const combos = [
   // —— 木盒 ——
   c('pc.a', 'obj.box', v('box-a')),
   c('pc.c', 'obj.box', v('box-c')),
-  c('pc.b', 'obj.box', v('box-b.again', [], tok('E')), v('box-b', [letter('E', 'clue.e')])),
   c('obj.box', 'obj.cage', v('box-cage.again', [], [trapped('pc.b'), tok('E')]), v('box-cage.b', [letter('E', 'clue.e')], trapped('pc.b')), v('box-cage')),
   c('obj.box', 'obj.key', v('box-key')),
   c('obj.box', 'obj.monitor', ...monitorGone('box-monitor', 'broken')),
@@ -119,7 +116,7 @@ export const combos = [
   c('pc.a', 'obj.computer', v('computer-broken')),
   c('pc.c', 'obj.computer', v('computer-broken')),
   c('pc.b', 'obj.computer', v('mark-b')),
-  c('obj.computer', 'obj.monitor', v('computer-monitor.again', [], flag('ch1.computer-on')), v('computer-monitor', [setFlag('ch1.computer-on'), letter('H', 'clue.h')])),
+  c('obj.computer', 'obj.monitor', v('computer-monitor', [setFlag('ch1.computer-on'), letter('H', 'clue.h')])),
   c('obj.computer', 'obj.key', v('computer-key')),
   c('obj.cage', 'obj.computer', v('cage-computer.b', [], trapped('pc.b')), v('cage-computer')),
   c('obj.computer', 'obj.vase',
@@ -150,9 +147,9 @@ export const combos = [
 
   // —— 囚笼 · 人物之间 ——
   c('pc.a', 'obj.cage', v('cage-a.b', [], trapped('pc.b')), v('cage-a')),
-  c('pc.c', 'obj.cage', v('cage-c.b', [], trapped('pc.b')), v('cage-c.done', [], has('note.last')), v('cage-c', [gain('note.last')])),
+  c('pc.c', 'obj.cage', v('cage-c.b', [], trapped('pc.b')), v('cage-c', [gain('note.last')])),
   c('pc.b', 'obj.cage', v('mark-b')),
-  c('pc.a', 'pc.b', v('ab.b', [], actor('pc.b')), v('ab', [hp('pc.a', -1)])),
+  c('pc.a', 'pc.b', v('ab', [hp('pc.a', -1)])),
   c('pc.a', 'pc.c', v('ac.c', [], actor('pc.c')), v('ac')),
   c('pc.b', 'pc.c', v('bc.c', [hp('pc.b', 1)], actor('pc.c')), v('bc')),
 

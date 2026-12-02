@@ -2,7 +2,7 @@
 // 叙述（narr）先出在屏幕中上；系统播报（cast）最后出在右上角——没写 cast 时由服务器按结算自动生成（获得 / 消失 / 生命 / 脱困）。
 // big：重大发现的大字卡（原型里的「重 大 发 现」）。{pc.a} 这类占位符换成玩家自己起的名字。
 // 原文出处：source/html/chapter1-game.html 的 COMBOS（原型文案）、source/docs/chapter1-final.md 第二部分（玩家版）。
-// 标了 ◆ 的是原型里没有、按定稿补的句子；标了 ◇ 的是两份原文都没有、我补写的，等你过目（见 README.md）。
+// 一律以原型为准（用户定，2026-12-02）。
 
 const IMG = f => `source/images/${f}.jpg`;
 
@@ -53,8 +53,6 @@ export const combos = {
 
   'suitcase-c': { narr: '行李箱上了锁，是三位密码。箱子还很新，标签都没摘。' },
   'suitcase-c.open': { narr: NOTHING },
-  // ◇ 定稿有「A 撕开行李箱脱困并找到钥匙」，两份原文都没写这句叙述
-  'suitcase-a.tear': { narr: '行李箱里刺啦一声，箱面从里面被撕开了。你的同伴钻出来，头发上还沾着一根线头。箱子夹层里，藏着一把钥匙。', big: { title: '同伴获救！', sub: '行李箱打开了——里面的同伴重获自由。' } },
   'suitcase-a': { narr: '他钻进行李箱里又钻出来：还是外面宽敞。' },
   'mark-b': { narr: MARK },
   'suitcase-monitor': { narr: '这个组合奇妙得让人沉默。有人小声建议：要不先去看看脑子。' },
@@ -69,7 +67,6 @@ export const combos = {
   'wardrobe-c': { narr: '衣柜底下有个按钮。衣柜无声地滑开，后面是一间小屋——笼子、花瓶，还有一台电脑。笼子里关着你的同伴。', cast: '暗间已打开', big: { title: '发现了同伴！', sub: '衣柜后的暗间里立着一座囚笼——失散的同伴，就关在里面。' } },
   'wardrobe-c.again': { narr: '衣柜滑开着，暗间就在后面。' },
   'wardrobe-a': { narr: '他退后两步才看清——衣柜门上有人划了一个字母，划痕很旧：C。' },
-  'wardrobe-a.again': { narr: '衣柜门上那道旧划痕还在：C。' }, // ◇
   'wardrobe-monitor': { narr: '天才的组合！精彩的排列！能想到这个组合的人，智商异于常人——作者的崇拜，如约而至。', cast: '彩蛋：作者的崇拜' },
   'wardrobe-computer': { narr: '电脑被放进衣柜，按下了开机。什么都没发生。身后有人憋笑憋得脸都红了。' },
   'wardrobe-key': { narr: '钥匙打开了衣柜的暗格。里面躺着一颗红水晶做的心，捏在手里，心口跟着热了一下。' },
@@ -81,8 +78,6 @@ export const combos = {
 
   'box-a': { narr: '他用尽了全力，木盒纹丝不动。这盒子不是靠蛮力开的——至少不是他的蛮力。' },
   'box-c': { narr: '他用尽了全力，木盒纹丝不动。看来得找个牙口好的。' },
-  'box-b': { narr: '盒盖咔地一声开了。里面躺着一张纸条，上面只有一个字母：E。' }, // ◆ 定稿玩家版
-  'box-b.again': { narr: NOTHING },
   'box-cage.b': { narr: '木盒被递到笼子边。笼子里的人接过去，咔地一声咬开了——里面躺着一张纸条：E。' },
   'box-cage.again': { narr: NOTHING },
   'box-cage': { narr: '木盒被关进了空笼子。关它的人还放了狠话，不许任何人放它出来。' },
@@ -93,7 +88,6 @@ export const combos = {
 
   'computer-broken': { narr: '他想打开电脑，折腾了半天：电脑是坏的，他也不会修。' },
   'computer-monitor': { narr: '检查之后发现，电脑没问题，坏的是屏幕。换上显示器，屏幕亮了起来——黑底上只有一个白字：H。' },
-  'computer-monitor.again': { narr: '屏幕还亮着，黑底上只有一个白字：H。' }, // ◇
   'computer-key': { narr: '钥匙被插进电脑。什么都没有发生。' },
   'cage-computer.b': { narr: '电脑被递进笼子，给里面的人解闷。他对着黑屏，陷入了沉思。' },
   'cage-computer': { narr: '电脑被关进空笼子。这件杰作被命名为：赛博监狱。' },
@@ -125,22 +119,23 @@ export const combos = {
   'cage-c.b': { narr: '他蹲在笼子边：别急，伙计，我们会想办法救你出去的！' },
   'cage-a': { narr: '他把自己关进了空笼子，哈哈大笑：真好玩！嘿嘿，到你们救我了！' },
   'cage-c': { narr: '他在笼子下面仔细检查——底下压着一张字条。' },
-  'cage-c.done': { narr: '笼子底下已经空了。' }, // ◇
   'ab': { narr: '一个嘲笑对方身材不健身，另一个一点就着。两人打了起来——挑事的那个惨败。' },
-  'ab.b': { narr: '两个人对视了一眼，都觉得对方眼熟，有种说不清的羁绊。' }, // ◆ 定稿：B＋A 伏笔
   'ac': { narr: '他看着同伴哈哈大笑：你长得真奇怪啊！同伴并没有理会他。' },
   'ac.c': { narr: '「现在还不是松懈的时候，要努力呀！」被劝的人撇撇嘴，腹诽道：真是个装货。' },
   'bc': { narr: '「嘿！谢谢你救我出来。」「没事的！我们一起弄清，我们为什么会在这里，才是关键！」' },
   'bc.c': { narr: '「伙计，我看你骨骼精奇，不如教你一套强身健体的方式如何？」对方开心地学了，身上添了力气。' },
 
-  'heart.eat': { narr: '你把它吃了下去，身上添了些力气。' }, // ◆ 定稿玩家版
+  'box-monitor.noH': { narr: '木盒抡起来砸向显示器——显示器碎了。', cast: '显示器没了，那个字母只能靠猜了' },
+  'key-monitor.noH': { narr: '有人试图用钥匙撬开显示器——显示器坏了。', cast: '显示器没了，那个字母只能靠猜了' },
+  'monitor-a.noH': { narr: '看着别人辛苦搬上来的显示器，有人觉得它太出风头，把它砸了。', cast: '显示器没了，那个字母只能靠猜了' },
+  'heart.eat': { narr: '他把红水晶吃了下去，身上添了些力气。' },
   'door': { narr: '' },
 };
 
 // 被困时做不了的组合（原型的提示）
 export const refused = {
-  'self-trapped': { narr: '你被困着，什么也够不着。' }, // ◇ 原型是「被困中，无法行动」（说明性文字）
-  'other-trapped': { narr: '他还困在里面，够不着这个。' },
+  'self-trapped': { cast: '被困中，无法行动' }, // 原型的提示气泡
+  'not-own': { cast: '请选择自己的角色' }, // 原型的提示气泡
 };
 
 export const locks = {
@@ -159,9 +154,7 @@ export const tokens = {
   letters: { big: { title: '线索集齐！', sub: 'E、C、H、O——四个字母凑齐了。大门的密码，就藏在这四个字母里。' } },
 };
 
-export const hostNotes = {
-  'monitor-gone': '显示器没了，H 拿不到了：提示玩家改走猜密码的路线。',
-};
+export const hostNotes = {};
 
 export const hide = {
   spots: {
@@ -183,8 +176,6 @@ export const hide = {
     miss: '{spot}被砸得粉碎。里面没有人。',
     again: '他环视四周，又举起了手里的东西。',
     gone: '他转了一圈，什么也没找到，影子一样消失了。',
-    // ◆ 定稿玩家版：被砸中的人自己看到的那句
-    hitMe: '你听见头顶的东西碎了。他的脚步在你面前停了一下，又走开了。',
   },
   pop: { hit: '砸中了 {who}！', miss: '里面空空如也' },
 };

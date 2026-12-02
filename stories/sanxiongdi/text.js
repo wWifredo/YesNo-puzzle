@@ -13,7 +13,7 @@ export default {
     rejected: '提案被拒绝',
     expired: '超时未表决，提案作废',
     gain: '获得：{card}',
-    gone: '{card}消失了',
+    gone: '{card}消失',
     broken: '{card}已损坏',
     hp: '{pc} 生命 {delta}',
     free: '{pc} 已脱困',
