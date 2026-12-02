@@ -11,7 +11,7 @@ import * as H from './harm.js';
 export default {
   start(ctx, C, cfg) {
     C.goal = cfg.goal;
-    C.wager = { round: 0, idx: 0, phase: 'vote', votes: {}, bet: null, queue: [], cur: null, dice: {}, sums: {}, last: {}, start: {}, total: null };
+    C.wager = { round: 0, idx: 0, phase: 'vote', votes: {}, ready: {}, bet: null, queue: [], cur: null, dice: {}, sums: {}, last: {}, start: {}, total: null };
     H.opening(ctx);
     H.log(ctx, { t: 'art', k: 'open' });
     H.log(ctx, { t: 'say', k: 'open' });
@@ -54,9 +54,14 @@ export default {
       return nextRoller(ctx, C);
     },
     'wager.next'(ctx, C) {
-      if (C.wager.phase !== 'done') return { error: 'not-now' };
-      if (ctx.actor.role !== 'host' && !ctx.pc) return { error: 'not-seated' };
-      newRound(ctx, C);
+      const W = C.wager;
+      if (W.phase !== 'done') return { error: 'not-now' };
+      if (ctx.actor.role === 'host') return newRound(ctx, C);
+      if (!ctx.pc) return { error: 'not-seated' };
+      if (!W.ready) W.ready = {};
+      if (W.ready[ctx.pc]) return { error: 'submitted' };
+      W.ready[ctx.pc] = true;
+      if (H.pcsOf(ctx).every(pc => W.ready[pc])) return newRound(ctx, C);
     },
   },
   mayGamble: () => false,
@@ -78,6 +83,7 @@ export default {
     if (total > C.goal) return H.end(ctx, 'win');
     if (!living(ctx).length) return H.end(ctx, 'lose');
     C.wager.phase = 'done';
+    C.wager.ready = {};
   },
 };
 
@@ -93,7 +99,7 @@ function newRound(ctx, C, first) {
   W.idx = (W.round - 1) % cfg(ctx).rounds.length;
   if (!first) H.scene(ctx);
   W.start = Object.fromEntries(H.pcsOf(ctx).map(pc => [pc, H.hpOf(ctx, pc)]));
-  Object.assign(W, { phase: 'vote', votes: {}, bet: null, queue: [], cur: null, dice: {}, sums: {}, total: null });
+  Object.assign(W, { phase: 'vote', votes: {}, ready: {}, bet: null, queue: [], cur: null, dice: {}, sums: {}, total: null });
 }
 
 function openRolls(ctx, C) {

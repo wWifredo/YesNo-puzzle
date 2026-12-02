@@ -126,6 +126,7 @@ button{ cursor:pointer; font-family:inherit; }
 .vote-badge{ position:absolute; top:8px; right:8px; font-size:12px; font-weight:800; padding:2px 8px; border-radius:999px; background:var(--gold); color:var(--bg); letter-spacing:1px; }
 .vote-stat{ text-align:center; font-size:14.5px; color:var(--ink2); letter-spacing:2px; margin:-4px 0 12px; }
 .vote-stat.tie{ color:var(--gold2); font-weight:700; }
+.q-ctl + .vote-stat, .cb-next .vote-stat{ margin:10px 0 0; }
 .cb-zone.enter .pick-card{ animation:jellyIn .7s var(--soft-out) both; }
 .pick-card:hover{ border-color:var(--gold2); transform:translateY(-4px); }
 .pick-card.locked{ cursor:default; }

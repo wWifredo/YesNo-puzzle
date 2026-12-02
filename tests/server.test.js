@@ -180,6 +180,14 @@ test('第四章挑洞：洞里是什么只有主持人知道；伤害构成只�
 test('第四章问答：答案亮之前，玩家只看得到自己的；主持人实时看；亮了大家都看得到', async () => {
   const s = await atFight('ch4.b2');
   s.room.apply(s.P(0), { type: 'quiz.next' });
+  assert.equal(s.last('p0').view.combat.quiz.phase, 'intro', '第一人点下一题不立即跳转');
+  assert.equal(s.last('p0').view.combat.quiz.next, null);
+  assert.deepEqual(s.last('p0').view.combat.quiz.nextReady, { cast: 1, total: 3, mine: true });
+  assert.ok(s.last('p1').view.combat.quiz.next);
+  assert.deepEqual(s.last('p1').view.combat.quiz.nextReady, { cast: 1, total: 3, mine: false });
+  s.room.apply(s.P(1), { type: 'quiz.next' });
+  s.room.apply(s.P(2), { type: 'quiz.next' });
+  assert.equal(s.last('p0').view.combat.quiz.phase, 'ask');
   s.room.apply(s.P(0), { type: 'quiz.answer', args: { opt: 1 } });
   const mine = s.last('p0').view.combat.quiz.cols, other = s.last('p1').view.combat.quiz.cols, h = s.last('host').view.combat.quiz.cols;
   assert.equal(mine[0].answer, 1); assert.equal(other[0].answer, null); assert.equal(other[0].state, 'done'); assert.equal(h[0].answer, 1);

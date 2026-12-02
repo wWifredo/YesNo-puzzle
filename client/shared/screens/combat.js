@@ -384,7 +384,11 @@ function quiz(z, M) {
   const row = h('div', { class: 'q-ctl' });
   if (Q.next) row.append(tap(h('button', { class: 'btn big press' }, Q.next), ev => { const b = ev.currentTarget; if (playing || b.disabled) return; b.disabled = true; ctx.send('quiz.next').then(r => { if (r?.error) b.disabled = false; }); }));
   if (Q.sit) row.append(tap(h('button', { class: 'btn ghost press' }, Q.sit.label), ev => { const b = ev.currentTarget; if (playing || b.disabled) return; b.disabled = true; ctx.send('quiz.sit').then(r => { if (r?.error) b.disabled = false; }); }));
-  kids.push(row, gambleBtn());
+  kids.push(row);
+  const nr = Q.nextReady;
+  if (nr?.mine) kids.push(h('div', { class: 'vote-stat' }, h('span', {}, `已确认 ${nr.cast} / ${nr.total} `), h('span', { class: 'dots' }, h('i'), h('i'), h('i'))));
+  else if (nr && nr.cast > 0) kids.push(h('div', { class: 'vote-stat' }, `已确认 ${nr.cast} / ${nr.total}`));
+  kids.push(gambleBtn());
   z.replaceChildren(...kids);
 }
 
@@ -461,9 +465,17 @@ function nextRow() {
       : h('div', { class: 'cb-wait' }, h('span', { class: 'dots' }, h('i'), h('i'), h('i'))));
     return;
   }
-  if (C.mode === 'wager' && C.wager.next) {
-    const b = h('button', { class: 'btn big press' }, L().next);
-    z.replaceChildren(tap(b, () => { if (playing || b.disabled) return; b.disabled = true; ctx.send('wager.next').then(r => { if (r?.error) b.disabled = false; }); }));
+  if (C.mode === 'wager' && (C.wager.next || C.wager.nextReady?.mine)) {
+    const nr = C.wager.nextReady;
+    const kids = [];
+    if (C.wager.next) {
+      const b = h('button', { class: 'btn big press' }, L().next);
+      kids.push(tap(b, () => { if (playing || b.disabled) return; b.disabled = true; ctx.send('wager.next').then(r => { if (r?.error) b.disabled = false; }); }));
+      if (nr && nr.cast > 0) kids.push(h('div', { class: 'vote-stat' }, `已确认 ${nr.cast} / ${nr.total}`));
+    } else if (nr?.mine) {
+      kids.push(h('div', { class: 'vote-stat' }, h('span', {}, `已确认 ${nr.cast} / ${nr.total} `), h('span', { class: 'dots' }, h('i'), h('i'), h('i'))));
+    }
+    z.replaceChildren(...kids);
     return;
   }
   z.replaceChildren();

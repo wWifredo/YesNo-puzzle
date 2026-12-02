@@ -8,7 +8,7 @@ import { roll } from '../../core/rng.js';
 
 export default {
   start(ctx, C) {
-    C.quiz = { deck: [], qi: 0, round: 0, cur: null, answers: {}, sitOut: {}, phase: 'intro' };
+    C.quiz = { deck: [], qi: 0, round: 0, cur: null, answers: {}, sitOut: {}, ready: {}, phase: 'intro' };
     H.opening(ctx);
     H.log(ctx, { t: 'art', k: 'open' });
     H.log(ctx, { t: 'say', k: 'open' });
@@ -17,16 +17,12 @@ export default {
     'quiz.next'(ctx, C) {
       const Q = C.quiz;
       if (Q.phase !== 'intro' && Q.phase !== 'shown') return { error: 'not-now' };
-      if (ctx.actor.role !== 'host' && !ctx.pc) return { error: 'not-seated' };
-      const bank = cfg(ctx).bank;
-      H.scene(ctx);
-      if (Q.qi >= Q.deck.length) {
-        if (Q.deck.length) H.log(ctx, { t: 'sys', k: 'reshuffle' });
-        Q.deck = shuffle(ctx, bank.map(q => q.id)); Q.qi = 0;
-      }
-      Q.cur = Q.deck[Q.qi++]; Q.round++; Q.answers = {}; Q.phase = 'ask';
-      H.log(ctx, { t: 'art', k: 'ask' });
-      H.log(ctx, { t: 'say', k: 'ask', a: { n: Q.round } });
+      if (ctx.actor.role === 'host') return advance(ctx, C);
+      if (!ctx.pc) return { error: 'not-seated' };
+      if (!Q.ready) Q.ready = {};
+      if (Q.ready[ctx.pc]) return { error: 'submitted' };
+      Q.ready[ctx.pc] = true;
+      if (H.pcsOf(ctx).every(pc => Q.ready[pc])) return advance(ctx, C);
     },
     // 选择不参加（有这个技能的人自己，或主持人替他点）：只能在两题之间
     'quiz.sit'(ctx, C, a, { can }) {
@@ -73,6 +69,18 @@ function shuffle(ctx, list) {
   return a;
 }
 
+function advance(ctx, C) {
+  const Q = C.quiz, bank = cfg(ctx).bank;
+  H.scene(ctx);
+  if (Q.qi >= Q.deck.length) {
+    if (Q.deck.length) H.log(ctx, { t: 'sys', k: 'reshuffle' });
+    Q.deck = shuffle(ctx, bank.map(q => q.id)); Q.qi = 0;
+  }
+  Q.cur = Q.deck[Q.qi++]; Q.round++; Q.answers = {}; Q.ready = {}; Q.phase = 'ask';
+  H.log(ctx, { t: 'art', k: 'ask' });
+  H.log(ctx, { t: 'say', k: 'ask', a: { n: Q.round } });
+}
+
 function reveal(ctx, C, S) {
   const Q = C.quiz, ans = pc => Q.answers[pc];
   const counts = {};
@@ -81,6 +89,7 @@ function reveal(ctx, C, S) {
   const order = maj == null ? S : [...S.filter(pc => String(ans(pc)) === maj), ...S.filter(pc => String(ans(pc)) !== maj)];
   for (const pc of order) H.log(ctx, { t: 'banner', h: 'show', v: 'ok', a: { pc, opt: ans(pc), q: Q.cur } });
   Q.phase = 'shown';
+  Q.ready = {};
   const same = S.every(pc => ans(pc) === ans(S[0]));
   Q.last = { same, answers: Object.fromEntries(S.map(pc => [pc, ans(pc)])) };
   if (same) {

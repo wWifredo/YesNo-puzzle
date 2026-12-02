@@ -147,6 +147,9 @@ export function combatView(story, T, t, st, state, who, nm) {
     const q = Q.cur ? c.quiz[Q.cur] : null;
     const shown = Q.phase === 'shown';
     const sit = (cfg.sit || []).find(h => owns(story, state, h.pc, h.by) && !Q.sitOut[h.pc] && alive(h.pc));
+    const ready = Q.ready || {};
+    const canNext = (Q.phase === 'intro' || Q.phase === 'shown') && usable;
+    const readyCast = pcs.filter(pc => ready[pc]).length;
     return {
       phase: Q.phase, round: Q.round,
       q: q && Q.phase !== 'intro' ? { no: fill(c.labels.qNo, { n: Q.round }), text: q.q, opts: q.opts.map((o, i) => ({ i, key: KEYS[i], text: o })) } : null,
@@ -158,7 +161,8 @@ export function combatView(story, T, t, st, state, who, nm) {
       }),
       standing: S,
       same: shown ? Q.last?.same ?? null : null,
-      next: (Q.phase === 'intro' || Q.phase === 'shown') && usable && (host || !!who.pc) ? (Q.phase === 'intro' ? c.labels.first : c.labels.next) : null,
+      next: canNext && (host || (!!who.pc && !ready[who.pc])) ? (Q.phase === 'intro' ? c.labels.first : c.labels.next) : null,
+      nextReady: canNext ? { cast: readyCast, total: pcs.length, mine: !!(who.pc && ready[who.pc]) } : null,
       sit: sit && can(sit.pc) && Q.phase !== 'ask' && usable ? { label: c.labels.sit, card: card(story, T, t, sit.by) } : null,
     };
   }
@@ -183,7 +187,8 @@ export function combatView(story, T, t, st, state, who, nm) {
       cur: W.cur,
       mineRoll: W.phase === 'roll' && !!W.cur && can(W.cur) && usable,
       fix: W.phase === 'roll' && W.cur && fixHook({ story, state, stage: () => st }, C, W.cur) ? true : false,
-      next: W.phase === 'done' && usable && (host || !!who.pc),
+      next: W.phase === 'done' && usable && (host || (!!who.pc && !W.ready?.[who.pc])),
+      nextReady: W.phase === 'done' && usable ? { cast: pcs.filter(pc => W.ready?.[pc]).length, total: pcs.length, mine: !!(who.pc && W.ready?.[who.pc]) } : null,
     };
   }
 

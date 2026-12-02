@@ -133,16 +133,28 @@ test('鼠鼠大王：高压水炮一回合连打同一个洞三次', () => {
   assert.equal(t.C().slots.round, 2);
 });
 
-test('百变小鹦：主持人不能替人答；全一样对手掉血（粒子炮 +1），不一样参加的人各掉 1', () => {
+test('百变小鹦：下一题需全员确认；主持人不能替人答；全一样对手掉血（粒子炮 +1），不一样参加的人各掉 1', () => {
   const t = fight('ch4.b2', { skills: { 'pc.c': ['skill.c.watercannon.3.a'] } });
   assert.equal(t.do(P['pc.a'], 'quiz.answer', { opt: 0 }).error, 'not-now');
+  // 第一人、第二人点第一题不会立即跳转，重复点返回 submitted
   t.do(P['pc.a'], 'quiz.next');
+  assert.equal(t.C().quiz.phase, 'intro');
+  assert.equal(t.do(P['pc.a'], 'quiz.next').error, 'submitted');
+  t.do(P['pc.b'], 'quiz.next');
+  assert.equal(t.C().quiz.phase, 'intro');
+  t.do(P['pc.c'], 'quiz.next');
+  assert.equal(t.C().quiz.phase, 'ask');
   assert.equal(t.do(HOST, 'quiz.answer', { opt: 0 }).error, 'not-seated', '主持人不能替人答');
   for (const pc of ['pc.a', 'pc.b', 'pc.c']) t.do(P[pc], 'quiz.answer', { opt: 1 });
   assert.equal(t.C().foe.hp, 2);
   const shows = t.C().log.filter(e => e.h === 'show');
   assert.equal(shows.length, 3);
+  // 亮完答案后点下一题同样需全员确认
   t.do(P['pc.a'], 'quiz.next');
+  assert.equal(t.C().quiz.phase, 'shown');
+  t.do(P['pc.b'], 'quiz.next');
+  t.do(P['pc.c'], 'quiz.next');
+  assert.equal(t.C().quiz.phase, 'ask');
   const hp0 = ['pc.a', 'pc.b', 'pc.c'].map(t.hp);
   t.do(P['pc.a'], 'quiz.answer', { opt: 0 }); t.do(P['pc.b'], 'quiz.answer', { opt: 0 });
   assert.equal(t.C().quiz.phase, 'ask');
@@ -153,13 +165,13 @@ test('百变小鹦：主持人不能替人答；全一样对手掉血（粒子�
 
 test('百变小鹦：踏雪无痕选的不是最少的那个就不掉；男强人一个人扛下全部', () => {
   const t = fight('ch4.b2', { skills: { 'pc.a': ['skill.a.kungfu.2.a'] } });
-  t.do(P['pc.a'], 'quiz.next');
+  t.do(HOST, 'quiz.next');
   const a0 = t.hp('pc.a'), c0 = t.hp('pc.c');
   t.do(P['pc.a'], 'quiz.answer', { opt: 0 }); t.do(P['pc.b'], 'quiz.answer', { opt: 0 }); t.do(P['pc.c'], 'quiz.answer', { opt: 1 });
   assert.equal(t.hp('pc.a'), a0);
   assert.equal(t.hp('pc.c'), c0 - 1);
   const u = fight('ch4.b2', { skills: { 'pc.c': ['skill.c.groom.2.b'] } });
-  u.do(P['pc.a'], 'quiz.next');
+  u.do(HOST, 'quiz.next');
   const h0 = ['pc.a', 'pc.b', 'pc.c'].map(u.hp);
   u.do(P['pc.a'], 'quiz.answer', { opt: 0 }); u.do(P['pc.b'], 'quiz.answer', { opt: 1 }); u.do(P['pc.c'], 'quiz.answer', { opt: 1 });
   assert.deepEqual(['pc.a', 'pc.b', 'pc.c'].map(u.hp), [h0[0], h0[1], h0[2] - 3]);
@@ -169,7 +181,7 @@ test('百变小鹦：水上漂只能在两题之间选，选了就不答也不�
   const t = fight('ch4.b2', { skills: { 'pc.a': ['skill.a.kungfu.2.b'] } });
   assert.equal(t.do(P['pc.b'], 'quiz.sit').error, 'not-now');
   t.do(P['pc.a'], 'quiz.sit');
-  t.do(P['pc.b'], 'quiz.next');
+  t.do(HOST, 'quiz.next');
   assert.equal(t.do(P['pc.a'], 'quiz.answer', { opt: 0 }).error, 'not-yours');
   const a0 = t.hp('pc.a');
   t.do(P['pc.b'], 'quiz.answer', { opt: 0 }); t.do(P['pc.c'], 'quiz.answer', { opt: 1 });
@@ -191,6 +203,14 @@ test('三神：押法要过半，注额取中间数；只有轮到的人能掷�
   const W = t.C().wager, won = W.total >= 11;
   for (const pc of ['pc.a', 'pc.b', 'pc.c']) assert.equal(t.hp(pc), won ? 30 : 15);
   assert.equal(W.phase, 'done');
+  // 下一回合同样需全员确认
+  t.do(P['pc.a'], 'wager.next');
+  assert.equal(t.C().wager.phase, 'done');
+  assert.equal(t.do(P['pc.a'], 'wager.next').error, 'submitted');
+  t.do(P['pc.b'], 'wager.next');
+  t.do(P['pc.c'], 'wager.next');
+  assert.equal(t.C().wager.phase, 'vote');
+  assert.equal(t.C().wager.round, 2);
 });
 
 test('三神：没过半重投；粒子光束炮把目标线降到 900；巨型炮台第三回合自己定点数', () => {
@@ -216,7 +236,7 @@ test('三神：输了的猫可以用灵魂互换手镯让这一轮不算；生�
     for (const pc of ['pc.a', 'pc.b', 'pc.c']) t.do(P[pc], 'wager.vote', { choice: 'small', stake: 2 });
     for (const pc of ['pc.a', 'pc.b', 'pc.c']) t.do(P[pc], 'wager.roll', {});
     if (t.C().prompt) break;
-    t.do(P['pc.a'], 'wager.next');
+    t.do(HOST, 'wager.next');
     t.C().wager.idx = 0;
   }
   assert.equal(t.C().prompt.kind, 'undo');
@@ -236,7 +256,7 @@ test('三神：生命见底先过救人链（机械躯体），全倒下就输',
   for (let i = 0; i < 20 && !t.C().out; i++) {
     for (const pc of ['pc.a', 'pc.b', 'pc.c']) if (!t.C().down[pc]) t.do(P[pc], 'wager.vote', {});
     for (const pc of ['pc.a', 'pc.b', 'pc.c']) if (!t.C().down[pc]) t.do(P[pc], 'wager.roll', {});
-    if (!t.C().out) { t.do(P['pc.a'], 'wager.next'); t.C().wager.idx = 6; }
+    if (!t.C().out) { t.do(HOST, 'wager.next'); t.C().wager.idx = 6; }
   }
   assert.ok(t.C().log.some(e => e.h === 'b3.jixie') || t.C().used['b3.jixie']);
   assert.equal(t.C().out, 'lose');
