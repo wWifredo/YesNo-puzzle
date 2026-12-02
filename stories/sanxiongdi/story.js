@@ -7,13 +7,13 @@ import ch2 from './ch2/chapter.js';
 export default {
   schema: 1,
   id: 'story.sanxiongdi',
-  // 初始生命（定稿 · 数值系统）
+  // 初始生命：原型 2026-12-02 版全体 +7（第一至三章统一，见 source/给Claude的改动清单.md）
   pcs: [
-    { id: 'pc.a', hp: 5 },
-    { id: 'pc.b', hp: 6 },
-    { id: 'pc.c', hp: 10 },
+    { id: 'pc.a', hp: 12 },
+    { id: 'pc.b', hp: 13 },
+    { id: 'pc.c', hp: 17 },
   ],
-  // 生命归零：其余两人合计付 2 点，倒下的人回到 1（定稿 · 数值系统）。floor：付的人不会因此降到 1 以下（◇ 补的，见 README）
+  // 生命归零：其余两人各付 1 点（最低留 1），倒下的人回到 1（原型）
   revive: { cost: 2, hp: 1, floor: 1 },
   chapters: [ch1, ch2],
 };

@@ -99,6 +99,15 @@ test('先放出角色二也能拿到 E：他出了笼子照样能咬开木盒', 
   assert.equal(t.last('combo.result').combo, 'box-b.again');
 });
 
+test('生命归零：同伴各付 1 点拉回来，付的人最低留 1', () => {
+  const t = toEscape();
+  t.combo('pc.c', 'pc.c', 'obj.pool');
+  t.s.party.pcs['pc.a'].hp = 0.5; t.s.party.pcs['pc.b'].hp = 1;
+  t.combo('pc.c', 'obj.box', 'obj.wardrobe'); // 另外两人各 −0.5
+  assert.equal(t.last('party.revive').pc, 'pc.a');
+  assert.deepEqual(Object.values(t.s.party.pcs).map(p => p.hp), [1, 1, 16]);
+});
+
 test('第一章到第二章完整打通', () => {
   const t = toEscape();
   t.combo('pc.c', 'pc.c', 'obj.pool');
@@ -124,9 +133,8 @@ test('第一章到第二章完整打通', () => {
     t.do(HOST, 'hide.smash', { spot: free[0] });
   }
   assert.deepEqual(t.last('hide.done').bonus, ['pc.b', 'pc.c']);
-  assert.ok(t.last('party.revive'));
   const hp = Object.values(t.s.party.pcs).map(p => p.hp);
-  assert.deepEqual(hp, [1, 8, 12]);
+  assert.deepEqual(hp, [7, 16, 20], '甲被砸 5 次；乙、丙没被砸，各加 3');
   t.do(HOST, 'stage.next'); t.do(HOST, 'stage.next');
   assert.equal(t.s.chapter, 'ch2');
   assert.equal(t.s.party.pcs['pc.a'].name, '甲');
