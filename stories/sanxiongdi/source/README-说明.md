@@ -1,5 +1,7 @@
 # 《三兄弟大冒险2》前两章打包说明
 
+> **2026-12-02 更新**：上次上传后本地又改了很多（第三章重做、等级平衡、初始生命全体 +7 等）。动手前先看同目录的《给Claude的改动清单.md》，以本地最新版为准，不要用旧版覆盖清单里的改动。
+
 > 仓库版说明：本文件夹由 Muse 按 Wilfredo 的授权推送到 GitHub，供仓库内的 Claude 做桌面版时读取。图片与 BGM 为二进制文件、经 GitHub 网页另行上传：图片全部平铺在 `images/` 下（清单见 `images/图片清单.txt`），BGM 在 `bgm/` 下。第三章文件也在包内：`html/chapter3-game.html`、`html/chapter3-game-host.html`、`docs/chapter3-design.md`。
 
 
