@@ -1,0 +1,36 @@
+# 每次 main 更新：跑测试，打包 Windows exe，发到 GitHub Release。
+# 最新版下载地址固定为 releases/latest/download/GameTable.exe（README 里有链接）。
+name: 打包 exe
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: exe
+  cancel-in-progress: true
+
+jobs:
+  exe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
+      - run: npm run exe
+      - name: 发布
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="exe-$(TZ=Asia/Shanghai date +%Y%m%d-%H%M)-${GITHUB_SHA::7}"
+          gh release create "$tag" dist/GameTable.exe \
+            --target "$GITHUB_SHA" --latest \
+            --title "剧本杀工坊 $(TZ=Asia/Shanghai date +%Y-%m-%d) · ${GITHUB_SHA::7}" \
+            --notes "Windows 版：下载 GameTable.exe 双击运行。对应提交：${GITHUB_SHA::7} $(git log -1 --format=%s)"
