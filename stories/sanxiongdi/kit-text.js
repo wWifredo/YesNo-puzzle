@@ -62,7 +62,7 @@ export default {
     'skill.b.dogtaoist.1.b': { name: '吐天纳地', effect: 'BOSS战第一关卡，若未减少生命值，则生命值 +10。', art: 'dogtaoist' },
     'skill.b.dogtaoist.1.c': { name: '碧落黄泉', effect: '你受到伤害时进行判定，50% 概率将本次伤害转移给 BOSS。（BOSS战最终关卡无效）', art: 'dogtaoist' },
     'skill.b.dogtaoist.2.a': { name: '五雷法', effect: 'BOSS战第一关卡，若你被击中，则除你之外所有人生命值 −1（包括鼠鼠大王）。（每场战斗最多触发 1 次）', art: 'dogtaoist' },
-    'skill.b.dogtaoist.2.b': { name: '慈悲之心', effect: '你获得老鼠的好感。BOSS战第一关卡，鼠鼠大王不会攻击你。', art: 'dogtaoist' },
+    'skill.b.dogtaoist.2.b': { name: '慈悲之心', effect: '你获得老鼠的好感。BOSS战第一关卡，每回合开始时，老鼠们会替你们排除一个错误的老鼠洞。', art: 'dogtaoist' },
     'skill.b.dogtaoist.3': { name: '啸天', effect: 'BOSS战最终关卡，阵亡时可以进行一次判定，50% 概率复活且增加 100 生命值。', art: 'tianshi' },
     'skill.b.steel.1.a1': { name: '重型卡车', effect: '生命值 +5。', art: 'steel' },
     'skill.b.steel.1.a2': { name: '百吨大王的守护', effect: '你横在敌人面前，队友的笑容由你来守护。在你阵亡之前的所有伤害，由你一人承担。', art: 'steel' },

@@ -1,9 +1,8 @@
 // 第三章的文案。全部原文来自 source/html/chapter3-game.html（原型）；路线、节、选项的 ID 见 chapter.js。
 // 第三章起物种已经公开：名字后面带物种括号，例如「阿一（猫）」。
-// art 表：配图的键 → 素材文件。原型里有高清原图的用 source/images，其余是从原型取出来的（generated/ch3-art）。
+// art 表：配图的键 → 素材文件（全部是 source/images 里的原图）。
 // 原型里没有配图的地方就空着，不拿别的图垫（用户定）。
 
-const GEN = k => `generated/ch3-art/${k}.jpg`;
 const SRC = f => `source/images/${f}.jpg`;
 
 export default {
@@ -14,10 +13,10 @@ export default {
   // 选人屏上每个人的基础肖像；走完后换成路线肖像
   base: { 'pc.a': 'basea', 'pc.b': 'baseb', 'pc.c': 'basec' },
   art: {
-    parting: GEN('parting'), gate: GEN('gate'), sparrow: GEN('sparrow'), mansion: GEN('mansion'), cliff: GEN('cliff'),
-    kungfu: GEN('kungfu'), master: GEN('master'), lion: SRC('ch3-dogking'), groom: GEN('groom'), wife: GEN('wife'),
-    motherinlaw: GEN('motherinlaw'), dogtaoist: GEN('dogtaoist'), tianshi: GEN('tianshi'), sausage: GEN('sausage'),
-    scroll: GEN('scroll'), pearl: GEN('pearl'), treasure: GEN('treasure'), noodles: GEN('noodles'), report: GEN('report'),
+    parting: SRC('ch3-parting'), gate: SRC('ch3-gate'), sparrow: SRC('ch3-sparrow'), mansion: SRC('ch3-mansion'), cliff: SRC('ch3-pearlcliff'),
+    kungfu: SRC('ch3-kungfu'), master: SRC('ch3-master'), lion: SRC('ch3-dogking'), groom: SRC('ch3-groom'), wife: SRC('ch3-wife'),
+    motherinlaw: SRC('ch3-motherinlaw'), dogtaoist: SRC('ch3-dogtaoist'), tianshi: SRC('ch3-tianshi'), sausage: SRC('ch3-sausage'),
+    scroll: SRC('ch3-scroll'), pearl: SRC('ch3-pearl'), treasure: SRC('ch3-treasure'), noodles: SRC('ch3-noodles'), report: SRC('ch3-report'),
     zhaocai: SRC('ch3-zhaocai'), xiaolingdang: SRC('ch3-xiaolingdang'), ninja: SRC('ch3-ninja'), watercannon: SRC('ch3-watercannon'),
     steel: SRC('ch3-steel'), basea: SRC('ch3-basea'), baseb: SRC('ch3-baseb'), basec: SRC('ch3-basec'), reunion: SRC('ch3-reunion'),
   },
