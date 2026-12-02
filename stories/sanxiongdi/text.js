@@ -27,6 +27,8 @@ export default {
     lineDone: '{pc} 成为「{title}」',
     allDone: '三条个人线 · 完',
   },
+  // 全局音效：扣血时放受伤音效里最响的那一下（0.8 秒，原型如此），音量跟着扣的多少变
+  sfx: { hurt: { src: 'source/bgm/受伤音效.mp3', from: 0, len: 0.8 } },
   // 技能、道具的名字和说明；等级的显示写法
   kit,
   // grade：技能栏里的短写法；badge：卡片上的印章（原型：技能卡写「A级技能」，形态不加）

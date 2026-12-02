@@ -29,6 +29,7 @@ export function view(story, T, state, who) {
     theme: (t || T.chapters[story.chapters[0].id]).theme || null,
     bgm: bgmOf(t, state),
     scene: (t || T.chapters[story.chapters[0].id]).scene || null,
+    sfx: T.sfx || null, // 全局音效（例如扣血的闷响）
     seats: story.pcs.map(p => {
       const s = state.party.pcs[p.id];
       return { pc: p.id, label: T.seats[p.id], name: s.name, taken: !!s.client, confirmed: s.confirmed, mine: !!who.client && s.client === who.client, hp: s.hp, free: s.free };
