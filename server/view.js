@@ -6,6 +6,7 @@
 //   - 汤面只给本人；汤底等对应的任务完成 / 宣读之后才给玩家
 //   - 隐藏任务的答案文字，只给主持人和写的人自己
 //   - 个人线选项能得到什么、全部技能图鉴，只给主持人（见 journey-view.js）
+//   - 主持人宣读稿只给主持人
 
 import { journeyView, kitView, atlasView } from './journey-view.js';
 
@@ -26,7 +27,7 @@ export function view(story, T, state, who) {
     stage: st ? { id: st.id, type: st.type, module: st.module || null, uses: st.uses || [] } : null,
     // 界面风格和背景音乐跟着章节走；还没开局时用第一章的
     theme: (t || T.chapters[story.chapters[0].id]).theme || null,
-    bgm: t?.bgm || null,
+    bgm: bgmOf(t, state),
     scene: (t || T.chapters[story.chapters[0].id]).scene || null,
     seats: story.pcs.map(p => {
       const s = state.party.pcs[p.id];
@@ -117,7 +118,18 @@ function hostView(ch, t, state, names) {
   if (t.host) h.sheet = { ...t.host, byPc: fillAll(t.host.byPc || {}, s => s), names };
   if (t.sealed) h.sealed = { tasks: Object.fromEntries(Object.entries(t.sealed.tasks).map(([id, rows]) => [id, { title: t.tasks[id].reveal, rows }])), truth: fillNames(t.sealed.truth, names) };
   if (state.hide) h.hideLocked = state.hide.locked;
+  // 宣读稿：这一幕要读的几段（手册原文，只给主持人）
+  const read = t.read?.at?.[state.stage];
+  if (read) h.read = read.map(k => t.read.sections[k]).filter(Boolean);
   return h;
+}
+
+// 背景音乐：章节一首；按人分曲的（第三章个人线）放正在走线的人的，两条线之间接着放上一位的
+function bgmOf(t, state) {
+  if (!t?.bgmBy) return t?.bgm || null;
+  const J = state.journey;
+  const pc = J?.cur || Object.keys(J?.done || {}).pop();
+  return (pc && t.bgmBy[pc]) || t.bgm || null;
 }
 
 // 转场大字：按角色分开写的给本人那份；主持人看第一份不空的，外加给主持人的提示

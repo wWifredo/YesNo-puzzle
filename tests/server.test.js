@@ -127,4 +127,6 @@ test('第三章个人线：大家都看得到走到哪，只有本人能点；�
   s.room.apply(s.P(0), { type: 'journey.choose', args: { choice: 'a.kungfu.1.a' } });
   assert.ok(s.last('p1').beats.some(x => x.cast?.some(c => c.includes('获得技能'))));
   assert.equal(s.last('p0').view.kit['pc.a'].skills[0].grade, 'A级');
+  assert.match(s.last('p1').view.bgm, /猫/, '谁在走线就放谁的曲子，大家听同一首');
+  assert.ok(h.host.read?.length && !s.last('p0').view.host && !JSON.stringify(s.last('p0')).includes('两年之后密室处集合'), '宣读稿只给主持人');
 });
