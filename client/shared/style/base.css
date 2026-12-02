@@ -2,8 +2,6 @@
    章节自己的样子在 paper.css / blood.css 里，由剧本指定用哪一套。 */
 :root{ --jelly:cubic-bezier(.34,1.56,.64,1); --soft-out:cubic-bezier(.22,1,.36,1); }
 html,body{ min-height:100%; }
-body{ min-width:1024px; min-height:700px; }
-html[data-device="ipad"] body{ min-width:0; min-height:0; }
 button{ font-family:inherit; touch-action:manipulation; }
 button, .tap{ min-height:44px; min-width:44px; }
 .hidden{ display:none !important; }

@@ -7,7 +7,8 @@ export function checkDevice() {
   const ipad = /iPad/.test(ua) || (/Macintosh/.test(ua) && touch);
   const phone = /iPhone|iPod|Android.*Mobile|Mobile.*Firefox|Windows Phone/.test(ua);
   const androidTablet = /Android/.test(ua) && !/Mobile/.test(ua);
-  const pc = !ipad && !phone && !androidTablet && !touch && /Windows|Macintosh|Linux|CrOS/.test(ua);
+  // 带触屏的 Windows 笔记本、一体机也是 PC：触控只用来认 iPad（新 iPad 的 Safari 自称 Macintosh）
+  const pc = !ipad && !phone && !androidTablet && /Windows|Macintosh|Linux|CrOS/.test(ua);
   const kind = ipad ? 'ipad' : pc ? 'pc' : null;
   document.documentElement.dataset.device = kind || 'other';
   if (!kind) {
