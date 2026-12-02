@@ -3,6 +3,7 @@
 // 动画只是表演：结果早就由服务器算好了，这里等动画演完才把新状态画上去。
 
 import { $, $$, h, tap, replay, wait } from '../dom.js';
+import { screenHit } from '../fx/crack.js';
 
 let root, ctx, shown = null, pending = null;
 
@@ -95,6 +96,8 @@ async function smash(b) {
     const chip = $('#hs-' + pc);
     await hammer(chip);
     if (chip) { chip.append(h('span', { class: 'minus' }, '−1')); replay(chip, 'shake'); }
+    // 只在被砸中的人自己的屏幕上：整屏一震、裂开（旁观者和主持人不演）
+    if (shown?.me.role === 'player' && shown.me.pc === pc) { const r = el?.getBoundingClientRect(); screenHit(r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : {}); }
     await wait(500);
   }
 }

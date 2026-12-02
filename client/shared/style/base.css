@@ -116,3 +116,21 @@ button, .tap{ min-height:44px; min-width:44px; }
   }
   @keyframes bcin{ from{ opacity:0; transform:translateY(18px) scale(.96);} }
 
+
+/* ---------- 被砸中：整屏一震 + 玻璃裂纹（fx/crack.js） ---------- */
+.fx-hit{ position:fixed; inset:0; z-index:90; pointer-events:none;
+  background:radial-gradient(ellipse at center, rgba(255,255,255,0) 45%, rgba(190,30,20,.38) 100%);
+  animation:fxRed .5s ease-out; transition:opacity 1.2s ease; }
+.fx-hit.fade{ opacity:0; }
+.fx-hit svg{ width:100%; height:100%; display:block; }
+.fx-crack{ fill:none; stroke:rgba(255,255,255,.92); stroke-width:2.2; stroke-linejoin:round; stroke-linecap:round;
+  filter:drop-shadow(0 0 1.5px rgba(0,0,0,.65)); stroke-dasharray:1; stroke-dashoffset:1; animation:fxCrack .32s cubic-bezier(.2,.9,.3,1.2) forwards; }
+.fx-crack.thin{ stroke-width:1.2; stroke:rgba(255,255,255,.7); }
+.fx-impact{ fill:rgba(255,255,255,.85); transform-box:fill-box; transform-origin:center; animation:fxImpact .5s cubic-bezier(.2,1.6,.4,1) forwards; }
+@keyframes fxCrack{ to{ stroke-dashoffset:0; } }
+@keyframes fxImpact{ 0%{ transform:scale(0); } 60%{ transform:scale(1.5); } 100%{ transform:scale(1); opacity:.7; } }
+@keyframes fxRed{ 0%{ background-color:rgba(255,240,230,.55); } 100%{ background-color:transparent; } }
+#app.fx-jolt{ animation:fxJolt .55s cubic-bezier(.3,1.6,.5,1); }
+@keyframes fxJolt{
+  0%{ transform:translate(0,0); } 12%{ transform:translate(-14px,9px) rotate(-.6deg); } 26%{ transform:translate(12px,-8px) rotate(.5deg); }
+  42%{ transform:translate(-8px,5px); } 60%{ transform:translate(5px,-3px); } 80%{ transform:translate(-2px,1px); } 100%{ transform:none; } }
