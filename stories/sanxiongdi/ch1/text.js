@@ -5,8 +5,10 @@ import * as room from './maps/room/text.js';
 
 export default {
   ...room,
+  theme: 'paper', // 界面风格：client/shared/style/paper.css
   bgm: 'source/bgm/三兄弟大冒险2-第一章BGM.mp3',
   scene: 'source/images/scene.jpg',
+  head: { t: '{title} · 第一章', sub: '密 室' }, // 原型的页眉
   stages: {
     'ch1.intro': {
       btn: '开 始 游 戏',

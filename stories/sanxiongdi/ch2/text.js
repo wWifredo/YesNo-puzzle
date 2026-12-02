@@ -5,8 +5,10 @@
 const IMG = f => `source/images/${f}.jpg`;
 
 export default {
+  theme: 'blood', // 界面风格：client/shared/style/blood.css
   bgm: 'source/bgm/三兄弟大冒险2-第二章BGM.mp3',
   titleBg: IMG('chapter2-title-bg'),
+  head: { t: '第二章 · 过往', sub: '{title}' }, // 原型的页眉
   stages: {
     'ch2.title': {
       btn: '继 续',

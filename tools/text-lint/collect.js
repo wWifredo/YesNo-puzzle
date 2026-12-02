@@ -9,6 +9,7 @@ export function collectStory(T) {
 export function collectChapter(chId, T) {
   const out = [];
   const add = (where, text, kind = 'narr') => { if (text) out.push({ where: `${chId}.${where}`, text, kind }); };
+  if (T.head) { add('head.t', T.head.t, 'name'); add('head.sub', T.head.sub, 'name'); }
   for (const [id, c] of Object.entries(T.cards || {})) { add(`cards.${id}.name`, c.name, 'name'); add(`cards.${id}.desc`, c.desc); }
   for (const [id, c] of Object.entries(T.combos || {})) {
     add(`combos.${id}.narr`, c.narr); add(`combos.${id}.cast`, c.cast, 'cast');

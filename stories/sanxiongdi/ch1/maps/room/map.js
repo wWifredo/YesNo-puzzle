@@ -52,8 +52,8 @@ export const deckOrder = ['obj.suitcase', 'obj.pool', 'obj.wardrobe', 'obj.box',
 export const tokenGroups = { letters: { values: ['E', 'C', 'H', 'O'], lock: 'lock.door' } };
 
 export const locks = {
-  'lock.suitcase': { code: '000', charset: 'digits', onOpen: [{ free: { pc: 'pc.a' } }, setFlag('ch1.suitcase-open'), gain('obj.key')] },
-  'lock.door': { code: 'ECHO', charset: 'letters', onOpen: [setFlag('ch1.door-open'), { stageDone: {} }] },
+  'lock.suitcase': { card: 'obj.suitcase', code: '000', charset: 'digits', onOpen: [{ free: { pc: 'pc.a' } }, setFlag('ch1.suitcase-open'), gain('obj.key')] },
+  'lock.door': { card: 'obj.door', code: 'ECHO', charset: 'letters', onOpen: [setFlag('ch1.door-open'), { stageDone: {} }] },
 };
 
 // 被困的人够得着的组合（定稿：A 能撕开行李箱）
