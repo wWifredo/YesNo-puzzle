@@ -2,5 +2,6 @@ node_modules/
 dist/
 *.exe
 *.zip
-!home/win/*.exe
-!public/win/*.exe
+!apps/desktop/win/*.exe
+# 打包时生成
+apps/desktop/build.json

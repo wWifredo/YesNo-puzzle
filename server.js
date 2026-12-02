@@ -5,8 +5,8 @@
 const http = require("http"), fs = require("fs"), path = require("path"), os = require("os"), crypto = require("crypto");
 const { exec, spawn } = require("child_process");
 
-const PUB = path.join(__dirname, "public");
-const BUILD = (() => { try { const h = require("crypto").createHash("sha1"); for (const f of [__filename, path.join(PUB, "start.html"), path.join(PUB, "install.html")]) h.update(fs.readFileSync(f)); const wv = path.join(PUB, "win/JbsWindow.exe"); if (fs.existsSync(wv)) h.update(fs.readFileSync(wv)); return h.digest("hex").slice(0, 12); } catch { return "dev"; } })();
+const PUB = path.join(__dirname, "apps", "desktop", "pages"), WIN = path.join(__dirname, "apps", "desktop", "win");
+const BUILD = (() => { try { const h = require("crypto").createHash("sha1"); for (const f of [__filename, path.join(PUB, "start.html"), path.join(PUB, "install.html")]) h.update(fs.readFileSync(f)); const wv = path.join(WIN, "JbsWindow.exe"); if (fs.existsSync(wv)) h.update(fs.readFileSync(wv)); return h.digest("hex").slice(0, 12); } catch { return "dev"; } })();
 const DATA = process.env.JBS_DATA || path.join(os.homedir(), ".jubensha-workshop");
 fs.mkdirSync(DATA, { recursive: true });
 const CFG_F = path.join(DATA, "config.json");
@@ -24,7 +24,7 @@ if (IS_GUI) {
 const LOCAL = process.env.LOCALAPPDATA || path.join(os.homedir(), "AppData", "Local");
 const DEF_DIR = path.join(LOCAL, "剧本杀工坊"), PTR = path.join(DEF_DIR, "install.json"), EXE_NAME = "剧本杀工坊.exe";
 const UNINST = "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\JBSWorkshop";
-const BUILD_TIME = readJSON(path.join(PUB, "build.json"), {}).time || "";
+const BUILD_TIME = readJSON(path.join(__dirname, "apps", "desktop", "build.json"), {}).time || "";
 let installedNote = process.env.JBS_INSTALLED || "", MODE = "app", installHow = "";
 const installDir = () => { const d = readJSON(PTR, {}).dir; if (d && fs.existsSync(path.join(d, EXE_NAME))) return d; return fs.existsSync(path.join(DEF_DIR, EXE_NAME)) ? DEF_DIR : ""; };
 const verOf = dir => readJSON(path.join(dir, "version.json"), {}).time || "";
@@ -146,7 +146,7 @@ const EDGE_DISABLE_FEATURES = [
   "msEdgeSuperDragDefaultEnabled", "msEdgeSuperDragDefaultEnabledChina", "msEdgeComposeInlineMiniMenu"
 ].join(",");
 const syncWinClient = () => {
-  const srcExe = path.join(PUB, "win", "JbsWindow.exe");
+  const srcExe = path.join(WIN, "JbsWindow.exe");
   if (!fs.existsSync(srcExe)) return "";
   try { fs.mkdirSync(CLIENT_DIR, { recursive: true }); } catch {}
   const verFile = path.join(CLIENT_DIR, "ver.txt"), dstExe = path.join(CLIENT_DIR, "JbsWindow.exe");
@@ -155,7 +155,7 @@ const syncWinClient = () => {
   const need = curVer !== BUILD || WIN_CLIENT_FILES.some(f => !fs.existsSync(path.join(CLIENT_DIR, f))) || !fs.existsSync(path.join(CLIENT_DIR, "icon.ico"));
   if (need) {
     for (const f of WIN_CLIENT_FILES) {
-      const s = path.join(PUB, "win", f), d = path.join(CLIENT_DIR, f);
+      const s = path.join(WIN, f), d = path.join(CLIENT_DIR, f);
       if (fs.existsSync(s)) try { fs.writeFileSync(d, fs.readFileSync(s)); } catch {}
     }
     const ico = path.join(PUB, "icon.ico");

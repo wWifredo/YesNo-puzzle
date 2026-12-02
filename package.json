@@ -8,12 +8,13 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test \"tests/**/*.test.js\"",
-    "build": "python3 tools/build_home.py",
-    "exe": "python3 tools/build_home.py && npx -y @yao-pkg/pkg@6.25.0 . --targets node22-win-x64 --no-bytecode --public-packages \"*\" --public --compress GZip --output dist/GameTable.exe && python3 tools/gui_exe.py dist/GameTable.exe"
+    "exe": "node apps/desktop/build/stamp.js && npx -y @yao-pkg/pkg@6.25.0 . --targets node22-win-x64 --no-bytecode --public-packages \"*\" --public --compress GZip --output dist/GameTable.exe && python3 apps/desktop/build/gui_exe.py dist/GameTable.exe"
   },
   "pkg": {
     "assets": [
-      "public/**/*",
+      "apps/desktop/pages/**/*",
+      "apps/desktop/win/**/*",
+      "apps/desktop/build.json",
       "server/**/*",
       "engine/**/*",
       "client/**/*",

@@ -1,5 +1,5 @@
 """Mark a Windows exe as a GUI program so double-clicking it opens no console window.
-usage: python3 tools/gui_exe.py dist/GameTable.exe
+usage: python3 apps/desktop/build/gui_exe.py dist/GameTable.exe
 It flips the PE optional header's Subsystem field from 3 (console) to 2 (Windows GUI)."""
 import sys
 
