@@ -11,6 +11,9 @@
 //   POST /game/api/wan    主持人填内网穿透给的外网地址（存在外壳的设置里）
 //   POST /game/api/fx     在场感：鼠标位置、点击特效（见 presence.js），只转发、不进引擎
 
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { Room } from './room.js';
 import { saver } from './save.js';
 import { presence } from './presence.js';
@@ -18,6 +21,20 @@ import { serveFile } from './assets.js';
 import { STORIES } from '../stories/index.js';
 
 const CLIENT = new URL('../client/', import.meta.url);
+const CLIENT_DIR = fileURLToPath(CLIENT);
+const ASSET_VER = Date.now().toString(36);
+
+async function serveHtml(res, rel) {
+  try {
+    const html = (await readFile(join(CLIENT_DIR, rel), 'utf8')).replaceAll('/game/c/', `/game/c-${ASSET_VER}/`);
+    const buf = Buffer.from(html, 'utf8');
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-length': buf.length });
+    res.end(buf);
+  } catch {
+    res.writeHead(404, { 'content-type': 'application/json' });
+    res.end('{"code":"not_found"}');
+  }
+}
 
 export function create({ isHost, readBody, json, links = () => ({}), setWan = null, dataDir = null }) {
   const entry = STORIES[0];
@@ -45,12 +62,13 @@ export function create({ isHost, readBody, json, links = () => ({}), setWan = nu
   async function handle(req, res, url) {
     const p = url.pathname.replace(/^\/game/, '') || '/';
     const host = isHost(req);
-    if (p === '/' && req.method === 'GET') return serveFile(res, CLIENT, 'player/index.html');
+    if (p === '/' && req.method === 'GET') return serveHtml(res, 'player/index.html');
     if (p === '/host' && req.method === 'GET') {
       if (!host) { res.writeHead(302, { location: '/start' }); return res.end(); }
-      return serveFile(res, CLIENT, 'host/index.html');
+      return serveHtml(res, 'host/index.html');
     }
-    if (p.startsWith('/c/')) return serveFile(res, CLIENT, p.slice(3), ['shared/', 'player/', 'platform/', ...(host ? ['host/'] : [])], req.headers.range);
+    const cm = /^\/c(?:-[a-z0-9]+)?\/(.+)$/i.exec(p);
+    if (cm) return serveFile(res, CLIENT, cm[1], ['shared/', 'player/', 'platform/', ...(host ? ['host/'] : [])], req.headers.range);
     if (p.startsWith('/s/')) return serveFile(res, entry.dir, p.slice(3), entry.assets, req.headers.range);
     if (p === '/api/live') {
       const asHost = url.searchParams.get('role') === 'host';

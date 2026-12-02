@@ -92,7 +92,7 @@ export function start({ host }) {
   function applyTheme(t) {
     if (!t || t === theme) return;
     theme = t;
-    $('#theme').href = `/game/c/shared/style/${t}.css`;
+    $('#theme').href = new URL(`./style/${t}.css`, import.meta.url).href;
     document.body.dataset.theme = t;
   }
 
