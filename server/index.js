@@ -6,6 +6,7 @@
 //   GET  /game/api/live   推送（SSE）：?client=&key=&follow=
 //   POST /game/api/cmd    发指令 { type, args }
 //   POST /game/api/reset  主持人重开一局
+//   GET  /game/api/links  主持人拿玩家加入的地址（局域网 / 外网穿透）
 
 import { Room } from './room.js';
 import { serveFile } from './assets.js';
@@ -13,7 +14,7 @@ import { STORIES } from '../stories/index.js';
 
 const CLIENT = new URL('../client/', import.meta.url);
 
-export function create({ isHost, readBody, json }) {
+export function create({ isHost, readBody, json, links = () => ({}) }) {
   const entry = STORIES[0];
   const room = new Room(entry);
   const keys = new Map(); // client → key：第一次用这个 client 的人占住它，别人冒充不了
@@ -58,6 +59,10 @@ export function create({ isHost, readBody, json }) {
       const r = room.apply(asHost ? { role: 'host', client: 'host' } : { role: 'player', client }, { type: b.type, args: b.args || {} });
       return json(res, r.error ? 409 : 200, r);
     }
+    if (p === '/api/links') {
+      if (!host) return json(res, 403, { code: 'host_only' });
+      return json(res, 200, links());
+    }
     if (p === '/api/reset' && req.method === 'POST') {
       if (!host) return json(res, 403, { code: 'host_only' });
       room.reset();
@@ -66,5 +71,7 @@ export function create({ isHost, readBody, json }) {
     return json(res, 404, { code: 'not_found' });
   }
 
-  return { handle, room };
+  // 主持人页还开着几个（原 server.js 靠这个判断窗口是不是关了）
+  const hostCount = () => [...room.conns].filter(c => c.host).length;
+  return { handle, room, hostCount };
 }

@@ -2,7 +2,7 @@
 // 一拍 = 叙述（narr，屏幕中上，先出）+ 系统播报（cast，右上角，最后出）+ 大字卡（big）+ 给动画用的数据。
 // 顺序由这里定好，客户端只照着播，不自己拼句子。
 
-import { fillNames } from './view.js';
+import { fillNames, gateOf } from './view.js';
 
 export function sees(ev, who) {
   const to = ev.to;
@@ -38,13 +38,7 @@ function beat(ev, { story, T, state, who }) {
   switch (kind) {
     case 'stage.enter': {
       if (ev.type === 'over') return { kind: 'over', data };
-      const st = t.stages?.[ev.stage] || {};
-      if (ev.type === 'gate') {
-        const lines = st.byPc ? (who.pc ? st.byPc[who.pc] : null) ?? st.all ?? [] : st.all || [];
-        const hostLines = host && st.byPc ? Object.values(st.byPc).find(l => l.length) || [] : null;
-        return { kind: 'gate', data, title: st.title || null, bg: t.titleBg && st.title ? t.titleBg : null,
-          lines: (hostLines || lines).map(l => ({ ...l, t: fill(l.t) })), btn: st.btn || '继 续', hostNote: host ? st.host || null : null };
-      }
+      if (ev.type === 'gate') return { kind: 'gate', data, ...gateOf(t, ev.stage, who, fill) };
       const module = ch.stages.find(s => s.id === ev.stage)?.module;
       return { kind: 'play', data, narr: module === 'hide' ? t.hide?.lines?.start : null };
     }

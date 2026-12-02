@@ -22,13 +22,18 @@ export function view(story, T, state, who) {
     phase: state.phase,
     chapter: ch?.id || null,
     stage: st ? { id: st.id, type: st.type, module: st.module || null, uses: st.uses || [] } : null,
+    // 界面风格和背景音乐跟着章节走；还没开局时用第一章的
+    theme: (t || T.chapters[story.chapters[0].id]).theme || null,
     bgm: t?.bgm || null,
+    scene: (t || T.chapters[story.chapters[0].id]).scene || null,
     seats: story.pcs.map(p => {
       const s = state.party.pcs[p.id];
       return { pc: p.id, label: T.seats[p.id], name: s.name, taken: !!s.client, confirmed: s.confirmed, mine: !!who.client && s.client === who.client, hp: s.hp, free: s.free };
     }),
   };
   if (!ch) return v;
+  if (st?.type === 'gate') v.gate = gateOf(t, st.id, who, fill);
+  if (t.head) v.head = { t: fill(t.head.t).replace('{title}', T.title), sub: fill(t.head.sub).replace('{title}', T.title) };
 
   // 卡：被困的人只看得到人
   const trapped = me && !state.party.pcs[me]?.free && !host;
@@ -39,7 +44,8 @@ export function view(story, T, state, who) {
       pcs: pcs.map(card),
       items: trapped ? [] : (t.deckOrder || ch.deckOrder || state.cards.order).filter(id => state.cards.held[id]).map(card),
       clues: trapped ? [] : state.cards.order.filter(id => ch.cards[id]?.kind === 'clue').map(card),
-      tokens: trapped ? {} : state.cards.tokens,
+      // 密码片段：拿到了哪些、按什么顺序摆、一共几个
+      tokens: trapped ? [] : Object.entries(ch.tokenGroups || {}).map(([group, g]) => ({ group, got: state.cards.tokens[group] || [], size: g.values.length, lock: g.lock })),
     };
   }
   if (state.combo?.proposal) {
@@ -49,7 +55,7 @@ export function view(story, T, state, who) {
   // 弹出过、还没打开的密码锁
   if (ch.locks && !trapped) {
     v.locks = Object.entries(ch.locks).filter(([id]) => state.locks.seen[id] && !state.locks.open[id])
-      .map(([id, L]) => ({ lock: id, length: L.code.length, charset: L.charset, title: t.locks[id].title, hint: t.locks[id].hint }));
+      .map(([id, L]) => ({ lock: id, card: L.card || null, length: L.code.length, charset: L.charset, title: t.locks[id].title, hint: t.locks[id].hint }));
   }
   if (st?.module === 'hide' && state.hide) {
     const H = state.hide;
@@ -104,6 +110,15 @@ function hostView(ch, t, state, names) {
   if (t.sealed) h.sealed = { tasks: Object.fromEntries(Object.entries(t.sealed.tasks).map(([id, rows]) => [id, { title: t.tasks[id].reveal, rows }])), truth: fillNames(t.sealed.truth, names) };
   if (state.hide) h.hideLocked = state.hide.locked;
   return h;
+}
+
+// 转场大字：按角色分开写的给本人那份；主持人看第一份不空的，外加给主持人的提示
+export function gateOf(t, stageId, who, fill) {
+  const st = t.stages?.[stageId] || {};
+  const host = who.role === 'host';
+  let lines = st.all || [];
+  if (st.byPc) lines = host ? Object.values(st.byPc).find(l => l.length) || [] : (who.pc ? st.byPc[who.pc] : null) ?? st.all ?? [];
+  return { stage: stageId, title: st.title || null, bg: st.title ? t.titleBg || null : null, lines: lines.map(l => ({ ...l, t: fill(l.t) })), btn: st.btn || '继 续', hostNote: host ? st.host || null : null };
 }
 
 export function fillNames(s, names) {

@@ -183,7 +183,7 @@ const findBrowser = () => {
 // 主持人页面连上过、又断开超过 limit 秒，就当窗口关了，程序退出；一直没连上的话 90 秒后退出
 let watching = false;
 const quitWhenHostGone = (limit = 4) => { if (watching) return; watching = true; let gone = 0, seen = false;
-  setInterval(() => { if (live.hosts.size || live.apps.size) { seen = true; gone = 0; return; } gone++;
+  setInterval(() => { if (live.hosts.size || live.apps.size || game?.hostCount()) { seen = true; gone = 0; return; } gone++;
     if ((seen && gone >= limit) || gone >= 90) { console.log("窗口已关闭，退出"); process.exit(0); } }, 1000); };
 const openBrowserApp = (url, handoff, size = "1440,900") => {
   const exe = findBrowser();
@@ -735,7 +735,7 @@ function blob(req, res, id){
 
 // 新框架的游戏（server/ 目录，ES 模块）：挂在 /game 下面，主持人登录、局域网、外网穿透都沿用这里的
 let game = null;
-const gameReady = import("./server/index.js").then(m => { game = m.create({ isHost, readBody, json }); }).catch(e => console.error("游戏模块加载失败：", e.message));
+const gameReady = import("./server/index.js").then(m => { game = m.create({ isHost, readBody, json, links: () => ({ lan: lan("/game").urls, wan: cfg.wanAddr ? cfg.wanAddr + "/game" : "" }) }); }).catch(e => console.error("游戏模块加载失败：", e.message));
 const handle = async (req, res) => {
   try {
     const url = new URL(req.url, "http://x"), p = url.pathname;
