@@ -102,7 +102,7 @@ export function create({ isHost, readBody, json, links = () => ({}), setWan = nu
         if (!asHost) fx.leave(client);
       };
       const conn = {
-        host: asHost, client, follow: url.searchParams.get('follow') || '',
+        host: asHost, client, follow: url.searchParams.get('follow') || '', watch: url.searchParams.get('watch') === '1',
         send: m => {
           if (closed || res.writableEnded || res.destroyed) return cleanup();
           try { res.write('data: ' + JSON.stringify(m) + '\n\n'); } catch { cleanup(); }

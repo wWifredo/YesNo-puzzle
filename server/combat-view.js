@@ -17,7 +17,8 @@ export function combatView(story, T, t, st, state, who, nm) {
   if (!C || st?.module !== 'combat') return null;
   const c = t.combat[st.id], cfg = st.combat;
   const host = who.role === 'host';
-  const can = pc => host || who.pc === pc;
+  const myPc = who.role === 'player' ? who.pc : null;
+  const can = pc => host || myPc === pc;
   const kitName = id => T.kit.skills[id]?.name || T.kit.items[id]?.name || '';
   const art = k => (k && t.art?.[k]) || null;
   const pcs = story.pcs.map(p => p.id);
@@ -128,13 +129,13 @@ export function combatView(story, T, t, st, state, who, nm) {
         pc, name: nm(pc), hp: Math.max(0, hpOf(pc)),
         state: C.down[pc] || !alive(pc) ? 'down' : ok.includes(pc) ? 'ok' : 'benched',
         votes: Object.values(S.votes || {}).filter(x => x === pc).length,
-        votedByMe: !!who.pc && S.votes?.[who.pc] === pc,
+        votedByMe: !!myPc && S.votes?.[myPc] === pc,
       })) : null,
-      canChoose: S.phase === 'choose' && usable && (host || (!!who.pc && !S.votes?.[who.pc])),
+      canChoose: S.phase === 'choose' && usable && (host || (!!myPc && !S.votes?.[myPc])),
       vote: S.phase === 'choose' ? {
         cast: Object.keys(S.votes || {}).length,
         total: pcs.length,
-        mine: (who.pc && S.votes?.[who.pc]) || null,
+        mine: (myPc && S.votes?.[myPc]) || null,
         tie: !!S.tie,
         need: ok.length > 1,
       } : null,
@@ -155,14 +156,14 @@ export function combatView(story, T, t, st, state, who, nm) {
       q: q && Q.phase !== 'intro' ? { no: fill(c.labels.qNo, { n: Q.round }), text: q.q, opts: q.opts.map((o, i) => ({ i, key: KEYS[i], text: o })) } : null,
       cols: pcs.map(pc => {
         const st0 = Q.sitOut[pc] ? 'off' : C.down[pc] || !alive(pc) ? 'down' : Q.answers[pc] != null ? 'done' : 'answer';
-        return { pc, name: nm(pc), state: st0, mine: Q.phase === 'ask' && who.pc === pc && st0 === 'answer' && usable,
+        return { pc, name: nm(pc), state: st0, mine: Q.phase === 'ask' && myPc === pc && st0 === 'answer' && usable,
           // 自己的答案自己看得到；别人的，主持人实时看，玩家等亮
-          answer: (host || who.pc === pc || shown) && Q.answers[pc] != null ? Q.answers[pc] : null };
+          answer: (host || myPc === pc || shown) && Q.answers[pc] != null ? Q.answers[pc] : null };
       }),
       standing: S,
       same: shown ? Q.last?.same ?? null : null,
-      next: canNext && (host || (!!who.pc && !ready[who.pc])) ? (Q.phase === 'intro' ? c.labels.first : c.labels.next) : null,
-      nextReady: canNext ? { cast: readyCast, total: pcs.length, mine: !!(who.pc && ready[who.pc]) } : null,
+      next: canNext && (host || (!!myPc && !ready[myPc])) ? (Q.phase === 'intro' ? c.labels.first : c.labels.next) : null,
+      nextReady: canNext ? { cast: readyCast, total: pcs.length, mine: !!(myPc && ready[myPc]) } : null,
       sit: sit && can(sit.pc) && Q.phase !== 'ask' && usable ? { label: c.labels.sit, card: card(story, T, t, sit.by) } : null,
     };
   }
@@ -180,15 +181,15 @@ export function combatView(story, T, t, st, state, who, nm) {
         pc, name: nm(pc), hp: Math.max(0, hpOf(pc)), down: !!C.down[pc],
         voted: !!W.votes[pc],
         // 票：自己的自己看，主持人实时看，别人等票齐
-        vote: (host || who.pc === pc || all) && W.votes[pc] ? W.votes[pc] : null,
+        vote: (host || myPc === pc || all) && W.votes[pc] ? W.votes[pc] : null,
         dice: W.dice[pc] || null, rolling: W.cur === pc,
-        mineVote: W.phase === 'vote' && who.pc === pc && !C.down[pc] && !W.votes[pc] && usable,
+        mineVote: W.phase === 'vote' && myPc === pc && !C.down[pc] && !W.votes[pc] && usable,
       })),
       cur: W.cur,
       mineRoll: W.phase === 'roll' && !!W.cur && can(W.cur) && usable,
       fix: W.phase === 'roll' && W.cur && fixHook({ story, state, stage: () => st }, C, W.cur) ? true : false,
-      next: W.phase === 'done' && usable && (host || (!!who.pc && !W.ready?.[who.pc])),
-      nextReady: W.phase === 'done' && usable ? { cast: pcs.filter(pc => W.ready?.[pc]).length, total: pcs.length, mine: !!(who.pc && W.ready?.[who.pc]) } : null,
+      next: W.phase === 'done' && usable && (host || (!!myPc && !W.ready?.[myPc])),
+      nextReady: W.phase === 'done' && usable ? { cast: pcs.filter(pc => W.ready?.[pc]).length, total: pcs.length, mine: !!(myPc && W.ready?.[myPc]) } : null,
     };
   }
 

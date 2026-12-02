@@ -14,10 +14,10 @@ function identity() {
 
 export function connect({ host = false, follow = '', onMessage, onState }) {
   const me = identity();
-  let es = null, followNow = follow;
+  let es = null, followNow = follow, watchNow = false;
   const open = () => {
     es?.close();
-    const q = host ? 'role=host' : `client=${me.id}&key=${me.key}&follow=${encodeURIComponent(followNow)}`;
+    const q = host ? 'role=host' : `client=${me.id}&key=${me.key}&follow=${encodeURIComponent(followNow)}${watchNow ? '&watch=1' : ''}`;
     es = new EventSource(`/game/api/live?${q}`);
     es.onmessage = e => { try { onMessage(JSON.parse(e.data)); } catch (err) { console.error(err); } };
     es.onopen = () => onState?.('online');
@@ -45,5 +45,6 @@ export function connect({ host = false, follow = '', onMessage, onState }) {
     },
     async reset() { return fetch('/game/api/reset', { method: 'POST' }).then(r => r.json()).catch(() => ({ error: 'offline' })); },
     follow(pc) { followNow = pc; open(); },
+    watch(on) { watchNow = !!on; open(); },
   };
 }

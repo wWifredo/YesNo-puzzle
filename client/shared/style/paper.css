@@ -290,7 +290,10 @@
   .pick-card.taken{ cursor:default; border-color:var(--gold); box-shadow:0 0 0 4px rgba(201,147,39,.4), 0 18px 34px rgba(0,0,0,.45); }
   .pick-card.taken:hover{ transform:none; }
   .pick-card .taken-tag{ font-size:13px; font-weight:800; color:#8a6d1f; background:#fdf3d7; border:2px solid var(--gold); border-radius:9px; padding:3px 10px; }
+  .pick-card.spec{ border-color:#5b7a99; }
   .pick-card.spec .medal{ border-color:#5b7a99; color:#5b7a99; }
+  .pick-card.spec .spec-sub{ font-size:13px; color:#5b7a99; font-weight:700; }
+  .pick-card.spec .pbtn.spec-btn{ background:linear-gradient(180deg,#6e8fae,#4b6a88); color:#fff; box-shadow:0 6px 14px rgba(75,106,136,.38); }
   .pick-card.pending{ border-color:var(--gold); box-shadow:0 0 0 4px rgba(201,147,39,.45), 0 18px 34px rgba(0,0,0,.45); cursor:default; }
   .pick-card.pending:hover{ transform:none; }
   .pick-card .pend-tag{ font-size:13px; font-weight:800; color:#8a6d1f; }

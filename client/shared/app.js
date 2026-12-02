@@ -43,6 +43,7 @@ export function start({ host }) {
       return r;
     },
     follow: pc => net.follow(pc),
+    watch: on => net.watch(on),
     reset: () => net.reset(),
     fx: m => net.fx(m),
     get view() { return V; },
@@ -69,6 +70,7 @@ export function start({ host }) {
     if (pickScreen(m.view) !== screenKey && screenKey) { await idle(); await screen?.settled?.(); }
     const lost = hpLost(V, m.view);
     V = m.view;
+    document.body.classList.toggle('spectating', V.me?.role === 'spectator');
     if (host) hostRead(V);
     if (V.title && document.title !== V.title) document.title = V.title;
     applyTheme(V.theme);

@@ -23,19 +23,19 @@ export default {
   update(v) {
     const img = root.querySelector('img.bg');
     if (v.scene && !img.src) img.src = ctx.asset(v.scene);
-    const s = JSON.stringify(v.seats);
+    const s = JSON.stringify([v.seats, v.spectators || 0, !!v.me?.watching]);
     if (s === sig) return;
     sig = s;
     const done = v.seats.filter(x => x.confirmed).length;
     root.querySelector('#pickStatus').textContent = done < v.seats.length ? `已确认 ${done} / ${v.seats.length}` : '';
     root.querySelector('#pickReady').classList.toggle('hidden', done < v.seats.length);
     const row = root.querySelector('#pickRow');
-    row.replaceChildren(...v.seats.map((seat, i) => card(seat, i, v)));
+    row.replaceChildren(...v.seats.map((seat, i) => card(seat, i, v)), specCard(v));
   },
 };
 
 function card(seat, i, v) {
-  const mineAny = v.seats.some(x => x.mine);
+  const mineAny = v.seats.some(x => x.mine) || !!v.me?.watching;
   const medal = h('div', { class: 'medal' }, seat.label.slice(-1));
   const pn = h('div', { class: 'pn' }, seat.name || seat.label);
   const hp = h('div', { class: 'php' }, `♥ ${seat.hp}`);
@@ -72,6 +72,37 @@ function card(seat, i, v) {
     input.addEventListener('keydown', e => { if (e.key === 'Enter') claim(); });
     el.append(input, h('div', { class: 'pbtns' }, tap(h('button', { class: 'pbtn ok press' }, '选这个'), claim)));
   }
+  return el;
+}
+
+function specCard(v) {
+  const n = v.spectators || 0;
+  const watching = !!v.me?.watching;
+  const mineSeat = v.seats.some(x => x.mine);
+  const el = h('div', { class: 'pick-card spec', style: { animationDelay: v.seats.length * 90 + 'ms' } },
+    h('div', { class: 'medal' }, '观'),
+    h('div', { class: 'pn' }, '旁观者'),
+  );
+  if (ctx.host) {
+    el.append(n > 0 ? h('div', { class: 'taken-tag' }, `${n} 人旁观`) : h('div', { class: 'spec-sub' }, '不占名额'));
+    return el;
+  }
+  if (watching) {
+    el.classList.add('taken', 'chosen');
+    el.append(
+      h('div', { class: 'taken-tag' }, '已选择旁观'),
+      h('div', { class: 'pbtns' }, tap(h('button', { class: 'pbtn undo press' }, '取消旁观'), () => ctx.watch(false))),
+    );
+    return el;
+  }
+  if (mineSeat) el.classList.add('dimmed');
+  el.append(
+    h('div', { class: 'spec-sub' }, n > 0 ? `${n} 人旁观` : '只看不参与'),
+    h('div', { class: 'pbtns' }, tap(h('button', { class: 'pbtn ok spec-btn press' }, '旁观'), async () => {
+      if (mineSeat) await ctx.send('seat.release');
+      ctx.watch(true);
+    })),
+  );
   return el;
 }
 

@@ -210,3 +210,26 @@ test('第四章押骰：票没投齐只看得到谁投了；主持人看得到�
   assert.equal(s.last('p1').view.combat.wager.head.length, 3);
   assert.equal(s.last('p1').view.theme, 'temple');
 });
+
+test('旁观者：大厅可选旁观且不占名额；开局后进入旁观视角且不能操作第三、四章按钮', async () => {
+  const s = setup();
+  const seen = [];
+  const spec = { host: false, client: 'spec1', follow: 'pc.a', watch: true, send: m => seen.push(m) };
+  s.room.join(spec);
+  assert.equal(seen.at(-1).view.me.watching, true);
+  assert.equal(seen.at(-1).view.spectators, 1);
+  assert.equal(s.last('host').view.spectators, 1);
+  assert.equal(s.room.apply(s.H, { type: 'game.start' }).ok, true);
+  assert.equal(seen.at(-1).view.me.role, 'spectator');
+  // 进入第四章挑洞，确认旁观者拿不到任何可操作权限
+  const { enterStage } = await import('../engine/core/stages.js');
+  const { MODULES } = await import('../engine/core/game.js');
+  const st = structuredClone(s.room.state);
+  const ctx = { state: st, story: E.story, emit() {}, stage: () => E.story.chapters.find(c => c.id === st.chapter)?.stages.find(x => x.id === st.stage), chapter: () => E.story.chapters.find(c => c.id === st.chapter), run() {} };
+  enterStage(ctx, MODULES, 'ch4', 'ch4.b1');
+  s.room.state = st; s.room.push([]);
+  assert.equal(seen.at(-1).view.combat.slots.canChoose, false);
+  enterStage(ctx, MODULES, 'ch3', 'ch3.lines');
+  s.room.state = st; s.room.push([]);
+  assert.ok(seen.at(-1).view.journey.people.every(p => p.mine === false));
+});

@@ -68,10 +68,26 @@ export class Room {
     for (const [k, t] of this.timers) if (k !== live) { clearTimeout(t); this.timers.delete(k); delete this.deadlines[k]; }
   }
 
+  spectatorCount() {
+    const pcs = Object.values(this.state.party.pcs);
+    const seen = new Set();
+    for (const c of this.conns) {
+      if (c.host || !c.client) continue;
+      if (this.state.phase === 'lobby') {
+        if (c.watch && !pcs.some(p => p.client === c.client)) seen.add(c.client);
+      } else if (!pcs.some(p => p.client === c.client && p.confirmed)) {
+        seen.add(c.client);
+      }
+    }
+    return seen.size;
+  }
+
   snapshot(conn, events = []) {
     const who = this.who(conn);
     const { story, text } = this.entry;
     const v = view(story, text, this.state, who);
+    v.spectators = this.spectatorCount();
+    v.me.watching = !conn.host && !!conn.watch && !Object.values(this.state.party.pcs).some(p => p.client === conn.client);
     if (v.proposal) v.proposal.deadline = this.deadlines[v.proposal.id] || null;
     v.now = this.clock.now();
     // 只发给发起人的事件（例如够不着），引擎已经把 to 换成了角色 ID 或 client:xxx
@@ -83,6 +99,13 @@ export class Room {
     for (const c of this.conns) c.send(this.snapshot(c, events));
   }
 
-  join(conn) { this.conns.add(conn); conn.send(this.snapshot(conn)); }
-  leave(conn) { this.conns.delete(conn); }
+  join(conn) {
+    this.conns.add(conn);
+    if (conn.watch && this.state.phase === 'lobby') this.push([]);
+    else conn.send(this.snapshot(conn));
+  }
+  leave(conn) {
+    this.conns.delete(conn);
+    if (conn.watch && this.state.phase === 'lobby') this.push([]);
+  }
 }
