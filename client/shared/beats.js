@@ -5,6 +5,12 @@ import { $, h, wait } from './dom.js';
 
 const queue = [];
 let busy = false;
+let idleWaiters = [];
+
+// 等手上的节拍全部播完（换场景前用：先让玩家看完这一幕，再切下一幕）
+export function idle() {
+  return busy ? new Promise(r => idleWaiters.push(r)) : Promise.resolve();
+}
 
 export function play(beats, hooks = {}) {
   for (const b of beats) queue.push([b, hooks]);
@@ -25,6 +31,8 @@ async function run() {
     } catch (e) { console.error(e); }
   }
   busy = false;
+  const w = idleWaiters; idleWaiters = [];
+  w.forEach(r => r());
 }
 
 // 叙述：中上方，一句一句洇开；也记进笔记里

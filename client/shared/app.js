@@ -3,7 +3,7 @@
 
 import { $, h } from './dom.js';
 import { connect } from './net.js';
-import { play, toast } from './beats.js';
+import { play, toast, idle } from './beats.js';
 import { setupSettings, setBgm } from './settings.js';
 import lobby from './screens/lobby.js';
 import gate from './screens/gate.js';
@@ -25,7 +25,7 @@ const ERR = {
 
 export function start({ host }) {
   const app = $('#app');
-  let screenKey = null, screen = null, V = null, theme = null;
+  let screenKey = null, screen = null, V = null, theme = null, chain = Promise.resolve();
 
   const ctx = {
     host,
@@ -44,24 +44,28 @@ export function start({ host }) {
   const net = connect({
     host,
     onState: s => $('#netDot')?.classList.toggle('off', s !== 'online'),
-    onMessage(m) {
-      V = m.view;
-      if (V.title && document.title !== V.title) document.title = V.title;
-      applyTheme(V.theme);
-      setBgm(V.bgm ? ctx.asset(V.bgm) : null);
-      const key = pickScreen(V);
-      if (key !== screenKey) {
-        screen?.unmount?.();
-        app.replaceChildren();
-        screenKey = key;
-        screen = SCREENS[key];
-        screen.mount(app, ctx);
-      }
-      screen.update(V, m.beats || []);
-      if (m.beats?.length) play(m.beats, { before: b => screen.beat?.(b, V), after: b => screen.afterBeat?.(b, V) });
-    },
+    // 消息按到达顺序一条条处理；要换场景时，先等上一幕的节拍（叙述、大字卡）播完
+    onMessage(m) { chain = chain.then(() => apply(m)).catch(e => console.error(e)); },
   });
   ctx.me = net.me;
+
+  async function apply(m) {
+    if (pickScreen(m.view) !== screenKey && screenKey) await idle();
+    V = m.view;
+    if (V.title && document.title !== V.title) document.title = V.title;
+    applyTheme(V.theme);
+    setBgm(V.bgm ? ctx.asset(V.bgm) : null);
+    const key = pickScreen(V);
+    if (key !== screenKey) {
+      screen?.unmount?.();
+      app.replaceChildren();
+      screenKey = key;
+      screen = SCREENS[key];
+      screen.mount(app, ctx);
+    }
+    screen.update(V, m.beats || []);
+    if (m.beats?.length) play(m.beats, { before: b => screen.beat?.(b, V), after: b => screen.afterBeat?.(b, V) });
+  }
 
   function applyTheme(t) {
     if (!t || t === theme) return;
