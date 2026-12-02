@@ -2,7 +2,7 @@
   "name": "game-table",
   "version": "1.0.0",
   "private": true,
-  "description": "剧本杀工坊：本地运行的剧本杀主持与玩家系统",
+  "description": "剧本杀工坊：本地运行的《三兄弟大冒险2》联网版（主持人和玩家分开）",
   "main": "server.js",
   "bin": "server.js",
   "scripts": {
@@ -10,9 +10,6 @@
     "test": "node --test \"tests/**/*.test.js\"",
     "build": "python3 tools/build_home.py",
     "exe": "python3 tools/build_home.py && npx -y @yao-pkg/pkg@6.25.0 . --targets node22-win-x64 --no-bytecode --public-packages \"*\" --public --compress GZip --output dist/GameTable.exe && python3 tools/gui_exe.py dist/GameTable.exe"
-  },
-  "dependencies": {
-    "qrcode-generator": "2.0.4"
   },
   "pkg": {
     "assets": [
