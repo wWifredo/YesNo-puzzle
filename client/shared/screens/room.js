@@ -136,11 +136,20 @@ function card(c, delay) {
   const art = c.img ? h('div', { class: 'art' }, h('img', { src: ctx.asset(c.img), alt: '', draggable: 'false' }))
     : h('div', { class: 'art medallion' }, h('span', {}, (c.name || '?').slice(0, 1)));
   const lock = V.locks?.find(l => l.card === c.id);
-  const el = h('div', { class: `gcard ${cls}`, 'data-id': c.id, style: { animationDelay: delay + 'ms' } },
-    fresh.has(c.id) ? h('span', { class: 'badge new' }, '新') : '',
+  const player = !ctx.host && V.me.role === 'player';
+  const meTrapped = player && V.seats.find(s => s.pc === V.me.pc)?.free === false;
+  // 和原型一样：被困的人点什么都不行；别人的角色卡不能拿（被困的那张直接灰掉）
+  const block = !player ? null : meTrapped ? '被困中，无法行动' : c.kind === 'pc' && c.id !== V.me.pc ? (c.trapped ? '现在还不行：被困中' : '请选择自己的角色') : null;
+  const el = h('div', { class: `gcard ${cls}` + (c.trapped ? ' locked' : ''), 'data-id': c.id, style: { animationDelay: delay + 'ms' } },
+    c.trapped ? h('span', { class: 'badge lock' }, '被困中') : fresh.has(c.id) ? h('span', { class: 'badge new' }, '新') : '',
     art, h('div', { class: 'nm' }, c.name), h('div', { class: 'ds' }, c.desc || ''),
-    lock && !ctx.host ? tap(h('button', { class: 'lockbtn press' }, lock.charset === 'digits' ? '开锁' : '输密码'), e => { e.stopPropagation(); openPad(lock.lock); }) : '');
-  if (!ctx.host && V.me.role === 'player') drag(el, c.id);
+    lock && player ? tap(h('button', { class: 'lockbtn press' }, lock.charset === 'digits' ? '开锁' : '输密码'), e => {
+      e.stopPropagation();
+      if (meTrapped) return ctx.toast('被困中，无法行动');
+      openPad(lock.lock);
+    }) : '');
+  if (block) tap(el, () => { ctx.toast(block); replay(el, 'shake'); });
+  else if (player) drag(el, c.id);
   return el;
 }
 

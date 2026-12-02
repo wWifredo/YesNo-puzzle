@@ -20,7 +20,7 @@ const ERR = {
   'not-now': '现在还不行', busy: '还有一个提议没表决完', 'no-card': '这张卡不在手里', 'same-card': '换一张卡',
   'name-taken': '这个名字有人用了', 'name-empty': '先起个名字', 'seat-taken': '这个座位有人了', 'seats-open': '还有人没坐好',
   'not-yet': '还没到时候', locked: '已经锁定了，先取消', 'no-spot': '先选一个地方', 'bad-spot': '那里已经没了',
-  waiting: '上一个问题还没回答', submitted: '已经交了', empty: '还没填', trapped: '你还被困着', offline: '连不上主机',
+  waiting: '上一个问题还没回答', submitted: '已经交了', empty: '还没填', trapped: '被困中，无法行动', 'no-lock': '现在还不行', offline: '连不上主机',
 };
 
 export function start({ host }) {
