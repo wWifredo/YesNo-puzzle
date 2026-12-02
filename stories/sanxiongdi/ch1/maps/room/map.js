@@ -106,6 +106,8 @@ export const combos = [
   // —— 木盒 ——
   c('pc.a', 'obj.box', v('box-a')),
   c('pc.c', 'obj.box', v('box-c')),
+  // 补救（原型没有，用户 2026-12-02 要求加）：先放出角色二、E 还没拿到时，他出了笼子照样能咬开木盒
+  c('pc.b', 'obj.box', v('box-b.again', [], tok('E')), v('box-b', [letter('E', 'clue.e')])),
   c('obj.box', 'obj.cage', v('box-cage.again', [], [trapped('pc.b'), tok('E')]), v('box-cage.b', [letter('E', 'clue.e')], trapped('pc.b')), v('box-cage')),
   c('obj.box', 'obj.key', v('box-key')),
   c('obj.box', 'obj.monitor', ...monitorGone('box-monitor', 'broken')),

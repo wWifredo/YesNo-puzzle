@@ -83,6 +83,22 @@ test('扔掉的木盒，几次组合之后会被冲回来', () => {
   assert.ok(t.s.cards.held['obj.box']);
 });
 
+test('先放出角色二也能拿到 E：他出了笼子照样能咬开木盒', () => {
+  const t = toEscape();
+  t.combo('pc.c', 'pc.c', 'obj.pool');
+  t.combo('pc.c', 'pc.c', 'obj.wardrobe');
+  t.do(P['pc.c'], 'lock.try', { lock: 'lock.suitcase', code: '000' });
+  t.combo('pc.c', 'obj.cage', 'obj.key');
+  assert.equal(t.s.party.pcs['pc.b'].free, true);
+  t.combo('pc.c', 'obj.box', 'obj.cage');
+  assert.equal(t.last('combo.result').combo, 'box-cage');
+  t.combo('pc.b', 'pc.b', 'obj.box');
+  assert.equal(t.last('combo.result').combo, 'box-b');
+  assert.ok(JSON.stringify(t.s.cards.held).includes('clue.e'));
+  t.combo('pc.b', 'pc.b', 'obj.box');
+  assert.equal(t.last('combo.result').combo, 'box-b.again');
+});
+
 test('第一章到第二章完整打通', () => {
   const t = toEscape();
   t.combo('pc.c', 'pc.c', 'obj.pool');
