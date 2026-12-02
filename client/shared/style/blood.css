@@ -87,6 +87,7 @@ body.host-on #specExit{ display:inline-block;}
 body.spectating #taskZone .ans-input, body.spectating #taskZone .ans-btn{ pointer-events:none; opacity:.45;}
 
 .face-wrap{ width:min(760px, 94vw); margin-top:26px;}
+.face-wrap:empty{ display:none; }
 .face-name{ font-size:16px; letter-spacing:4px; color:#e0a090; margin-bottom:10px; text-align:center;}
 #faceCard{ background:var(--panel); border:2px solid var(--panel-edge); border-radius:16px; padding:30px 34px; box-shadow:0 18px 44px rgba(0,0,0,.5);}
 #faceText{ font-size:19px; line-height:2.05; color:#d99a86; white-space:pre-wrap;}
