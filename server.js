@@ -735,7 +735,7 @@ function blob(req, res, id){
 
 // 新框架的游戏（server/ 目录，ES 模块）：挂在 /game 下面，主持人登录、局域网、外网穿透都沿用这里的
 let game = null;
-const gameReady = import("./server/index.js").then(m => { game = m.create({ isHost, readBody, json, links: () => ({ lan: lan("/game").urls, wan: cfg.wanAddr ? cfg.wanAddr + "/game" : "" }) }); }).catch(e => console.error("游戏模块加载失败：", e.message));
+const gameReady = import("./server/index.js").then(m => { game = m.create({ isHost, readBody, json, dataDir:DATA, links: () => ({ lan: lan("/game").urls, wan: cfg.wanAddr ? cfg.wanAddr + "/game" : "" }) }); }).catch(e => console.error("游戏模块加载失败：", e.message));
 const handle = async (req, res) => {
   try {
     const url = new URL(req.url, "http://x"), p = url.pathname;
