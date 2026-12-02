@@ -44,6 +44,7 @@ export function start({ host }) {
     },
     follow: pc => net.follow(pc),
     reset: () => net.reset(),
+    fx: m => net.fx(m),
     get view() { return V; },
   };
 
@@ -52,7 +53,10 @@ export function start({ host }) {
     onState: s => $('#netDot')?.classList.toggle('off', s !== 'online'),
     // 消息按到达顺序一条条处理；要换场景时，先等上一幕的节拍（叙述、大字卡）播完
     onMessage(m) {
-      if (m.fx) return presence?.receive(m.fx); // 别人的鼠标和特效：不排队，来了就画
+      if (m.fx) {
+        if (m.fx.t === 'slot') { screen?.fx?.(m.fx); return; }
+        return presence?.receive(m.fx); // 别人的鼠标和特效：不排队，来了就画
+      }
       chain = chain.then(() => apply(m)).catch(e => console.error(e));
     },
   });

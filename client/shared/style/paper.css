@@ -176,7 +176,11 @@
   }
   .slot.over{ border-color:var(--gold); background:#fdf3d7; transform:scale(1.04); }
   .slot.filled{ border-style:solid; border-color:var(--edge); background:var(--card); color:var(--ink); }
+  .slot.preview{ border-style:dashed; border-color:var(--gold); background:#fffcf0; }
+  .slot.combo-show{ border-color:var(--gold); box-shadow:0 0 0 4px rgba(201,147,39,.45), 0 12px 28px rgba(90,60,30,.28); transform:scale(1.03); }
   .slot .in-card{ text-align:center; animation:slotin .3s ease; }
+  .slot .in-card .thumb-med{ width:56px; height:56px; margin:0 auto 6px; border-radius:50%; border:3px solid var(--char); color:var(--char); display:flex; align-items:center; justify-content:center; font-size:26px; font-weight:800; background:radial-gradient(circle at 50% 38%, #fdf8ec, #efe3c8); }
+  .slot .in-card .by{ display:inline-block; margin-top:6px; font-size:12px; font-weight:700; color:var(--soft); background:#f3ead2; border-radius:8px; padding:1px 9px; }
   @keyframes slotin{ from{ transform:scale(.94); opacity:.4;} }
   .slot .in-card .nm{ font-size:clamp(24px, 2.1vw, 34px); font-weight:800; }
   .slot .in-card .cat{ font-size:11px; color:#fff; border-radius:6px; padding:1px 8px; letter-spacing:2px; display:inline-block; margin-bottom:6px;}

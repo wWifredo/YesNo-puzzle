@@ -9,6 +9,7 @@
 
 const QUIET_MODULES = new Set(['hide']);
 const LIMIT = { move: 15, tap: 25 };
+const EFFECTS = new Set(['party', 'plus', 'confetti', 'firework', 'petals', 'leaves']);
 
 export function presence(room) {
   const ids = new Map();      // client → 编号（只增不减，断线重连还是同一个颜色）
@@ -38,7 +39,9 @@ export function presence(room) {
     return { name: (pc && room.state.party.pcs[pc]?.name) || '旁观', seat: !!pc };
   };
   const num = client => { if (!ids.has(client)) ids.set(client, ids.size); return ids.get(client); };
-  const fanout = (from, fx) => { for (const c of room.conns) if (!c.host && c.client !== from) c.send({ fx }); };
+  const fanout = (from, fx, includeHost = false) => {
+    for (const c of room.conns) if ((includeHost || !c.host) && c.client !== from) c.send({ fx });
+  };
 
   let wasQuiet = false;
   return {
@@ -48,17 +51,31 @@ export function presence(room) {
       if (q && !wasQuiet) for (const c of room.conns) if (!c.host) c.send({ fx: { t: 'clear' } });
       wasQuiet = q;
     },
-    // 收到一条：{ t: 'move' | 'tap' | 'out', x, y }，x、y 是占整个窗口的比例（0–1）
+    // 收到一条：{ t: 'move' | 'tap' | 'out' | 'slot', x, y, ef, i, card, clear }
     input(client, m) {
       const t = m?.t;
-      if (t !== 'move' && t !== 'tap' && t !== 'out') return { error: 'bad' };
+      if (t !== 'move' && t !== 'tap' && t !== 'out' && t !== 'slot') return { error: 'bad' };
       if (t === 'out') { fanout(client, { t: 'gone', id: num(client) }); return { ok: true }; }
       if (quiet()) return { ok: true, quiet: true };
+      if (t === 'slot') {
+        const who = label(client);
+        if (!who) return { error: 'not-here' };
+        if (m.clear === true) {
+          fanout(client, { t: 'slot', id: num(client), name: who.name, clear: true }, true);
+          return { ok: true };
+        }
+        if (m.i !== 0 && m.i !== 1) return { error: 'bad' };
+        const card = m.card == null ? null : (typeof m.card === 'string' && m.card.length > 0 && m.card.length <= 40 ? m.card : undefined);
+        if (card === undefined) return { error: 'bad' };
+        fanout(client, { t: 'slot', id: num(client), name: who.name, i: m.i, card }, true);
+        return { ok: true };
+      }
       if (!allowed(client, t)) return { ok: true, dropped: true };
       const who = label(client);
       if (!who) return { error: 'not-here' };
       const x = Math.min(1, Math.max(0, Number(m.x) || 0)), y = Math.min(1, Math.max(0, Number(m.y) || 0));
-      fanout(client, { t, id: num(client), name: who.name, seat: who.seat, x: +x.toFixed(4), y: +y.toFixed(4) });
+      const ef = t === 'tap' && EFFECTS.has(m.ef) ? m.ef : null;
+      fanout(client, { t, id: num(client), name: who.name, seat: who.seat, x: +x.toFixed(4), y: +y.toFixed(4), ...(ef ? { ef } : {}) });
       return { ok: true };
     },
     leave(client) {

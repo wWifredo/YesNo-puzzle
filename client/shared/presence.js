@@ -1,16 +1,16 @@
 // 在场感（全局，所有画面通用）：
 // - 把自己的鼠标位置和点击发出去（位置按整个窗口的比例算，PC 和 iPad 都对得上大概的地方）；
 // - 画出同桌其他人的鼠标（彩色箭头 + 名字），一会儿不动就淡掉；
-// - 点一下冒“+1”，越点越快就升级：花瓣 → 礼花 → 烟花。自己点的自己也看得到。
+// - 每次点击在 🎉、+1、彩带、烟花、花瓣、落叶之间随机切换，同桌其他玩家同步看到同款特效。
 // 谁能看到谁、什么时候关掉，由服务器决定（server/presence.js）；这里只负责发和画，不判断游戏规则。
 
 import { h } from './dom.js';
-import { plusOne, petals, confetti, firework } from './fx/burst.js';
+import { plusOne, party, petals, leaves, confetti, firework } from './fx/burst.js';
 
 const COLORS = ['#e0574f', '#3f8fd2', '#3ea562', '#d99a1e', '#9b59b6', '#1fa5a0', '#e26aa8', '#7a6cf0'];
+const EFFECTS = ['party', 'plus', 'confetti', 'firework', 'petals', 'leaves'];
 const SELF = '#f0b429';
 const PREF = 'game.presence';
-const WINDOW = 1500; // 这么长时间里点了几下，决定特效升到哪一级
 
 let enabled = true;
 try { enabled = localStorage.getItem(PREF) !== 'off'; } catch {}
@@ -19,11 +19,17 @@ export function setupPresence(net) {
   const layer = h('div', { id: 'cursors' });
   document.body.append(layer);
   const cursors = new Map();
-  const combos = new Map();
+  let lastEf = null;
+
+  const pickEffect = () => {
+    const pool = EFFECTS.filter(x => x !== lastEf);
+    lastEf = pool[Math.floor(Math.random() * pool.length)];
+    return lastEf;
+  };
 
   // —— 发 ——
   let queued = null, timer = null;
-  const frac = e => ({ x: e.clientX / innerWidth, y: e.clientY / innerHeight });
+  const frac = e => ({ x: e.clientX / Math.max(1, innerWidth), y: e.clientY / Math.max(1, innerHeight) });
   const flush = () => { timer = null; if (queued && enabled) net.fx({ t: 'move', ...queued }); queued = null; };
   addEventListener('pointermove', e => {
     if (e.pointerType === 'touch' || !enabled) return;
@@ -32,8 +38,9 @@ export function setupPresence(net) {
   }, { passive: true });
   addEventListener('pointerdown', e => {
     if (!enabled) return;
-    net.fx({ t: 'tap', ...frac(e) });
-    celebrate('self', e.clientX, e.clientY, SELF);
+    const ef = pickEffect();
+    net.fx({ t: 'tap', ...frac(e), ef });
+    playEffect(ef, e.clientX, e.clientY, SELF);
   }, { passive: true, capture: true });
   document.documentElement.addEventListener('mouseleave', () => { if (enabled) net.fx({ t: 'out' }); });
 
@@ -54,6 +61,7 @@ export function setupPresence(net) {
   }
   function moveTo(c, m) {
     c.el.style.transform = `translate(${(m.x * innerWidth).toFixed(1)}px, ${(m.y * innerHeight).toFixed(1)}px)`;
+    c.el.classList.add('in');
     c.el.classList.remove('idle');
     clearTimeout(c.idle);
     c.idle = setTimeout(() => c.el.classList.add('idle'), 3500);
@@ -68,7 +76,7 @@ export function setupPresence(net) {
       moveTo(c, m);
       if (m.t === 'tap') {
         c.el.classList.remove('tap'); void c.el.offsetWidth; c.el.classList.add('tap');
-        celebrate(m.id, m.x * innerWidth, m.y * innerHeight, c.color);
+        playEffect(m.ef || pickEffect(), m.x * innerWidth, m.y * innerHeight, c.color);
       }
     },
     // 设置里的开关：关掉以后不看别人，也不把自己发出去
@@ -84,17 +92,19 @@ export function setupPresence(net) {
     },
   };
 
-  // 越点越快，特效越大
-  function celebrate(who, x, y, color) {
-    const now = performance.now();
-    const list = (combos.get(who) || []).filter(t => now - t < WINDOW);
-    list.push(now); combos.set(who, list);
-    const n = list.length;
-    plusOne(x, y, color);
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; // 系统里关了动效：只留 +1
-    if (n >= 20) { if (n % 3 === 0) firework(x, y); else confetti(x, y, 10); }
-    else if (n >= 10) confetti(x, y, 16);
-    else if (n >= 5) petals(x, y, 6);
+  function playEffect(ef, x, y, color) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      plusOne(x, y, color, ef === 'party' ? '🎉' : '+1');
+      return;
+    }
+    switch (ef) {
+      case 'party': party(x, y, color); break;
+      case 'confetti': confetti(x, y, 22); break;
+      case 'firework': firework(x, y); break;
+      case 'petals': petals(x, y, 10); break;
+      case 'leaves': leaves(x, y, 9); break;
+      default: plusOne(x, y, color, '+1'); break;
+    }
   }
 }
 

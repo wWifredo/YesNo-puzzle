@@ -86,3 +86,19 @@ test('对手战暗选阶段（问答作答、押骰投票）同样关掉在场�
   s.room.state = { ...s.room.state, combat: { mode: 'wager', wager: { phase: 'roll' } } };
   assert.equal(s.fx.quiet(), false);
 });
+
+test('点击特效同步随机类型；卡槽预览同时推给其他玩家和主持人', () => {
+  const s = setup();
+  s.fx.input('p0', { t: 'tap', x: 0.3, y: 0.6, ef: 'leaves' });
+  assert.equal(s.box.p1.got.at(-1).ef, 'leaves');
+  assert.equal(s.box.host.got.length, 0);
+
+  s.fx.input('p0', { t: 'tap', x: 0.3, y: 0.6, ef: 'not-a-real-fx' });
+  assert.equal(s.box.p1.got.at(-1).ef, undefined);
+
+  s.fx.input('p2', { t: 'slot', i: 0, card: 'pc.c' });
+  assert.deepEqual(s.box.p0.got.at(-1), { t: 'slot', id: 1, name: '名2', i: 0, card: 'pc.c' });
+  assert.deepEqual(s.box.host.got.at(-1), { t: 'slot', id: 1, name: '名2', i: 0, card: 'pc.c' });
+  assert.equal(s.box.p2.got.length, 2, '自己不收自己的预览');
+  assert.equal(s.fx.input('p2', { t: 'slot', i: 3, card: 'pc.c' }).error, 'bad');
+});

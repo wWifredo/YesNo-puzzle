@@ -1,37 +1,83 @@
 // 设置：右下角一个只有图标的按钮，里面是键位表。
 // 背景音乐：默认就放；旁边一个音乐按钮（跳动的音柱），点开就是音量。
-// 浏览器不让没点过页面就出声时，音乐按钮轻轻呼吸，第一次点按页面任何地方就开始放。
+// 复用同一个 Audio 元素并监听 click / touchend / pointerdown / keydown，确保 iOS / iPadOS Safari 与移动端浏览器首次轻触即可解锁且跨章续播。
 
 import { h, tap } from './dom.js';
 
-let audio = null, want = null, vol = 0.5, blocked = false, last = 0.5, onState = () => {};
+const player = new Audio();
+player.loop = true;
+player.preload = 'auto';
+
+let want = null, curSrc = null, vol = 0.5, blocked = false, last = 0.5, fadeId = 0, onState = () => {};
 try { vol = Number(localStorage.getItem('game.vol') ?? 0.5); last = vol || 0.5; } catch {}
+player.muted = vol === 0;
+try { player.volume = vol; } catch {}
+
+function normSrc(s) {
+  if (!s) return null;
+  try { return encodeURI(decodeURI(s)); } catch { return encodeURI(s); }
+}
 
 // 音效跟背景音乐用同一个音量
 export const volume = () => vol;
 
 export function setBgm(src) {
-  want = src;
-  if (!src) { if (audio) { const old = audio; fade(old, 0, () => old.pause()); audio = null; } onState(); return; }
-  if (audio && audio.dataset.src === src) { if (audio.paused) tryPlay(audio); return; }
-  const next = new Audio(src);
-  next.loop = true; next.dataset.src = src; next.volume = 0;
-  if (audio) { const old = audio; fade(old, 0, () => old.pause()); }
-  audio = next;
-  tryPlay(next);
+  const next = normSrc(src);
+  want = next;
+  if (!next) {
+    curSrc = null;
+    if (!player.paused) fade(0, 500, () => { if (!want) player.pause(); onState(); });
+    else onState();
+    return;
+  }
+  if (curSrc === next) {
+    if (player.paused && vol > 0) tryPlay();
+    return;
+  }
+  const startNext = () => {
+    if (want !== next) return;
+    curSrc = next;
+    player.src = next;
+    player.muted = vol === 0;
+    try { player.volume = 0; } catch {}
+    if (vol > 0) tryPlay();
+    else onState();
+  };
+  if (curSrc && !player.paused) fade(0, 350, startNext);
+  else startNext();
 }
 
-function tryPlay(a) {
-  a.play().then(() => { blocked = false; if (a === audio) fade(a, vol); onState(); })
-    .catch(() => { blocked = true; onState(); });
+function tryPlay() {
+  if (!want || !curSrc) return;
+  player.muted = vol === 0;
+  const p = player.play();
+  if (!p || typeof p.then !== 'function') { blocked = false; fade(vol, 900); onState(); return; }
+  p.then(() => {
+    blocked = false;
+    fade(vol, 900);
+    onState();
+  }).catch(() => {
+    blocked = true;
+    onState();
+  });
 }
 
-function fade(a, to, done) {
-  const from = a.volume, t0 = performance.now(), ms = 1200;
+function fade(to, ms = 900, done) {
+  const id = ++fadeId;
+  let from = vol;
+  try { from = player.volume; } catch { done?.(); return; }
+  if (ms <= 0 || Math.abs(from - to) < 0.005) {
+    try { player.volume = Math.min(1, Math.max(0, to)); } catch {}
+    done?.();
+    return;
+  }
+  const t0 = performance.now();
   const step = now => {
+    if (id !== fadeId) return;
     const k = Math.min(1, (now - t0) / ms);
-    a.volume = Math.min(1, Math.max(0, from + (to - from) * k));
-    if (k < 1) requestAnimationFrame(step); else done?.();
+    try { player.volume = Math.min(1, Math.max(0, from + (to - from) * k)); } catch {}
+    if (k < 1) requestAnimationFrame(step);
+    else done?.();
   };
   requestAnimationFrame(step);
 }
@@ -39,7 +85,10 @@ function fade(a, to, done) {
 function setVol(v) {
   vol = Math.max(0, Math.min(1, v));
   if (vol > 0) last = vol;
-  if (audio) audio.volume = vol;
+  ++fadeId;
+  player.muted = vol === 0;
+  try { player.volume = vol; } catch {}
+  if (vol > 0 && want && player.paused) tryPlay();
   try { localStorage.setItem('game.vol', String(vol)); } catch {}
   onState();
 }
@@ -53,11 +102,13 @@ function setupMusic() {
   const panel = h('div', { id: 'musicPanel' }, mute, range, h('b', { class: 'vol-n' }));
   range.addEventListener('input', () => setVol(Number(range.value)));
   tap(mute, () => { setVol(vol > 0 ? 0 : last); range.value = vol; });
-  tap(btn, () => { panel.classList.toggle('show'); if (blocked && audio) tryPlay(audio); });
+  tap(btn, () => { panel.classList.toggle('show'); });
+  // 移动端 Safari 只认 click / touchend 作为受信任的音频解锁手势
+  btn.addEventListener('click', () => { if (want && (blocked || player.paused) && vol > 0) tryPlay(); });
   document.addEventListener('pointerdown', e => { if (!panel.contains(e.target) && !btn.contains(e.target)) panel.classList.remove('show'); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') panel.classList.remove('show'); });
   onState = () => {
-    const playing = !!audio && !audio.paused && !blocked;
+    const playing = !!want && !player.paused && !blocked;
     btn.classList.toggle('on', playing && vol > 0);
     btn.classList.toggle('wait', blocked && !!want);
     btn.classList.toggle('muted', vol === 0);
@@ -69,10 +120,11 @@ function setupMusic() {
 }
 
 export function setupSettings(ctx, extra = []) {
-  // 浏览器拦着不让自动出声：第一次点按（或按键）就补上
-  const unlock = () => { if (blocked && audio) tryPlay(audio); };
-  document.addEventListener('pointerdown', unlock);
-  document.addEventListener('keydown', unlock);
+  // 浏览器拦着不让自动出声：同时监听 click / touchend / pointerdown / keydown，首次轻触即可在 iOS/iPadOS 与移动端解锁
+  const unlock = () => { if (want && (blocked || player.paused) && vol > 0) tryPlay(); };
+  for (const ev of ['click', 'touchend', 'pointerdown', 'keydown']) {
+    document.addEventListener(ev, unlock, { capture: true, passive: true });
+  }
   setupMusic();
 
   const keys = ctx.host

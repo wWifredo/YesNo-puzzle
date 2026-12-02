@@ -20,7 +20,8 @@ export function hurt(amount, { sound, volume = 0.5 } = {}) {
 // 只放最响的那一下（剧本文案里写从哪儿开始、放多久）
 function play(sound, vol) {
   try {
-    if (!audio || src !== sound.src) { audio = new Audio(sound.src); src = sound.src; }
+    const u = encodeURI(sound.src);
+    if (!audio || src !== u) { audio = new Audio(u); src = u; }
     audio.volume = Math.max(0, Math.min(1, vol));
     audio.currentTime = sound.from || 0;
     audio.play().catch(() => {});

@@ -35,10 +35,10 @@ export function connect({ host = false, follow = '', onMessage, onState }) {
       if (!r) return { error: 'offline' };
       return r.json().catch(() => ({ error: 'bad' }));
     },
-    // 在场感：鼠标和点击，丢了就丢了，不等回音
+    // 在场感：鼠标、点击和卡槽实时预览，丢了就丢了，不等回音（不加 keepalive，避免移动端 WebKit/代理限流丢包）
     fx(m) {
       fetch('/game/api/fx', {
-        method: 'POST', keepalive: true,
+        method: 'POST',
         headers: { 'content-type': 'application/json', 'x-game-client': me.id, 'x-game-key': me.key },
         body: JSON.stringify(m),
       }).catch(() => {});

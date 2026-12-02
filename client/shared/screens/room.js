@@ -1,15 +1,17 @@
 // 组合关（卡牌）：状态条、两个卡组、展开的卡、两个卡槽、表决横栏、密码盘、笔记。
 // 样子和动画照原型第一章搬；规则全在服务器：这里只把两张卡交上去，结果等服务器的节拍。
 
-import { $, $$, h, tap, replay } from '../dom.js';
+import { $, $$, h, tap, replay, wait } from '../dom.js';
 
 let root, ctx, V = null;
-let slots = [null, null], openDeck = null, seenIds = new Set(), fresh = new Set(), pad = null, voteTimer = null, primed = false, hadProposal = false;
+let slots = [null, null], remoteSlots = [null, null], showSlots = null, showcasing = false, lastPropId = null;
+let openDeck = null, seenIds = new Set(), fresh = new Set(), pad = null, voteTimer = null, primed = false, hadProposal = false;
 const PAGE = 5;
 
 export default {
   mount(el, c) {
-    ctx = c; slots = [null, null]; openDeck = null; seenIds = new Set(); fresh = new Set(); pad = null; primed = false; hadProposal = false;
+    ctx = c; slots = [null, null]; remoteSlots = [null, null]; showSlots = null; showcasing = false; lastPropId = null;
+    openDeck = null; seenIds = new Set(); fresh = new Set(); pad = null; primed = false; hadProposal = false;
     root = h('div', { class: 'wrap', id: 'gameMain' },
       h('div', { id: 'specBar', style: { display: 'none' } }),
       h('header', {}, h('h1', { id: 'headT' }), h('div', { class: 'sub', id: 'headSub' }),
@@ -25,9 +27,9 @@ export default {
         h('div', { id: 'fanPanel' },
           h('div', { class: 'fan-head' }, h('span', { class: 'ft', id: 'fanTitle' }), tap(h('button', { id: 'fanClose', 'aria-label': '收起' }, '✕'), () => setDeck(null))),
           h('div', { id: 'fanTrack' }), h('div', { id: 'fanDots' }))),
-      ctx.host ? '' : h('div', { class: 'slotzone' },
+      h('div', { class: 'slotzone' },
         h('div', { class: 'slots' }, slotEl(0), h('div', { class: 'plus' }, '＋'), slotEl(1)),
-        tap(h('button', { class: 'combo-btn', id: 'comboBtn' }, '组 合'), propose)),
+        ctx.host ? '' : tap(h('button', { class: 'combo-btn', id: 'comboBtn' }, '组 合'), propose)),
       h('div', { id: 'logWrap' }, h('div', { id: 'log' })),
     );
     el.append(root,
@@ -42,7 +44,7 @@ export default {
     requestAnimationFrame(() => { root.classList.add('reveal'); setTimeout(() => root.classList.remove('reveal'), 2400); });
   },
   unmount() { document.removeEventListener('keydown', keys); clearInterval(voteTimer); },
-  update(v) {
+  update(v, beats = []) {
     V = v;
     $('#headT').textContent = v.head?.t || v.title;
     $('#headSub').textContent = v.head?.sub || '';
@@ -51,18 +53,68 @@ export default {
     letters(v);
     decks(v);
     if (openDeck) fan(false);
-    // 提议结束（结算、拒绝、超时）：卡槽清空，等下一次
-    if (hadProposal && !v.proposal) slots = [null, null];
+    // 有组合结算要播：先锁住卡槽展示，交给 beat() 从左到右依次飞入卡槽演完
+    if (beats.some(b => b.kind === 'combo.result')) showcasing = true;
+    // 提议结束（拒绝、超时）且不在播结算动画：清空卡槽
+    if (hadProposal && !v.proposal && !showcasing) { slots = [null, null]; remoteSlots = [null, null]; lastPropId = null; }
     hadProposal = !!v.proposal;
-    renderSlots();
+    if (v.proposal && v.proposal.id !== lastPropId) {
+      const prevIds = displayedIds();
+      lastPropId = v.proposal.id;
+      remoteSlots = [null, null];
+      if (!showcasing) animateProposal(v.proposal, prevIds);
+    }
+    if (!showcasing) renderSlots();
     vote(v);
   },
-  // 节拍播完后的收尾：提议结束就清空卡槽；密码盘的开和关
+  // 别人实时放卡/取卡的预览（尤其是只有一人自由行动时，其余人立刻看到他选了哪张并从卡组跳进卡槽）
+  fx(m) {
+    if (m.t !== 'slot' || V?.proposal || showcasing) return;
+    if (m.clear) { remoteSlots = [null, null]; renderSlots(); return; }
+    if (m.i !== 0 && m.i !== 1) return;
+    if (!m.card) { remoteSlots[m.i] = null; renderSlots(); return; }
+    const c = allCards().find(x => x.id === m.card);
+    if (!c) return;
+    const prev = remoteSlots[m.i]?.id;
+    remoteSlots[m.i] = { id: c.id, by: m.name || '' };
+    if (!slots[m.i] && prev !== c.id) {
+      flyCard(c, m.i).then(() => {
+        if (showcasing || V?.proposal || slots[m.i]) return;
+        renderSlots();
+        replay($$('.slot')[m.i], 'landed');
+      });
+    } else if (!slots[m.i]) {
+      renderSlots();
+    }
+  },
+  // 大家同意并结算组合时：先关掉展开的卡组，从左到右依次把两张卡从对应卡组跳入卡槽，让所有人都看清选了哪两个
+  async beat(b) {
+    if (b.kind !== 'combo.result' || !b.cards?.length) return;
+    showcasing = true;
+    setDeck(null);
+    showSlots = [null, null];
+    renderSlots();
+    await wait(80);
+    for (let i = 0; i < 2; i++) {
+      const c = b.cards[i];
+      if (!c) continue;
+      await flyCard(c, i);
+      showSlots[i] = c;
+      renderSlots();
+      replay($$('.slot')[i], 'landed');
+      if (i === 0) await wait(180);
+    }
+    $$('.slot').forEach(s => s.classList.add('combo-show'));
+    await wait(520);
+  },
+  // 节拍播完后的收尾：提议或展示结束就清空卡槽；密码盘的开和关
   afterBeat(b) {
     const k = b.kind;
     if (k === 'combo.result' || k === 'combo.cancelled' || k === 'combo.refused') {
       if (k === 'combo.refused') $$('.slot.filled').forEach(s => replay(s, 'shake'));
-      slots = [null, null]; renderSlots();
+      showcasing = false; showSlots = null; slots = [null, null]; remoteSlots = [null, null]; lastPropId = null;
+      $$('.slot').forEach(s => s.classList.remove('combo-show'));
+      renderSlots();
     }
     if (k === 'lock.prompt') openPad(b.data.lock);
     if (k === 'lock.fail' && pad) { replay($('#pad'), 'shake'); pad.val = ''; drawPad(); }
@@ -182,19 +234,31 @@ function drag(el, id) {
 }
 const over = (s, ev) => { const r = s.getBoundingClientRect(); return ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom; };
 
+function allCards() {
+  return [...(V?.cards?.pcs || []), ...(V?.cards?.items || [])];
+}
+function deckOf(c) {
+  return c?.kind === 'pc' ? $('#deckChar') : $('#deckItem');
+}
+function displayedIds() {
+  return [0, 1].map(i => slots[i] || remoteSlots[i]?.id || null);
+}
+
 function place(id, i, fromEl) {
-  if (V.proposal) return ctx.toast('还有一个提议没表决完');
+  if (V.proposal || showcasing) return ctx.toast('还有一个提议没表决完');
   if (slots.includes(id)) return ctx.toast('这张卡已经在卡槽里了');
   if (i == null) i = slots.indexOf(null);
   if (i < 0) return ctx.toast('两个卡槽都满了');
   slots[i] = id;
+  remoteSlots[i] = null;
+  ctx.fx?.({ t: 'slot', i, card: id });
   if (fromEl) fly(fromEl, i);
   if (slots.every(Boolean)) setDeck(null);
   renderSlots();
   const s = $$('.slot')[i]; replay(s, 'landed');
 }
 
-// 卡片飞进卡槽的那一下（只是动画）
+// 卡片飞进卡槽的那一下（自己点卡时的动画）
 function fly(el, i) {
   const r = el.getBoundingClientRect(), t = $$('.slot')[i]?.getBoundingClientRect();
   if (!t) return;
@@ -205,27 +269,107 @@ function fly(el, i) {
   setTimeout(() => f.remove(), 650);
 }
 
+// 从对应卡组（角色 / 道具）生成一张飞卡跳入第 i 个卡槽（供大家一起看）
+function flyCard(c, i, fromEl = null) {
+  return new Promise(done => {
+    const src = fromEl || deckOf(c);
+    const dst = $$('.slot')[i];
+    if (!src || !dst) return done();
+    if (!fromEl) replay(src, 'opening');
+    const r = src.getBoundingClientRect(), t = dst.getBoundingClientRect();
+    const cls = c.kind === 'pc' ? 'char' : c.kind === 'clue' ? 'clue' : 'item';
+    const art = c.img ? h('div', { class: 'art' }, h('img', { src: ctx.asset(c.img), alt: '' }))
+      : h('div', { class: 'art medallion' }, h('span', {}, (c.name || '?').slice(0, 1)));
+    const f = h('div', { class: `gcard ${cls} fly-card` }, art, h('div', { class: 'nm' }, c.name || ''));
+    const w = Math.min(t.width * 0.9, 148), hh = Math.min(t.height * 0.9, 196);
+    const x0 = r.left + r.width / 2 - w / 2, y0 = r.top + r.height / 2 - hh / 2;
+    const dx = t.left + t.width / 2 - (r.left + r.width / 2), dy = t.top + t.height / 2 - (r.top + r.height / 2);
+    Object.assign(f.style, {
+      left: x0 + 'px', top: y0 + 'px', width: w + 'px', height: hh + 'px',
+      transform: 'scale(.72) rotate(-6deg)', opacity: '.96',
+      transition: 'transform .48s cubic-bezier(.34,1.56,.64,1), opacity .14s ease .38s',
+    });
+    document.body.append(f);
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        f.style.transform = `translate(${dx}px, ${dy}px) scale(1.02) rotate(0deg)`;
+        f.style.opacity = '0';
+      });
+    });
+    setTimeout(() => { f.remove(); done(); }, 500);
+  });
+}
+
+// 发起投票时，让没看到预览的其他玩家也看到两张卡从左到右跳进卡槽
+function animateProposal(P, prevIds) {
+  const pair = [P.a, P.b];
+  pair.forEach((c, i) => {
+    if (!c || prevIds[i] === c.id) return;
+    setTimeout(() => {
+      if (showcasing || V?.proposal?.id !== P.id) return;
+      flyCard(c, i).then(() => {
+        const s = $$('.slot')[i];
+        if (s && V?.proposal?.id === P.id) replay(s, 'landed');
+      });
+    }, i * 180);
+  });
+}
+
 function slotEl(i) {
-  return tap(h('div', { class: 'slot', id: 'slot' + i }), () => { if (slots[i] && !V?.proposal) { slots[i] = null; renderSlots(); } });
+  return tap(h('div', { class: 'slot', id: 'slot' + i }), () => {
+    if (ctx.host || V?.me?.role !== 'player' || V?.proposal || showcasing) return;
+    if (slots[i]) {
+      slots[i] = null;
+      ctx.fx?.({ t: 'slot', i, card: null });
+      renderSlots();
+    }
+  });
 }
 
 function renderSlots() {
-  if (ctx.host) return;
-  const all = [...(V?.cards?.pcs || []), ...(V?.cards?.items || [])];
-  // 卡不在手里了（被用掉、扔掉），卡槽里也拿掉
+  const all = allCards();
+  // 卡不在手里了（被用掉、扔掉），本地和远端预览槽位也拿掉
   slots = slots.map(id => (id && all.some(c => c.id === id) ? id : null));
+  remoteSlots = remoteSlots.map(r => (r && all.some(c => c.id === r.id) ? r : null));
+  const P = V?.proposal;
+  const minePlayer = !ctx.host && V?.me?.role === 'player';
   $$('.slot').forEach((s, i) => {
-    const c = all.find(x => x.id === slots[i]);
+    let c = null, mode = 'empty', by = '';
+    if (showcasing && showSlots) {
+      c = showSlots[i];
+      mode = c ? 'show' : 'empty';
+    } else if (P) {
+      c = i === 0 ? P.a : P.b;
+      mode = c ? 'prop' : 'empty';
+    } else if (minePlayer && slots[i]) {
+      c = all.find(x => x.id === slots[i]) || null;
+      mode = c ? 'mine' : 'empty';
+    } else if (remoteSlots[i]) {
+      c = all.find(x => x.id === remoteSlots[i].id) || null;
+      by = remoteSlots[i].by || '';
+      mode = c ? 'preview' : 'empty';
+    }
     s.classList.toggle('filled', !!c);
-    s.replaceChildren(c ? h('div', { class: 'in-card' }, c.img ? h('img', { class: 'thumb', src: ctx.asset(c.img), alt: '' }) : '', h('div', { class: 'nm' }, c.name), h('span', { class: 'rm' }, '拿掉')) : '放一张卡');
+    s.classList.toggle('preview', mode === 'preview');
+    if (!c) {
+      s.replaceChildren(minePlayer ? '放一张卡' : '');
+      return;
+    }
+    const art = c.img ? h('img', { class: 'thumb', src: ctx.asset(c.img), alt: '' })
+      : h('div', { class: 'thumb-med' }, (c.name || '?').slice(0, 1));
+    s.replaceChildren(h('div', { class: 'in-card' },
+      art,
+      h('div', { class: 'nm' }, c.name),
+      mode === 'mine' ? h('span', { class: 'rm' }, '拿掉') : by ? h('span', { class: 'by' }, by) : ''));
   });
-  $('#comboBtn')?.classList.toggle('ready', slots.every(Boolean) && !V?.proposal);
+  $('#comboBtn')?.classList.toggle('ready', minePlayer && slots.every(Boolean) && !P && !showcasing);
 }
 
 function propose() {
+  if (ctx.host || V?.me?.role !== 'player') return;
   if (!slots.every(Boolean)) return ctx.toast('先放两张卡');
-  if (V.proposal) return;
-  ctx.send('combo.propose', { a: slots[0], b: slots[1] }).then(r => { if (r?.error) { slots = [null, null]; renderSlots(); } });
+  if (V.proposal || showcasing) return;
+  ctx.send('combo.propose', { a: slots[0], b: slots[1] }).then(r => { if (r?.error) { slots = [null, null]; ctx.fx?.({ t: 'slot', clear: true }); renderSlots(); } });
 }
 
 // ---------- 表决横栏 ----------

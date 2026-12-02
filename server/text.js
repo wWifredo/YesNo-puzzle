@@ -48,7 +48,8 @@ function beat(ev, { story, T, state, who }) {
     case 'combo.refused': { const r = t.refused?.[ev.why] || {}; return { ...b, narr: fill(r.narr), cast: r.cast ? [fill(r.cast)] : [] }; }
     case 'combo.result': {
       const x = t.combos?.[ev.combo] || t.combos?.['combo.none'] || {};
-      return { ...b, narr: fill(x.narr), cast: [...(x.cast ? [fill(x.cast)] : []), ...casts(ev.changes)], big: bigOf(x.big, fill) };
+      const cardInfo = id => ({ id, kind: ch?.cards?.[id]?.kind || 'obj', name: cardName(id), img: t.cards?.[id]?.img || null });
+      return { ...b, cards: [cardInfo(ev.a), cardInfo(ev.b)], narr: fill(x.narr), cast: [...(x.cast ? [fill(x.cast)] : []), ...casts(ev.changes)], big: bigOf(x.big, fill) };
     }
     case 'tokens.complete': return { ...b, big: bigOf(t.tokens?.[ev.group]?.big, fill) };
     case 'party.revive': return { ...b, cast: [fillNames(S.revive.replace('{pc}', `{${ev.pc}}`), names)] };

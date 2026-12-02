@@ -75,12 +75,31 @@ export function create({ isHost, readBody, json, links = () => ({}), setWan = nu
       if (asHost && !host) return json(res, 403, { code: 'host_only' });
       const client = asHost ? 'host' : clientOf(url, req);
       if (!client) return json(res, 400, { code: 'bad_client' });
+      res.socket?.setNoDelay?.(true);
       res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store', connection: 'keep-alive', 'x-accel-buffering': 'no' });
       res.write('retry: 1500\n\n');
-      const conn = { host: asHost, client, follow: url.searchParams.get('follow') || '', send: m => res.write('data: ' + JSON.stringify(m) + '\n\n') };
+      let closed = false;
+      const cleanup = () => {
+        if (closed) return;
+        closed = true;
+        clearInterval(ping);
+        room.leave(conn);
+        if (!asHost) fx.leave(client);
+      };
+      const conn = {
+        host: asHost, client, follow: url.searchParams.get('follow') || '',
+        send: m => {
+          if (closed || res.writableEnded || res.destroyed) return cleanup();
+          try { res.write('data: ' + JSON.stringify(m) + '\n\n'); } catch { cleanup(); }
+        },
+      };
       room.join(conn);
-      const ping = setInterval(() => res.write(': ping\n\n'), 20000);
-      req.on('close', () => { clearInterval(ping); room.leave(conn); if (!asHost) fx.leave(client); });
+      const ping = setInterval(() => {
+        if (closed || res.writableEnded || res.destroyed) return cleanup();
+        try { res.write(': ping\n\n'); } catch { cleanup(); }
+      }, 20000);
+      req.on('close', cleanup);
+      res.on('close', cleanup);
       return;
     }
     if (p === '/api/cmd' && req.method === 'POST') {
@@ -93,7 +112,7 @@ export function create({ isHost, readBody, json, links = () => ({}), setWan = nu
       return json(res, r.error ? 409 : 200, r);
     }
     if (p === '/api/fx' && req.method === 'POST') {
-      let b; try { b = JSON.parse(await readBody(req, 256)); } catch { return json(res, 400, { code: 'bad_json' }); }
+      let b; try { b = JSON.parse(await readBody(req, 512)); } catch { return json(res, 400, { code: 'bad_json' }); }
       const client = clientOf(url, req);
       if (!client) return json(res, 400, { code: 'bad_client' });
       return json(res, 200, fx.input(client, b));
