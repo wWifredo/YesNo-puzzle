@@ -1,0 +1,94 @@
+// 客户端主程序：主持人页和玩家页共用。收到服务器的视图就换到对应的画面，收到节拍就排队播。
+// 这里只管“显示什么画面”，不判断任何游戏规则：能不能做由服务器说了算，被拒绝了就弹个提示。
+
+import { $, h } from './dom.js';
+import { connect } from './net.js';
+import { play, toast } from './beats.js';
+import { setupSettings, setBgm } from './settings.js';
+import lobby from './screens/lobby.js';
+import gate from './screens/gate.js';
+import room from './screens/room.js';
+import hide from './screens/hide.js';
+import memory from './screens/memory.js';
+import over from './screens/over.js';
+
+const SCREENS = { lobby, gate, room, hide, memory, over };
+// 玩法模块 → 画面（模块 ID 是引擎的，不是剧情名词）
+const BY_MODULE = { combo: 'room', hide: 'hide', tasks: 'memory', soup: 'memory' };
+
+const ERR = {
+  'not-now': '现在还不行', busy: '还有一个提议没表决完', 'no-card': '这张卡不在手里', 'same-card': '换一张卡',
+  'name-taken': '这个名字有人用了', 'name-empty': '先起个名字', 'seat-taken': '这个座位有人了', 'seats-open': '还有人没坐好',
+  'not-yet': '还没到时候', locked: '已经锁定了，先取消', 'no-spot': '先选一个地方', 'bad-spot': '那里已经没了',
+  waiting: '上一个问题还没回答', submitted: '已经交了', empty: '还没填', trapped: '你还被困着', offline: '连不上主机',
+};
+
+export function start({ host }) {
+  const app = $('#app');
+  let screenKey = null, screen = null, V = null, theme = null;
+
+  const ctx = {
+    host,
+    asset: p => (p ? '/game/s/' + p : ''),
+    toast,
+    async send(type, args) {
+      const r = await net.send(type, args);
+      if (r?.error) toast(ERR[r.error] || '现在还不行');
+      return r;
+    },
+    follow: pc => net.follow(pc),
+    reset: () => net.reset(),
+    get view() { return V; },
+  };
+
+  const net = connect({
+    host,
+    onState: s => $('#netDot')?.classList.toggle('off', s !== 'online'),
+    onMessage(m) {
+      V = m.view;
+      if (V.title && document.title !== V.title) document.title = V.title;
+      applyTheme(V.theme);
+      setBgm(V.bgm ? ctx.asset(V.bgm) : null);
+      const key = pickScreen(V);
+      if (key !== screenKey) {
+        screen?.unmount?.();
+        app.replaceChildren();
+        screenKey = key;
+        screen = SCREENS[key];
+        screen.mount(app, ctx);
+      }
+      screen.update(V, m.beats || []);
+      if (m.beats?.length) play(m.beats, { before: b => screen.beat?.(b, V), after: b => screen.afterBeat?.(b, V) });
+    },
+  });
+  ctx.me = net.me;
+
+  function applyTheme(t) {
+    if (!t || t === theme) return;
+    theme = t;
+    $('#theme').href = `/game/c/shared/style/${t}.css`;
+    document.body.dataset.theme = t;
+  }
+
+  setupSettings(ctx);
+  document.body.classList.toggle('host-on', host);
+}
+
+function pickScreen(v) {
+  if (v.phase === 'lobby') return 'lobby';
+  if (v.phase === 'over') return 'over';
+  if (v.stage?.type === 'gate') return 'gate';
+  return BY_MODULE[v.stage?.module] || 'gate';
+}
+
+// 页面骨架：主持人页和玩家页一样
+export function skeleton() {
+  document.body.append(
+    h('div', { id: 'app' }),
+    h('div', { id: 'narr' }),
+    h('div', { id: 'cast' }),
+    h('div', { id: 'bigClue' }, h('div', { class: 'bc-tag' }, '重 大 发 现'), h('div', { class: 'bc-title', id: 'bcTitle' }), h('div', { class: 'bc-sub', id: 'bcSub' })),
+    h('div', { id: 'toast' }),
+    h('div', { id: 'netDot' }),
+  );
+}
