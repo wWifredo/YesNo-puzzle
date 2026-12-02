@@ -15,16 +15,18 @@ import hide from './screens/hide.js';
 import memory from './screens/memory.js';
 import over from './screens/over.js';
 import journey from './screens/journey.js';
+import combat from './screens/combat.js';
 
-const SCREENS = { lobby, gate, room, hide, memory, over, journey };
+const SCREENS = { lobby, gate, room, hide, memory, over, journey, combat };
 // 玩法模块 → 画面（模块 ID 是引擎的，不是剧情名词）
-const BY_MODULE = { combo: 'room', hide: 'hide', tasks: 'memory', soup: 'memory', journey: 'journey' };
+const BY_MODULE = { combo: 'room', hide: 'hide', tasks: 'memory', soup: 'memory', journey: 'journey', combat: 'combat' };
 
 const ERR = {
   'not-now': '现在还不行', busy: '还有一个提议没表决完', 'no-card': '这张卡不在手里', 'same-card': '换一张卡',
   'name-taken': '这个名字有人用了', 'name-empty': '先起个名字', 'seat-taken': '这个座位有人了', 'seats-open': '还有人没坐好',
   'not-yet': '还没到时候', locked: '已经锁定了，先取消', 'no-spot': '先选一个地方', 'bad-spot': '那里已经没了',
   waiting: '上一个问题还没回答', submitted: '已经交了', empty: '还没填', trapped: '被困中，无法行动', 'not-yours': '现在轮到别人', done: '这条线已经走完了', 'no-route': '没有这条路', 'no-choice': '没有这个选项', 'wrong-item': '不是这件道具', 'no-item': '没有这件道具', 'not-usable': '这件道具不能直接用', 'no-lock': '现在还不行', offline: '连不上主机',
+  'bad-slot': '这一格挑不了', 'bad-stake': '注额不对', 'bad-face': '先定一个点数', down: '已经倒下了', 'not-seated': '先坐下',
 };
 
 export function start({ host }) {
@@ -59,7 +61,8 @@ export function start({ host }) {
   const presence = host ? null : setupPresence(net);
 
   async function apply(m) {
-    if (pickScreen(m.view) !== screenKey && screenKey) await idle();
+    // 换画面前：先等这一幕的节拍和画面自己的动画（例如对手战的记录）播完
+    if (pickScreen(m.view) !== screenKey && screenKey) { await idle(); await screen?.settled?.(); }
     const lost = hpLost(V, m.view);
     V = m.view;
     if (host) hostRead(V);
@@ -76,8 +79,8 @@ export function start({ host }) {
     }
     screen.update(V, m.beats || []);
     if (m.beats?.length) play(m.beats, { before: b => screen.beat?.(b, V), after: b => screen.afterBeat?.(b, V) });
-    // 扣血的感觉等这一段的节拍（例如藏匿时的转盘和锤子）演完再来，不提前剧透
-    if (lost > 0) { const sfx = V.sfx?.hurt; idle().then(() => hurt(lost, { sound: sfx && { ...sfx, src: ctx.asset(sfx.src) }, volume: volume() })); }
+    // 扣血的感觉等这一段的节拍（例如藏匿时的转盘和锤子）演完再来，不提前剧透；自己会按记录一笔笔演的画面（对手战）不在这里演
+    if (lost > 0 && !screen.ownsHurt) { const sfx = V.sfx?.hurt; idle().then(() => hurt(lost, { sound: sfx && { ...sfx, src: ctx.asset(sfx.src) }, volume: volume() })); }
   }
 
   // 扣血：比较前后两次的生命值，算这次一共掉了多少（只用来决定红闪、晃屏、闷响有多重）
