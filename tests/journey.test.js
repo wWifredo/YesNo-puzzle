@@ -29,11 +29,26 @@ const story = {
 
 const start = () => { const t = seated(story); t.do(HOST, 'game.start'); return t; };
 
-test('只有本人或主持人能开始自己的个人线；别人不能替他选', () => {
+test('个人线选人需要全员投票按票多生效，平票重投；进入个人线后只有本人能选路线和选项', () => {
   const t = start();
-  assert.equal(t.do(P['pc.b'], 'journey.begin', { pc: 'pc.a' }).error, 'not-yours');
+  // 第一人投票不立即生效，重复投票被拒
+  t.do(P['pc.b'], 'journey.begin', { pc: 'pc.a' });
+  assert.equal(t.s.journey.phase, 'select');
+  assert.equal(t.s.journey.cur, null);
+  assert.equal(t.do(P['pc.b'], 'journey.begin', { pc: 'pc.b' }).error, 'submitted');
+  // 1-1-1 平票重投
+  t.do(P['pc.a'], 'journey.begin', { pc: 'pc.b' });
+  t.do(P['pc.c'], 'journey.begin', { pc: 'pc.c' });
+  assert.equal(t.s.journey.phase, 'select');
+  assert.equal(t.s.journey.tie, true);
+  assert.deepEqual(t.s.journey.votes, {});
+  // 2-1 多数胜出
   t.do(P['pc.a'], 'journey.begin', { pc: 'pc.a' });
+  t.do(P['pc.b'], 'journey.begin', { pc: 'pc.a' });
+  t.do(P['pc.c'], 'journey.begin', { pc: 'pc.b' });
   assert.equal(t.s.journey.cur, 'pc.a');
+  assert.equal(t.s.journey.phase, 'route');
+  assert.equal(t.s.journey.tie, false);
   assert.equal(t.do(P['pc.b'], 'journey.route', { route: 'route.x' }).error, 'not-yours');
   assert.equal(t.do(P['pc.a'], 'journey.route', { route: 'route.y' }).error, 'no-route');
   assert.equal(t.do(P['pc.b'], 'journey.begin', { pc: 'pc.b' }).error, 'busy', '一次只走一个人');
@@ -41,7 +56,7 @@ test('只有本人或主持人能开始自己的个人线；别人不能替他�
 
 test('没领悟需要的技能：只告诉选的人；要道具的选项先拿出道具才结算，再触发合成', () => {
   const t = start();
-  t.do(P['pc.a'], 'journey.begin', { pc: 'pc.a' });
+  t.do(HOST, 'journey.begin', { pc: 'pc.a' });
   t.do(P['pc.a'], 'journey.route', { route: 'route.x' });
   assert.deepEqual(t.s.kit.items['pc.a'], ['item.key', 'item.food']);
   t.do(P['pc.a'], 'journey.choose', { choice: 'x.1.a' });
@@ -59,7 +74,7 @@ test('没领悟需要的技能：只告诉选的人；要道具的选项先拿�
 
 test('技能和装备的生命加成；能用的道具用掉回血；走完回到选人，全走完主持人才能继续', () => {
   const t = start();
-  const run = (pc, route, choice) => { t.do(P[pc], 'journey.begin', { pc }); t.do(P[pc], 'journey.route', { route }); if (choice) t.do(P[pc], 'journey.choose', { choice }); };
+  const run = (pc, route, choice) => { t.do(HOST, 'journey.begin', { pc }); t.do(P[pc], 'journey.route', { route }); if (choice) t.do(P[pc], 'journey.choose', { choice }); };
   run('pc.a', 'route.x', 'x.1.b'); t.do(P['pc.a'], 'journey.give', { item: 'item.key' });
   t.do(P['pc.a'], 'journey.next');
   assert.equal(t.s.party.pcs['pc.a'].hp, 16, '+2 技能 +4 装备');
@@ -72,7 +87,13 @@ test('技能和装备的生命加成；能用的道具用掉回血；走完回�
   t.do(P['pc.a'], 'journey.next');
   assert.equal(t.do(P['pc.a'], 'journey.begin', { pc: 'pc.a' }).error, 'done');
   assert.equal(t.do(HOST, 'stage.next').error, 'not-yet');
-  for (const pc of ['pc.b', 'pc.c']) { run(pc, 'route.y', 'y.1.a'); t.do(HOST, 'journey.next'); t.do(HOST, 'journey.next'); t.do(HOST, 'journey.next'); }
+  run('pc.b', 'route.y', 'y.1.a'); t.do(HOST, 'journey.next'); t.do(HOST, 'journey.next'); t.do(HOST, 'journey.next');
+  // 只剩最后一个人时，玩家可直接开始无需再投票
+  t.do(P['pc.c'], 'journey.begin', { pc: 'pc.c' });
+  assert.equal(t.s.journey.cur, 'pc.c');
+  t.do(P['pc.c'], 'journey.route', { route: 'route.y' });
+  t.do(P['pc.c'], 'journey.choose', { choice: 'y.1.a' });
+  t.do(HOST, 'journey.next'); t.do(HOST, 'journey.next'); t.do(HOST, 'journey.next');
   assert.ok(t.last('journey.all'));
   t.do(HOST, 'stage.next');
   assert.equal(t.s.stage, 'ch1.end');

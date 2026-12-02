@@ -26,6 +26,10 @@ export function journeyView(story, T, t, ch, state, who, nm) {
   const done = Object.fromEntries(Object.entries(J.done).map(([pc, r]) => [pc, routeOf(r)]));
   const canAct = pc => host || who.pc === pc;
 
+  const undone = Object.keys(ch.journey.routes).filter(pc => !done[pc]);
+  const votes = J.votes || {};
+  const voters = story.pcs.filter(p => state.party.pcs[p.id].confirmed);
+
   const v = {
     phase: J.phase,
     lines: pick(L, ['pick', 'who', 'pickRoute', 'doing', 'watching', 'done', 'notYet', 'advance', 'confirmPick', 'confirmRoute', 'confirmOpt']),
@@ -35,8 +39,11 @@ export function journeyView(story, T, t, ch, state, who, nm) {
       img: done[p.id]?.portrait || art(t.base?.[p.id]),
       done: !!done[p.id],
       role: J.cur ? (J.cur === p.id ? 'doing' : 'watching') : null,
-      mine: J.phase === 'select' && !done[p.id] && canAct(p.id),
+      mine: J.phase === 'select' && !done[p.id] && (host || (!!who.pc && !votes[who.pc])),
+      votes: Object.values(votes).filter(x => x === p.id).length,
+      votedByMe: !!who.pc && votes[who.pc] === p.id,
     })),
+    vote: J.phase === 'select' ? { cast: Object.keys(votes).length, total: voters.length, mine: (who.pc && votes[who.pc]) || null, tie: !!J.tie, need: undone.length > 1 } : null,
     allDone: Object.keys(ch.journey.routes).every(pc => J.done[pc]),
   };
   if (!J.cur) return v;

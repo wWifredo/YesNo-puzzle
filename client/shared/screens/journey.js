@@ -87,13 +87,14 @@ function whoHead(J) {
 let zoneSig = '';
 function zone(v, J) {
   const z = $('#routeZone');
-  const sig = JSON.stringify([J.phase, J.cur?.pc, J.people.map(p => [p.done, p.mine, p.img, p.title, p.hp]), J.routes?.map(r => r.id), J.cur?.mine]);
+  const sig = JSON.stringify([J.phase, J.cur?.pc, J.people.map(p => [p.done, p.mine, p.img, p.title, p.hp, p.votes, p.votedByMe]), J.vote, J.routes?.map(r => r.id), J.cur?.mine]);
   if (sig === zoneSig) return;
   zoneSig = sig;
   z.classList.remove('busy');
   if (J.phase === 'select') {
     const cards = J.people.map((p, i) => {
-      const c = h('div', { class: 'sel-card' + (p.done ? ' done' : p.mine ? '' : ' locked'), style: { animationDelay: 0.22 * (i + 1) + 's' } },
+      const c = h('div', { class: 'sel-card' + (p.done ? ' done' : p.mine ? '' : ' locked') + (p.votedByMe ? ' voted' : ''), style: { animationDelay: 0.22 * (i + 1) + 's' } },
+        p.votes > 0 ? h('span', { class: 'vote-badge' }, `${p.votes} 票`) : '',
         p.img ? img(p.img, 'sel-pic') : h('div', { class: 'sel-miss serif' }, [...p.name][0] || ''),
         h('div', { class: 'sel-name' }, p.name, p.done && p.title ? h('span', { class: 'sel-title' }, p.title) : ''),
         h('div', { class: 'sel-hp' }, '♥ ' + p.hp),
@@ -101,7 +102,13 @@ function zone(v, J) {
       if (p.mine) pick(z, c, fill(J.lines.confirmPick, { name: p.name }), () => ctx.send('journey.begin', { pc: p.pc }));
       return c;
     });
-    z.replaceChildren(h('div', { class: 'sel-head serif' }, J.lines.pick || ''), h('div', { class: 'sel-wrap' }, cards), confirmRow());
+    let vstat = '';
+    if (J.vote?.need) {
+      if (J.vote.tie && J.vote.cast === 0) vstat = h('div', { class: 'vote-stat tie' }, '平票，请重新投票');
+      else if (J.vote.mine) vstat = h('div', { class: 'vote-stat' }, `已投票 ${J.vote.cast} / ${J.vote.total} `, h('span', { class: 'dots' }, h('i'), h('i'), h('i')));
+      else vstat = h('div', { class: 'vote-stat' }, `投票 ${J.vote.cast} / ${J.vote.total}`);
+    }
+    z.replaceChildren(h('div', { class: 'sel-head serif' }, J.lines.pick || ''), vstat, h('div', { class: 'sel-wrap' }, cards), confirmRow());
     return;
   }
   if (J.phase === 'route') {

@@ -124,8 +124,20 @@ export function combatView(story, T, t, st, state, who, nm) {
       mine: S.phase === 'hit' && !!S.fighter && can(S.fighter) && usable,
       hud: S.fighter ? fill(c.labels.hud, { pc: S.fighter, n: dmg() }) : null,
       slotArt: art(c.art?.slot),
-      choose: S.phase === 'choose' ? pcs.map(pc => ({ pc, name: nm(pc), hp: Math.max(0, hpOf(pc)), state: C.down[pc] || !alive(pc) ? 'down' : ok.includes(pc) ? 'ok' : 'benched' })) : null,
-      canChoose: S.phase === 'choose' && usable && (host || !!who.pc),
+      choose: S.phase === 'choose' ? pcs.map(pc => ({
+        pc, name: nm(pc), hp: Math.max(0, hpOf(pc)),
+        state: C.down[pc] || !alive(pc) ? 'down' : ok.includes(pc) ? 'ok' : 'benched',
+        votes: Object.values(S.votes || {}).filter(x => x === pc).length,
+        votedByMe: !!who.pc && S.votes?.[who.pc] === pc,
+      })) : null,
+      canChoose: S.phase === 'choose' && usable && (host || (!!who.pc && !S.votes?.[who.pc])),
+      vote: S.phase === 'choose' ? {
+        cast: Object.keys(S.votes || {}).length,
+        total: pcs.length,
+        mine: (who.pc && S.votes?.[who.pc]) || null,
+        tie: !!S.tie,
+        need: ok.length > 1,
+      } : null,
       tags: Object.fromEntries(pcs.map(pc => [pc, C.down[pc] ? c.labels.down : S.fighter === pc ? c.labels.fighting : S.fighter ? c.labels.inHole : null])),
     };
   }

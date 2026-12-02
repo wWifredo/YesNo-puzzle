@@ -12,26 +12,33 @@ import { roll } from '../../core/rng.js';
 
 export default {
   start(ctx, C) {
-    C.slots = { fighter: null, layout: [], excluded: {}, picked: {}, picksLeft: 0, same: -1, round: 0, phase: 'choose' };
+    C.slots = { fighter: null, layout: [], excluded: {}, picked: {}, picksLeft: 0, same: -1, round: 0, phase: 'choose', votes: {}, tie: false };
     H.opening(ctx);
     H.log(ctx, { t: 'art', k: 'open' });
     H.log(ctx, { t: 'say', k: 'open' });
   },
   commands: {
-    'slots.fighter'(ctx, C, a, { can }) {
+    'slots.fighter'(ctx, C, a) {
       const S = C.slots;
       if (S.phase !== 'choose') return { error: 'not-now' };
-      if (ctx.actor.role !== 'host' && !ctx.pc) return { error: 'not-seated' };
-      if (!eligible(ctx).includes(a.pc)) return { error: 'not-now' };
-      S.fighter = a.pc;
-      C.roundUsed = {};
-      H.scene(ctx);
-      H.log(ctx, { t: 'art', k: 'step' });
-      H.log(ctx, { t: 'say', k: 'step', a: { pc: a.pc } });
-      const F = cfg(ctx).fighters?.[a.pc] || {};
-      if (F.plus) H.log(ctx, { t: 'sys', k: 'plus', a: { pc: a.pc, n: F.plus } });
-      if (F.half) H.log(ctx, { t: 'sys', k: 'half', a: { pc: a.pc } });
-      newRound(ctx, C);
+      const ok = eligible(ctx);
+      if (!ok.includes(a.pc)) return { error: 'not-now' };
+      if (ctx.actor.role === 'host') return pickFighter(ctx, C, a.pc);
+      if (!ctx.pc) return { error: 'not-seated' };
+      if (ok.length <= 1) return pickFighter(ctx, C, a.pc);
+      if (!S.votes) S.votes = {};
+      if (S.votes[ctx.pc]) return { error: 'submitted' };
+      S.votes[ctx.pc] = a.pc;
+      S.tie = false;
+      const voters = H.pcsOf(ctx);
+      if (!voters.every(pc => S.votes[pc])) return;
+      const tally = {};
+      for (const pc of voters) tally[S.votes[pc]] = (tally[S.votes[pc]] || 0) + 1;
+      const top = Math.max(...Object.values(tally));
+      const winners = Object.keys(tally).filter(k => tally[k] === top);
+      if (winners.length === 1) return pickFighter(ctx, C, winners[0]);
+      S.votes = {};
+      S.tie = true;
     },
     'slots.hit'(ctx, C, a, { can }) {
       const S = C.slots, f = S.fighter;
@@ -59,6 +66,8 @@ export default {
       if (!eligible(ctx).length) return H.end(ctx, 'lose');
       H.log(ctx, { t: 'say', k: 'fighterDown' });
       S.phase = 'choose';
+      S.votes = {};
+      S.tie = false;
       return;
     }
     if (!S.fighter) { if (!eligible(ctx).length) H.end(ctx, 'lose'); return; }
@@ -68,6 +77,21 @@ export default {
     newRound(ctx, C);
   },
 };
+
+function pickFighter(ctx, C, pc) {
+  const S = C.slots;
+  S.fighter = pc;
+  S.votes = {};
+  S.tie = false;
+  C.roundUsed = {};
+  H.scene(ctx);
+  H.log(ctx, { t: 'art', k: 'step' });
+  H.log(ctx, { t: 'say', k: 'step', a: { pc } });
+  const F = cfg(ctx).fighters?.[pc] || {};
+  if (F.plus) H.log(ctx, { t: 'sys', k: 'plus', a: { pc, n: F.plus } });
+  if (F.half) H.log(ctx, { t: 'sys', k: 'half', a: { pc } });
+  newRound(ctx, C);
+}
 
 const cfg = ctx => H.cfgOf(ctx).slots;
 

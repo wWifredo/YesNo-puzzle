@@ -18,9 +18,27 @@ export default {
       if (J.phase !== 'select') return { error: 'busy' };
       if (!ctx.chapter().journey.routes[a.pc]) return { error: 'no-such-seat' };
       if (J.done[a.pc]) return { error: 'done' };
-      if (!(ctx.actor.role === 'host' || ctx.pc === a.pc)) return { error: 'not-yours' };
-      Object.assign(J, { cur: a.pc, phase: 'route', route: null, step: 0, pending: null, hist: [] });
-      ctx.emit('journey.begun', { pc: a.pc });
+      const start = pc => {
+        Object.assign(J, { cur: pc, phase: 'route', route: null, step: 0, pending: null, hist: [], votes: {}, tie: false });
+        ctx.emit('journey.begun', { pc });
+      };
+      if (ctx.actor.role === 'host') return start(a.pc);
+      if (!ctx.pc) return { error: 'not-seated' };
+      const undone = Object.keys(ctx.chapter().journey.routes).filter(pc => !J.done[pc]);
+      if (undone.length <= 1) return start(a.pc);
+      J.votes ||= {};
+      if (J.votes[ctx.pc]) return { error: 'submitted' };
+      J.votes[ctx.pc] = a.pc;
+      J.tie = false;
+      const voters = Object.keys(ctx.state.party.pcs).filter(pc => ctx.state.party.pcs[pc].confirmed);
+      if (!voters.every(pc => J.votes[pc])) return;
+      const tally = {};
+      for (const pc of voters) tally[J.votes[pc]] = (tally[J.votes[pc]] || 0) + 1;
+      const max = Math.max(...Object.values(tally));
+      const winners = Object.keys(tally).filter(pc => tally[pc] === max);
+      if (winners.length === 1) return start(winners[0]);
+      J.votes = {};
+      J.tie = true;
     },
     'journey.route'(ctx, a) {
       const J = mine(ctx); if (J.error) return J;
@@ -55,7 +73,7 @@ export default {
       const J = mine(ctx); if (J.error) return J;
       if (J.phase === 'result') { J.step++; return enterStep(ctx, J); }
       if (J.phase === 'linedone') {
-        Object.assign(J, { cur: null, phase: 'select', route: null, step: 0, pending: null, hist: [] });
+        Object.assign(J, { cur: null, phase: 'select', route: null, step: 0, pending: null, hist: [], votes: {}, tie: false });
         const all = Object.keys(ctx.chapter().journey.routes);
         if (all.every(pc => J.done[pc])) ctx.emit('journey.all', {});
         return;
@@ -69,7 +87,7 @@ export default {
   },
 };
 
-function blank() { return { phase: 'select', cur: null, route: null, step: 0, pending: null, hist: [], done: {} }; }
+function blank() { return { phase: 'select', cur: null, route: null, step: 0, pending: null, hist: [], done: {}, votes: {}, tie: false }; }
 
 function on(ctx) { return ctx.stage()?.module === 'journey' ? ctx.state.journey : null; }
 

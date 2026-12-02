@@ -23,10 +23,18 @@ function fight(stage, { skills = {}, items = {}, hp = {}, seed = 7 } = {}) {
 const slotOf = (t, id) => t.C().slots.layout.indexOf(id);
 const free = (t, id) => { const S = t.C().slots; return S.layout.findIndex((c, i) => c === id && !S.excluded[i]); };
 
-test('鼠鼠大王：狗在猫和龟倒下之前上不了场；只有出战的人（或主持人）能挑洞', () => {
+test('鼠鼠大王：狗在猫和龟倒下之前上不了场；选出战者需全员投票按票多生效；只有出战的人（或主持人）能挑洞', () => {
   const t = fight('ch4.b1');
   assert.equal(t.do(P['pc.b'], 'slots.fighter', { pc: 'pc.b' }).error, 'not-now');
-  t.do(P['pc.b'], 'slots.fighter', { pc: 'pc.a' });
+  // 第一人投票不立即生效，重复投票被拒
+  t.do(P['pc.b'], 'slots.fighter', { pc: 'pc.c' });
+  assert.equal(t.C().slots.phase, 'choose');
+  assert.equal(t.C().slots.fighter, null);
+  assert.equal(t.do(P['pc.b'], 'slots.fighter', { pc: 'pc.a' }).error, 'submitted');
+  // 2-1 多数胜出
+  t.do(P['pc.a'], 'slots.fighter', { pc: 'pc.a' });
+  assert.equal(t.C().slots.phase, 'choose');
+  t.do(P['pc.c'], 'slots.fighter', { pc: 'pc.a' });
   assert.equal(t.C().slots.fighter, 'pc.a');
   assert.equal(t.C().slots.layout.length, 5);
   assert.equal(t.do(P['pc.b'], 'slots.hit', { slot: 0 }).error, 'not-yours');
@@ -35,7 +43,7 @@ test('鼠鼠大王：狗在猫和龟倒下之前上不了场；只有出战的�
 
 test('鼠鼠大王：猫打中它 = 基础 1 + 天敌克制 1 + 喵吼功 1；龟打中减半（最少 1）', () => {
   const t = fight('ch4.b1', { skills: { 'pc.a': ['skill.a.kungfu.1.b'] } });
-  t.do(P['pc.a'], 'slots.fighter', { pc: 'pc.a' });
+  t.do(HOST, 'slots.fighter', { pc: 'pc.a' });
   t.do(P['pc.a'], 'slots.hit', { slot: slotOf(t, 'hole.king') });
   assert.equal(t.C().foe.hp, 3);
   const f = t.C().log.find(e => e.k === 'formula');
@@ -49,7 +57,7 @@ test('鼠鼠大王：猫打中它 = 基础 1 + 天敌克制 1 + 喵吼功 1；�
 
 test('鼠鼠大王：识人树先排狗洞，有了识人树哈基米之眼不再排；排掉的洞挑不了', () => {
   const t = fight('ch4.b1', { skills: { 'pc.a': ['skill.a.zhaocai.1.d', 'skill.a.kungfu.3.a'] } });
-  t.do(P['pc.a'], 'slots.fighter', { pc: 'pc.a' });
+  t.do(HOST, 'slots.fighter', { pc: 'pc.a' });
   const S = t.C().slots;
   assert.deepEqual(Object.keys(S.excluded).map(Number), [slotOf(t, 'hole.dog')]);
   assert.ok(!t.C().log.some(e => e.h === 'b1.hajimi'));
@@ -58,7 +66,7 @@ test('鼠鼠大王：识人树先排狗洞，有了识人树哈基米之眼不�
 
 test('鼠鼠大王：心如止水不怕巧克力酱，狗照样掉；一回合挑完就洗牌', () => {
   const t = fight('ch4.b1', { skills: { 'pc.a': ['skill.a.kungfu.1.a'] } });
-  t.do(P['pc.a'], 'slots.fighter', { pc: 'pc.a' });
+  t.do(HOST, 'slots.fighter', { pc: 'pc.a' });
   const a0 = t.hp('pc.a'), b0 = t.hp('pc.b'), r0 = t.C().slots.round;
   t.do(P['pc.a'], 'slots.hit', { slot: slotOf(t, 'hole.choco') });
   assert.equal(t.hp('pc.a'), a0);
@@ -68,7 +76,7 @@ test('鼠鼠大王：心如止水不怕巧克力酱，狗照样掉；一回合�
 
 test('鼠鼠大王：误伤到龟，龟倒下时猫可以推任意门（只有猫或主持人能拍板），门用掉', () => {
   const t = fight('ch4.b1', { items: { 'pc.a': ['item.renyimen'] }, hp: { 'pc.c': 1 } });
-  t.do(P['pc.a'], 'slots.fighter', { pc: 'pc.a' });
+  t.do(HOST, 'slots.fighter', { pc: 'pc.a' });
   t.do(P['pc.a'], 'slots.hit', { slot: slotOf(t, 'hole.mate') });
   assert.equal(t.C().prompt.kind, 'rescue');
   assert.equal(t.C().prompt.target, 'pc.c');

@@ -305,13 +305,19 @@ function slots(z, M) {
   if (S.phase === 'choose' && S.choose) {
     const cards = S.choose.map((p, i) => {
       const can = S.canChoose && p.state === 'ok';
-      const c = h('div', { class: 'pick-card' + (p.state !== 'ok' ? ' off ' + p.state : '') + (can ? ' press' : ' locked'), style: { animationDelay: i * 0.12 + 's' } },
+      const c = h('div', { class: 'pick-card' + (p.state !== 'ok' ? ' off ' + p.state : '') + (p.votedByMe ? ' voted' : '') + (can ? ' press' : ' locked'), style: { animationDelay: i * 0.12 + 's' } },
+        p.votes > 0 ? h('span', { class: 'vote-badge' }, `${p.votes} 票`) : '',
         h('div', { class: 'p-name' }, p.name), h('div', { class: 'p-hp' }, '♥ ' + p.hp),
         p.state === 'benched' ? h('div', { class: 'p-tag' }, L().benched) : p.state === 'down' ? h('div', { class: 'p-tag' }, L().down) : '');
       if (can) pick(z, c, fill(L().confirmFighter, { pc: p.name }), () => ctx.send('slots.fighter', { pc: p.pc }));
       return c;
     });
-    z.replaceChildren(h('div', { class: 'zone-head' }, L().pickFighter || ''), h('div', { class: 'pick-grid' }, cards), confirmRow());
+    const vt = S.vote;
+    const stat = vt?.need ? h('div', { class: 'vote-stat' + (vt.tie ? ' tie' : '') },
+      vt.tie && vt.cast === 0 ? '平票，请重新投票'
+        : vt.mine ? [h('span', {}, `已投票 ${vt.cast} / ${vt.total} `), h('span', { class: 'dots' }, h('i'), h('i'), h('i'))]
+          : `投票 ${vt.cast} / ${vt.total}`) : '';
+    z.replaceChildren(h('div', { class: 'zone-head' }, L().pickFighter || ''), stat, h('div', { class: 'pick-grid' }, cards), confirmRow());
     return;
   }
   const ex = new Set(S.excluded.filter(i => !M.ex.has(i))), picked = new Set(S.picked);

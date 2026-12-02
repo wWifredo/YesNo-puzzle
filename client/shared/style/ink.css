@@ -199,6 +199,11 @@ button{ cursor:pointer; }
 .sp-skill:hover{ box-shadow:0 4px 10px rgba(80,60,20,.25); color:var(--verm); }
 .sp-skill.is-item{ background:#e6f2ef; border-color:var(--teal); color:#1f4f4a; }
 .sp-skill.is-item:hover{ box-shadow:0 4px 10px rgba(31,79,74,.22); color:#143834; }
+.sel-card{ position:relative; }
+.sel-card.voted{ border-color:var(--verm); box-shadow:0 0 0 3px rgba(178,44,32,.25); }
+.vote-badge{ position:absolute; top:-10px; right:-8px; background:var(--verm); color:#fdf3df; font-size:13px; font-weight:800; padding:3px 10px; border-radius:999px; box-shadow:0 4px 10px rgba(178,44,32,.35); }
+.vote-stat{ text-align:center; font-size:14.5px; font-weight:700; color:var(--ink2); margin:-6px 0 12px; letter-spacing:1px; }
+.vote-stat.tie{ color:var(--verm); }
 
 /* 主持人面板 */
 #jHostPanel{ width:min(860px, 96vw); margin:36px auto 0; background:rgba(253,248,236,.96); border:2px dashed var(--edge2); border-radius:8px; padding:20px 24px; }

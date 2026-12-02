@@ -114,8 +114,16 @@ test('第三章个人线：大家都看得到走到哪，只有本人能点；�
   enterStage(ctx, MODULES, 'ch3', 'ch3.lines');
   s.room.state = st; s.room.push([]);
   assert.equal(s.last('p0').view.journey.people[0].mine, true);
-  assert.equal(s.last('p0').view.journey.people[1].mine, false, '只能开始自己的线');
+  assert.equal(s.last('p0').view.journey.people[1].mine, true, '选人阶段全员可投票');
+  assert.equal(s.last('p0').view.journey.vote.need, true);
   s.room.apply(s.P(0), { type: 'journey.begin', args: { pc: 'pc.a' } });
+  assert.equal(s.last('p0').view.journey.phase, 'select', '第一人投票后尚未生效');
+  assert.equal(s.last('p0').view.journey.vote.cast, 1);
+  assert.equal(s.last('p0').view.journey.people[0].votes, 1);
+  assert.equal(s.last('p0').view.journey.people[0].votedByMe, true);
+  s.room.apply(s.P(1), { type: 'journey.begin', args: { pc: 'pc.a' } });
+  s.room.apply(s.P(2), { type: 'journey.begin', args: { pc: 'pc.b' } });
+  assert.equal(s.last('p0').view.journey.phase, 'route', '2-1 票多生效');
   s.room.apply(s.P(0), { type: 'journey.route', args: { route: 'route.a.kungfu' } });
   s.room.apply(s.P(0), { type: 'journey.next' });
   const a = s.last('p0').view.journey, b = s.last('p1').view.journey, h = s.last('host').view;
@@ -150,7 +158,12 @@ async function atFight(stageId, kit = {}) {
 
 test('第四章挑洞：洞里是什么只有主持人知道；伤害构成只给主持人；画风和曲子跟着这一场', async () => {
   const s = await atFight('ch4.b1');
+  assert.equal(s.last('p0').view.combat.slots.vote.need, true);
   s.room.apply(s.P(0), { type: 'slots.fighter', args: { pc: 'pc.a' } });
+  assert.equal(s.last('p0').view.combat.slots.phase, 'choose', '第一人投票后尚未生效');
+  assert.equal(s.last('p0').view.combat.slots.vote.cast, 1);
+  s.room.apply(s.P(1), { type: 'slots.fighter', args: { pc: 'pc.a' } });
+  s.room.apply(s.P(2), { type: 'slots.fighter', args: { pc: 'pc.c' } });
   const p = s.last('p1').view, h = s.last('host').view;
   assert.equal(h.combat.host.map.length, 5);
   assert.ok(!p.combat.host && !JSON.stringify(p).includes('layout'), '玩家拿不到洞的布局');

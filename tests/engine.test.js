@@ -162,7 +162,7 @@ function playToCh3() {
 
 // 个人线：每一节选第一个能选的选项；要道具就拿出来
 function walkLine(t, pc, route, pick = 0) {
-  t.do(P[pc], 'journey.begin', { pc });
+  t.do(HOST, 'journey.begin', { pc });
   t.do(P[pc], 'journey.route', { route });
   for (let guard = 0; guard < 20 && t.s.journey.phase !== 'linedone'; guard++) {
     const J = t.s.journey;
@@ -199,7 +199,7 @@ test('第一章到第三章完整打通，接进第四章', () => {
 
 test('第三章：功夫线狮王那一节——交朋友要先拿出火腿肠，残篇当场化成金钟罩', () => {
   const t = playToCh3(); t.do(HOST, 'stage.next');
-  t.do(P['pc.a'], 'journey.begin', { pc: 'pc.a' });
+  t.do(HOST, 'journey.begin', { pc: 'pc.a' });
   t.do(P['pc.a'], 'journey.route', { route: 'route.a.kungfu' });
   for (const c of [null, 'a.kungfu.1.a', 'a.kungfu.2.d']) { if (c) t.do(P['pc.a'], 'journey.choose', { choice: c }); t.do(P['pc.a'], 'journey.next'); }
   assert.deepEqual(t.s.kit.items['pc.a'], ['item.sausage']);
@@ -216,7 +216,7 @@ test('第三章：功夫线狮王那一节——交朋友要先拿出火腿肠�
 test('第三章：水炮龟没领悟高压水炮，蓝水晶选不了；忍者线先有最高龟格再拿勋章就合成', () => {
   const t = playToCh3(); t.do(HOST, 'stage.next');
   const R = story.chapters[2].routes;
-  t.do(P['pc.c'], 'journey.begin', { pc: 'pc.c' });
+  t.do(HOST, 'journey.begin', { pc: 'pc.c' });
   t.do(P['pc.c'], 'journey.route', { route: 'route.c.watercannon' });
   t.do(P['pc.c'], 'journey.next');
   const s1 = R['route.c.watercannon'].steps[1].choices.find(c => !c.run.some(e => e.learn?.skill === 'skill.c.watercannon.1.a'));
