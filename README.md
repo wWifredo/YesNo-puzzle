@@ -1,38 +1,33 @@
-# GAME-TABLE · 剧本杀工坊
+# running-man · 剧本杀工坊（三兄弟大冒险2）
 
-在电脑上主持跑团剧本，玩家用手机扫码加入。剧本由 Claude 整理成剧本包（`.jbs`），拖进工坊就能按流程开桌。
+《三兄弟大冒险2》的联网版：主持人在电脑上开，玩家用同一 Wi-Fi 下的电脑或 iPad 加入（也可以走内网穿透）。
 
 主持人登录代码为1250621975
 
 ## 直接使用
 
-现在没有现成的安装包：`npm start` 启动，或 `npm run exe` 自己打包。
-
-详细步骤见 [使用说明.txt](使用说明.txt)，剧本包怎么写见 [docs/剧本包格式.md](docs/剧本包格式.md)。
-
-整理好的剧本包放在 [jvben/](jvben/) 文件夹（现在是空的），剧本有更新时直接覆盖这里的旧文件。打包 exe 时会把这里的剧本一起带上：装好新版本后打开剧本库，新剧本自动放进去，旧版自动换成新版（进度保留）。也可以单独下载拖进工坊。
-
-让 AI 整理新剧本：先让它读 [jvben/生成要求.md](jvben/生成要求.md)（流程、硬规定、人名检查、已有剧本的记录）。
+`npm start` 启动，或 `npm run exe` 打包成 Windows exe。详细步骤见 [使用说明.txt](使用说明.txt)。
 
 ## 文件
 
-- `server.js`：本地服务器。只有本机（主持人）能改动牌桌；同一 Wi-Fi 下的玩家只收到发给自己的内容（Server-Sent Events 实时推送）。
-- `home/index.html`：主持人界面（剧本库、准备页、按流程开桌）。
-- `home/p.html`：玩家手机页（`/p`），加 `?screen` 是大屏。
-- `home/start.html`：开始页（启动动画，左边主持人代码登录，右边玩家输房间链接）。
-- `home/install.html`：Windows 安装窗口（选安装位置、快捷方式；新版本显示「更新」）。
-- `home/assets/`：页面用到的样式、背景动效、GSAP 和结局流程图。
+| 位置 | 管什么 |
+| --- | --- |
+| `engine/` | 规则：登记表（`schema/`）、核心（`core/`）、玩法模块（`modules/`）。没有任何剧情名词 |
+| `server/` | 游戏服务器（挂在 `/game`）：谁看得到什么只在这里算，文案按剧本挑好再发 |
+| `client/` | 主持人页、玩家页和共用的画面、动画、画风（`shared/`） |
+| `stories/sanxiongdi/` | 剧本：数据和文案分开；`source/` 是你给的原始素材（只读，`source/docs` 不对外开放） |
+| `tools/text-lint/` | 文案检查器（跑在 `npm test` 里） |
+| `tests/` | `npm test` |
+| `server.js` | 外壳：安装窗口、开始页、主持人登录、局域网和内网穿透、应用窗口 |
+| `home/` | 外壳的页面：开始页（左主持人、右玩家）、安装窗口 |
+| `tools/build_home.py` 等 | 打包用：把外壳页面复制到 `public/`、生成 exe、窗口程序 |
 
 ## 修改与打包
 
-改完 `home/` 下的页面，运行
-
-```bash
-npm run build
-```
-
-把页面复制到 `public/`。打包 Windows exe：
+改完 `home/` 下的页面，运行 `npm run build` 把页面复制到 `public/`。打包 Windows exe：
 
 ```bash
 npm run exe
 ```
+
+改完代码必须跑 `npm test`，全部通过才算完成。
