@@ -12,16 +12,17 @@ import room from './screens/room.js';
 import hide from './screens/hide.js';
 import memory from './screens/memory.js';
 import over from './screens/over.js';
+import journey from './screens/journey.js';
 
-const SCREENS = { lobby, gate, room, hide, memory, over };
+const SCREENS = { lobby, gate, room, hide, memory, over, journey };
 // 玩法模块 → 画面（模块 ID 是引擎的，不是剧情名词）
-const BY_MODULE = { combo: 'room', hide: 'hide', tasks: 'memory', soup: 'memory' };
+const BY_MODULE = { combo: 'room', hide: 'hide', tasks: 'memory', soup: 'memory', journey: 'journey' };
 
 const ERR = {
   'not-now': '现在还不行', busy: '还有一个提议没表决完', 'no-card': '这张卡不在手里', 'same-card': '换一张卡',
   'name-taken': '这个名字有人用了', 'name-empty': '先起个名字', 'seat-taken': '这个座位有人了', 'seats-open': '还有人没坐好',
   'not-yet': '还没到时候', locked: '已经锁定了，先取消', 'no-spot': '先选一个地方', 'bad-spot': '那里已经没了',
-  waiting: '上一个问题还没回答', submitted: '已经交了', empty: '还没填', trapped: '被困中，无法行动', 'no-lock': '现在还不行', offline: '连不上主机',
+  waiting: '上一个问题还没回答', submitted: '已经交了', empty: '还没填', trapped: '被困中，无法行动', 'not-yours': '现在轮到别人', done: '这条线已经走完了', 'no-route': '没有这条路', 'no-choice': '没有这个选项', 'wrong-item': '不是这件道具', 'no-item': '没有这件道具', 'not-usable': '这件道具不能直接用', 'no-lock': '现在还不行', offline: '连不上主机',
 };
 
 export function start({ host }) {
