@@ -8,7 +8,7 @@ const { exec, spawn } = require("child_process");
 const qrcode = require("qrcode-generator");
 
 const PUB = path.join(__dirname, "public");
-const BUILD = (() => { try { const h = require("crypto").createHash("sha1"); for (const f of [__filename, path.join(PUB, "home.html"), path.join(PUB, "p.html"), path.join(PUB, "start.html"), path.join(PUB, "install.html"), path.join(PUB, "assets/flowmap.js"), path.join(PUB, "assets/sbx.js"), path.join(PUB, "assets/sbxp.js"), path.join(PUB, "assets/sbmap.js")]) h.update(fs.readFileSync(f)); const wv = path.join(PUB, "win/JbsWindow.exe"); if (fs.existsSync(wv)) h.update(fs.readFileSync(wv)); return h.digest("hex").slice(0, 12); } catch { return "dev"; } })();
+const BUILD = (() => { try { const h = require("crypto").createHash("sha1"); for (const f of [__filename, path.join(PUB, "home.html"), path.join(PUB, "p.html"), path.join(PUB, "start.html"), path.join(PUB, "install.html"), path.join(PUB, "assets/flowmap.js")]) h.update(fs.readFileSync(f)); const wv = path.join(PUB, "win/JbsWindow.exe"); if (fs.existsSync(wv)) h.update(fs.readFileSync(wv)); return h.digest("hex").slice(0, 12); } catch { return "dev"; } })();
 const DATA = process.env.JBS_DATA || path.join(os.homedir(), ".jubensha-workshop");
 const BLOBS = path.join(DATA, "blobs");
 fs.mkdirSync(BLOBS, { recursive: true });
@@ -307,7 +307,7 @@ function servePlayer(req, res){
 }
 
 /* ---------------- 牌桌直播：主持人推送内容、所有人掷骰 ---------------- */
-const live = { posts:[], log:[], table:null, seats:{}, answers:{}, requests:[], chats:{}, auction:null, hosts:new Set(), players:new Map(), screens:new Set(), peeks:new Map(), apps:new Set(), closed:{}, reads:{}, rolloff:null, banned:new Set(), members:new Map(), sbx:null };
+const live = { posts:[], log:[], table:null, seats:{}, answers:{}, requests:[], chats:{}, auction:null, hosts:new Set(), players:new Map(), screens:new Set(), peeks:new Map(), apps:new Set(), closed:{}, reads:{}, rolloff:null, banned:new Set(), members:new Map() };
 const reqFor = id => live.requests.filter(r => r.pid === id).map(r => ({ id:r.id, kind:r.kind, ask:r.ask, item:r.item || "" }));
 const answersOf = role => Object.fromEntries(Object.entries(live.answers).filter(([, a]) => role && a[role] != null).map(([k, a]) => [k, a[role]]));
 const OFFLINE_MS = Number(process.env.JBS_OFFLINE_MS) || 5 * 60 * 1000; // 掉线留位 5 分钟
@@ -335,7 +335,7 @@ const toAll = (m, hostOnly) => { toHosts(m); if (!hostOnly) { toPlayers(() => m)
 const syncTable = () => { if (live.table?.shared) for (const ask of Object.keys(live.answers)) if (!live.closed[ask]) sendVotes(ask);
   toHosts({ type:"table", table:live.table, seats:seatsPub(), seatIds:seatIds(), players:roster() });
   toPlayers((role, pl) => { const changed = pl.sent !== role; pl.sent = role;
-    return { type:"table", table:tableFor(role), seats:seatsPub(), role, ...(changed ? { posts:live.posts.filter(p => seen(p, role)), mine:answersFor(role, pl.id), pending:reqFor(pl.id), sbx:live.sbx?.[role] || null } : {}) }; });
+    return { type:"table", table:tableFor(role), seats:seatsPub(), role, ...(changed ? { posts:live.posts.filter(p => seen(p, role)), mine:answersFor(role, pl.id), pending:reqFor(pl.id) } : {}) }; });
   toScreens({ type:"table", table:tableFor(""), seats:seatsPub(), role:"" });
 };
 function liveEvents(req, res, url){
@@ -348,7 +348,7 @@ function liveEvents(req, res, url){
   else if (role === "peek" && isHost(req)) {
     const id = String(url.searchParams.get("id") || "").replace(/[^\w-]/g, "").slice(0, 40) || "peek", seat = roleOf(id), name = [...live.players.values()].find(x => x.id === id)?.name || "玩家";
     live.peeks.set(res, { id, name, sent:seat });
-    sendTo(res, { type:"init", build:BUILD, posts:live.posts.filter(p => seen(p, seat)), rolls:live.log.filter(e => e.kind === "roll" && !e.hidden).slice(-20), table:tableFor(seat), seats:seatsPub(), role:seat, mine:answersFor(seat, id), pending:reqFor(id), chat:live.chats[id]?.msgs || [], auction:live.auction, closed:Object.keys(live.closed), votes:Object.keys(live.answers).map(votesOf), reads:readsFor(id), rolloff:rollState(), sbx:live.sbx?.[seat] || null, peek:{ id, name } });
+    sendTo(res, { type:"init", build:BUILD, posts:live.posts.filter(p => seen(p, seat)), rolls:live.log.filter(e => e.kind === "roll" && !e.hidden).slice(-20), table:tableFor(seat), seats:seatsPub(), role:seat, mine:answersFor(seat, id), pending:reqFor(id), chat:live.chats[id]?.msgs || [], auction:live.auction, closed:Object.keys(live.closed), votes:Object.keys(live.answers).map(votesOf), reads:readsFor(id), rolloff:rollState(), peek:{ id, name } });
   }
   else if (role === "screen") { live.screens.add(res); sendTo(res, { type:"init", build:BUILD, auction:live.auction, posts:live.posts.filter(p => p.to === "all"), rolls:live.log.filter(e => e.kind === "roll" && !e.hidden).slice(-20), table:tableFor(""), seats:seatsPub(), role:"" }); }
   else {
@@ -357,7 +357,7 @@ function liveEvents(req, res, url){
     const name = String(url.searchParams.get("name") || "").trim().slice(0, 16) || "玩家";
     const seat = roleOf(id); live.players.set(res, { id, name, sent:seat }); if (seat) live.seats[seat].name = name;
     const mem = live.members.get(id); if (mem && !mem.on) pushLog({ kind:"note", who:"工坊", text:`${name} 重新连上了` }); live.members.set(id, { id, name, on:true, offSince:0 });
-    sendTo(res, { type:"init", build:BUILD, posts:live.posts.filter(p => seen(p, seat)), rolls:live.log.filter(e => e.kind === "roll" && !e.hidden).slice(-20), table:tableFor(seat), seats:seatsPub(), role:seat, mine:answersFor(seat, id), pending:reqFor(id), chat:live.chats[id]?.msgs || [], auction:live.auction, closed:Object.keys(live.closed), votes:Object.keys(live.answers).map(votesOf), reads:readsFor(id), rolloff:rollState(), sbx:live.sbx?.[seat] || null });
+    sendTo(res, { type:"init", build:BUILD, posts:live.posts.filter(p => seen(p, seat)), rolls:live.log.filter(e => e.kind === "roll" && !e.hidden).slice(-20), table:tableFor(seat), seats:seatsPub(), role:seat, mine:answersFor(seat, id), pending:reqFor(id), chat:live.chats[id]?.msgs || [], auction:live.auction, closed:Object.keys(live.closed), votes:Object.keys(live.answers).map(votesOf), reads:readsFor(id), rolloff:rollState() });
     syncTable();
   }
   const beat = setInterval(() => res.write(": k\n\n"), 20000);
@@ -475,7 +475,7 @@ async function tableEp(req, res){
       ...(Array.isArray(x.items) ? { items:x.items.slice(0, 80).map(v => str(v, 40)) } : {}),
       ...(x.itemUse && typeof x.itemUse === "object" ? { itemUse:Object.fromEntries(Object.entries(x.itemUse).slice(0, 80).map(([k, v]) => [str(k, 40), (Array.isArray(v) ? v : []).slice(0, 8).map(o => ({ i:Math.round(+o?.i) || 0, for:str(o?.for, 30), on:str(o?.on, 24) }))])) } : {}),
       ...(x.itemInfo && typeof x.itemInfo === "object" ? { itemInfo:Object.fromEntries(Object.entries(x.itemInfo).slice(0, 80).map(([k, v]) => [str(k, 40), str(v, 1000)])) } : {}) }; }
-  if (!live.table || live.table.key !== key) { live.posts = []; live.seats = {}; live.answers = {}; live.closed = {}; live.reads = {}; live.rolloff = null; live.banned = new Set(); for (const [k, m] of live.members) if (!m.on) live.members.delete(k); live.requests = []; live.chats = {}; live.auction = null; live.sbx = null; toAll({ type:"reset" }); }
+  if (!live.table || live.table.key !== key) { live.posts = []; live.seats = {}; live.answers = {}; live.closed = {}; live.reads = {}; live.rolloff = null; live.banned = new Set(); for (const [k, m] of live.members) if (!m.on) live.members.delete(k); live.requests = []; live.chats = {}; live.auction = null; toAll({ type:"reset" }); }
   for (const r of Object.keys(live.seats)) if (!roles.some(x => x.name === r)) delete live.seats[r];
   const shared = roles.some(r => r.name === b.shared) ? b.shared : "";
   const kinds = b.kinds && typeof b.kinds === "object" ? Object.fromEntries(Object.entries(b.kinds).slice(0, 300).map(([k, v]) => [str(k, 40), { kind:str(v?.kind, 8), desc:str(v?.desc, 400) }])) : {};
@@ -483,19 +483,6 @@ async function tableEp(req, res){
   const foes = (Array.isArray(b.foes) ? b.foes : []).slice(0, 6).map(x => ({ name:str(x?.name, 24).trim(), hp:Number(x?.hp) || 0, max:Number(x?.max) || 0, desc:str(x?.desc, 300) })).filter(x => x.name);
   live.table = { key, title:str(b.title, 80), roles, dice:!!b.dice, pick:Number(b.pick) || 0, phase, cover, stats, shared, kinds, glossary, outTitle:str(b.outTitle, 12), foes, pickOpen:b.pickOpen !== false, pickText:str(b.pickText, 60) };
   syncTable(); json(res, 200, { ok:true });
-}
-// 自由调查（sandbox）：主持人页面算好每个角色看到的画面，工坊按座位转给玩家；玩家的行动原样转给主持人
-async function sbxEp(req, res){
-  let b; try { b = JSON.parse(await readBody(req, 8 * 1024 * 1024)); } catch { return json(res, 400, { code:"bad_json" }); }
-  const v = b.views && typeof b.views === "object" ? b.views : null; live.sbx = v;
-  toPlayers((role, pl) => ({ type:"sbx", view:v?.[role] || null })); json(res, 200, { ok:true });
-}
-async function actEp(req, res){
-  let b; try { b = JSON.parse(await readBody(req, 8192)); } catch { return json(res, 400, { code:"bad_json" }); }
-  const pid = String(b.id || "").replace(/[^\w-]/g, "").slice(0, 40), role = roleOf(pid);
-  if (!role) return json(res, 403, { code:"no_role" });
-  const a = b.a && typeof b.a === "object" ? b.a : null; if (!a) return json(res, 400, { code:"bad_act" });
-  toHosts({ type:"act", pid, role, name:chatName(pid), a:JSON.parse(JSON.stringify(a).slice(0, 4000)) }); json(res, 200, { ok:true });
 }
 async function answer(req, res){
   let b; try { b = JSON.parse(await readBody(req, 4096)); } catch { return json(res, 400, { code:"bad_json" }); }
@@ -658,12 +645,7 @@ async function closeAsk(req, res){
 async function seat(req, res){
   let b; try { b = JSON.parse(await readBody(req, 4096)); } catch { return json(res, 400, { code:"bad_json" }); }
   const role = str(b.role, 24);
-  if (isHost(req) && b.host === true) {
-    if (b.assign && typeof b.assign === "object") { const id = str(b.assign.id, 40).replace(/[^\w-]/g, ""), to = str(b.assign.role, 24);
-      if (!id || !to) return json(res, 400, { code:"bad_assign" });
-      for (const r of Object.keys(live.seats)) if (live.seats[r].id === id) delete live.seats[r];
-      live.seats[to] = { id, name:chatName(id) }; syncTable(); return json(res, 200, { ok:true }); }
-    if (b.release) delete live.seats[role]; syncTable(); return json(res, 200, { ok:true }); }
+  if (isHost(req) && b.host === true) { if (b.release) delete live.seats[role]; syncTable(); return json(res, 200, { ok:true }); }
   const id = str(b.id, 40).replace(/[^\w-]/g, ""), name = str(b.name, 16).trim() || "玩家";
   if (!id) return json(res, 400, { code:"bad_id" });
   const cur = roleOf(id);
@@ -690,8 +672,7 @@ async function library(req, res){
   if (req.method === "GET") return json(res, 200, { items:readJSON(LIB_F, []) });
   if (req.method !== "PUT") return json(res, 405, { code:"method" });
   let buf; try { buf = await readBody(req, 50 * 1024 * 1024); if (!Array.isArray(JSON.parse(buf))) throw 0; } catch { return json(res, 400, { code:"bad_json" }); }
-  const tmp = LIB_F + "." + crypto.randomBytes(4).toString("hex") + ".tmp"; // 同时保存好几次时各写各的临时文件，免得互相改名失败
-  fs.writeFile(tmp, buf, e => { if (e) return json(res, 500, { code:"write" }); fs.rename(tmp, LIB_F, e2 => { if (e2) fs.unlink(tmp, () => {}); json(res, e2 ? 500 : 200, { ok:!e2 }); }); });
+  fs.writeFile(LIB_F + ".tmp", buf, e => { if (e) return json(res, 500, { code:"write" }); fs.rename(LIB_F + ".tmp", LIB_F, e2 => json(res, e2 ? 500 : 200, { ok:!e2 })); });
 }
 const ENT = { amp:"&", lt:"<", gt:">", quot:'"', apos:"'", nbsp:" ", middot:"·", hellip:"…", mdash:"—", ldquo:"“", rdquo:"”", lsquo:"‘", rsquo:"’" };
 const unent = s => s.replace(/&(#x[\da-f]+|#\d+|\w+);/gi, (m, e) => { if (e[0] !== "#") return ENT[e.toLowerCase()] ?? m; try { return String.fromCodePoint(e[1].toLowerCase() === "x" ? parseInt(e.slice(2), 16) : +e.slice(1)); } catch { return m; } });
@@ -777,7 +758,6 @@ const handle = async (req, res) => {
     if (p === "/api/roll" && req.method === "POST") return roll(req, res);
     if (p === "/api/seat" && req.method === "POST") return seat(req, res);
     if (p === "/api/answer" && req.method === "POST") return answer(req, res);
-    if (p === "/api/act" && req.method === "POST") return actEp(req, res);
     if (p === "/api/answer/cancel" && req.method === "POST") return cancelAnswer(req, res);
     if (p === "/api/read" && req.method === "POST") return readEp(req, res);
     if (p === "/api/rolloff/roll" && req.method === "POST") return rollMine(req, res);
@@ -791,7 +771,6 @@ const handle = async (req, res) => {
       if (p === "/api/post" && req.method === "POST") return postEp(req, res);
       if (p === "/api/retract" && req.method === "POST") return retract(req, res);
       if (p === "/api/table" && req.method === "POST") return tableEp(req, res);
-      if (p === "/api/sbx" && req.method === "POST") return sbxEp(req, res);
       if (p === "/api/answers/clear" && req.method === "POST") return clearAnswers(req, res);
       if (p === "/api/answers/close" && req.method === "POST") return closeAsk(req, res);
       if (p === "/api/rolloff" && req.method === "POST") return rolloffEp(req, res);
