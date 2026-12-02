@@ -1,0 +1,78 @@
+// 一桌：一份状态、一串连接。指令进来 → 引擎结算 → 按每个连接“谁在看”裁出视图和这一拍，推出去。
+// 服务器是唯一的真相；计时（表决超时）也在这里，到点了以系统身份发指令。
+
+import { createGame, dispatch } from '../engine/core/game.js';
+import { view } from './view.js';
+import { beatsFor } from './text.js';
+
+export class Room {
+  constructor(entry, { seed = Date.now() % 2147483647, clock = Date } = {}) {
+    this.entry = entry;
+    this.clock = clock;
+    this.conns = new Set();
+    this.timers = new Map();
+    this.reset(seed);
+  }
+
+  reset(seed = this.clock.now() % 2147483647) {
+    for (const t of this.timers.values()) clearTimeout(t);
+    this.timers.clear();
+    this.deadlines = {};
+    this.state = createGame(this.entry.story, { seed });
+    this.push([]);
+  }
+
+  // 这个连接现在是谁：入座确认的是玩家；开局后没座位的是旁观者；大厅里是还没坐下的人
+  who(conn) {
+    if (conn.host) return { role: 'host', client: 'host' };
+    const pcs = this.state.party.pcs;
+    const pc = Object.keys(pcs).find(id => pcs[id].client === conn.client && pcs[id].confirmed);
+    if (pc && this.state.phase !== 'lobby') return { role: 'player', client: conn.client, pc };
+    if (this.state.phase === 'lobby') return { role: 'lobby', client: conn.client, pc: pc || null };
+    const follow = pcs[conn.follow] ? conn.follow : Object.keys(pcs)[0];
+    return { role: 'spectator', client: conn.client, pc: follow };
+  }
+
+  actor(conn) {
+    return conn.host ? { role: 'host', client: 'host' } : { role: 'player', client: conn.client };
+  }
+
+  apply(actor, cmd) {
+    const r = dispatch(this.entry.story, this.state, actor, cmd, this.clock.now());
+    if (r.error) return { error: r.error };
+    this.state = r.state;
+    this.schedule(r.events);
+    this.push(r.events);
+    return { ok: true };
+  }
+
+  // 表决超时：秒数写在章节数据里（chapter.vote.seconds）。提议没了（结算 / 拒绝 / 超时），计时也跟着撤掉
+  schedule(events) {
+    const ch = this.entry.story.chapters.find(c => c.id === this.state.chapter);
+    for (const ev of events) if (ev.kind === 'combo.proposed' && ch?.vote?.seconds) {
+      const ms = ch.vote.seconds * 1000;
+      this.deadlines[ev.id] = this.clock.now() + ms;
+      this.timers.set(ev.id, setTimeout(() => this.apply({ role: 'system' }, { type: 'combo.expire', args: { id: ev.id } }), ms));
+    }
+    const live = this.state.combo?.proposal?.id;
+    for (const [k, t] of this.timers) if (k !== live) { clearTimeout(t); this.timers.delete(k); delete this.deadlines[k]; }
+  }
+
+  snapshot(conn, events = []) {
+    const who = this.who(conn);
+    const { story, text } = this.entry;
+    const v = view(story, text, this.state, who);
+    if (v.proposal) v.proposal.deadline = this.deadlines[v.proposal.id] || null;
+    v.now = this.clock.now();
+    // 只发给发起人的事件（例如够不着），引擎已经把 to 换成了角色 ID 或 client:xxx
+    const beats = beatsFor(events, { story, T: text, state: this.state, who });
+    return { view: v, beats };
+  }
+
+  push(events) {
+    for (const c of this.conns) c.send(this.snapshot(c, events));
+  }
+
+  join(conn) { this.conns.add(conn); conn.send(this.snapshot(conn)); }
+  leave(conn) { this.conns.delete(conn); }
+}
