@@ -8,9 +8,11 @@
 //   POST /game/api/reset  主持人重开一局（同时删掉这个剧本的存档）
 // 存档：传了 dataDir 才存（见 save.js）；主机程序重开时自动读回来。
 //   GET  /game/api/links  主持人拿玩家加入的地址（局域网 / 外网穿透）
+//   POST /game/api/fx     在场感：鼠标位置、点击特效（见 presence.js），只转发、不进引擎
 
 import { Room } from './room.js';
 import { saver } from './save.js';
+import { presence } from './presence.js';
 import { serveFile } from './assets.js';
 import { STORIES } from '../stories/index.js';
 
@@ -26,7 +28,8 @@ export function create({ isHost, readBody, json, links = () => ({}), dataDir = n
   const saved = store?.load(room.state.schema);
   if (saved) { for (const [k, v] of saved.keys || []) keys.set(k, v); room.restore(saved.state); }
   const save = () => store?.save(room.state, [...keys]);
-  room.onChange = save;
+  const fx = presence(room);
+  room.onChange = () => { save(); fx.sync(); };
   room.onReset = () => store?.clear();
   if (store) process.on('exit', () => store.flush());
 
@@ -58,7 +61,7 @@ export function create({ isHost, readBody, json, links = () => ({}), dataDir = n
       const conn = { host: asHost, client, follow: url.searchParams.get('follow') || '', send: m => res.write('data: ' + JSON.stringify(m) + '\n\n') };
       room.join(conn);
       const ping = setInterval(() => res.write(': ping\n\n'), 20000);
-      req.on('close', () => { clearInterval(ping); room.leave(conn); });
+      req.on('close', () => { clearInterval(ping); room.leave(conn); if (!asHost) fx.leave(client); });
       return;
     }
     if (p === '/api/cmd' && req.method === 'POST') {
@@ -69,6 +72,12 @@ export function create({ isHost, readBody, json, links = () => ({}), dataDir = n
       if (!client) return json(res, 400, { code: 'bad_client' });
       const r = room.apply(asHost ? { role: 'host', client: 'host' } : { role: 'player', client }, { type: b.type, args: b.args || {} });
       return json(res, r.error ? 409 : 200, r);
+    }
+    if (p === '/api/fx' && req.method === 'POST') {
+      let b; try { b = JSON.parse(await readBody(req, 256)); } catch { return json(res, 400, { code: 'bad_json' }); }
+      const client = clientOf(url, req);
+      if (!client) return json(res, 400, { code: 'bad_client' });
+      return json(res, 200, fx.input(client, b));
     }
     if (p === '/api/links') {
       if (!host) return json(res, 403, { code: 'host_only' });
