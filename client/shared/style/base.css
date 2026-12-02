@@ -163,3 +163,29 @@ button, .tap{ min-height:44px; min-width:44px; }
   transition:transform .35s cubic-bezier(.3,1.7,.5,1); }
 #settings .switch input:checked + i{ background:var(--gold, #c99327); }
 #settings .switch input:checked + i::after{ transform:translateX(16px); }
+
+/* ---------- 扣血：四周红闪 + 晃屏（fx/hurt.js），扣得越多越重 ---------- */
+#hurtFlash{ position:fixed; inset:0; pointer-events:none; z-index:290; opacity:0;
+  background:radial-gradient(ellipse at center, transparent 38%, rgba(205,25,10,var(--alpha,.3)) 100%); }
+#hurtFlash.on{ animation:hurtFlashA .55s ease; }
+@keyframes hurtFlashA{ 0%{ opacity:0; } 15%{ opacity:1; } 100%{ opacity:0; } }
+#app.hurt-shake{ animation:hurtShake .45s cubic-bezier(.3,1.6,.5,1); }
+@keyframes hurtShake{ 0%,100%{ transform:none; } 20%{ transform:translate(calc(var(--sh,4px) * -1), 2px); } 40%{ transform:translate(var(--sh,4px), -2px); }
+  60%{ transform:translate(calc(var(--sh,4px) * -.6), 1px); } 80%{ transform:translate(calc(var(--sh,4px) * .4), -1px); } }
+
+/* ---------- 主持人宣读稿：左边的书签抽屉（host-read.js） ---------- */
+#hostRead{ position:fixed; left:0; top:120px; z-index:246; display:none; align-items:flex-start; pointer-events:none; }
+#hostRead.has{ display:flex; }
+#hostRead .hr-tab{ order:2; pointer-events:auto; writing-mode:vertical-rl; letter-spacing:6px; padding:14px 8px; min-width:44px; border:2px solid var(--set-edge, #b98a2f); border-left:none; border-radius:0 12px 12px 0;
+  background:var(--set-bg, rgba(255,253,244,.95)); color:var(--set-ink, #6b5138); font-weight:900; font-size:15px; cursor:pointer; box-shadow:4px 6px 18px rgba(0,0,0,.18); }
+#hostRead.fresh .hr-tab{ animation:hrWiggle .8s var(--jelly); }
+@keyframes hrWiggle{ 30%{ transform:translateX(8px) scale(1.06); } 60%{ transform:translateX(-2px); } }
+#hostRead .hr-body{ order:1; pointer-events:auto; width:min(420px, 40vw); max-height:70vh; overflow:auto; padding:16px 20px; border:2px dashed var(--set-edge, #b98a2f); border-left:none; border-radius:0 14px 14px 0;
+  background:var(--set-bg, rgba(255,253,244,.97)); color:var(--set-ink, #2b1e14); box-shadow:6px 10px 30px rgba(0,0,0,.25);
+  margin-left:calc(-1 * min(420px, 40vw) - 4px); opacity:0; transition:margin-left .55s var(--jelly), opacity .25s ease; }
+#hostRead.open .hr-body{ margin-left:0; opacity:1; }
+#hostRead .hr-title{ font-weight:900; letter-spacing:2px; margin-bottom:6px; }
+#hostRead .hr-sec{ margin-top:12px; }
+#hostRead .hr-t{ font-weight:900; margin-bottom:4px; }
+#hostRead .hr-p{ line-height:1.9; white-space:pre-wrap; }
+#hostRead .hr-note{ opacity:.75; font-size:.92em; line-height:1.8; margin-top:6px; }

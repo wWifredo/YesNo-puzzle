@@ -4,7 +4,9 @@
 import { $, h } from './dom.js';
 import { connect } from './net.js';
 import { play, toast, idle } from './beats.js';
-import { setupSettings, setBgm } from './settings.js';
+import { setupSettings, setBgm, volume } from './settings.js';
+import { hurt } from './fx/hurt.js';
+import { hostRead } from './host-read.js';
 import { setupPresence } from './presence.js';
 import lobby from './screens/lobby.js';
 import gate from './screens/gate.js';
@@ -58,7 +60,9 @@ export function start({ host }) {
 
   async function apply(m) {
     if (pickScreen(m.view) !== screenKey && screenKey) await idle();
+    const lost = hpLost(V, m.view);
     V = m.view;
+    if (host) hostRead(V);
     if (V.title && document.title !== V.title) document.title = V.title;
     applyTheme(V.theme);
     setBgm(V.bgm ? ctx.asset(V.bgm) : null);
@@ -72,6 +76,14 @@ export function start({ host }) {
     }
     screen.update(V, m.beats || []);
     if (m.beats?.length) play(m.beats, { before: b => screen.beat?.(b, V), after: b => screen.afterBeat?.(b, V) });
+    // 扣血的感觉等这一段的节拍（例如藏匿时的转盘和锤子）演完再来，不提前剧透
+    if (lost > 0) { const sfx = V.sfx?.hurt; idle().then(() => hurt(lost, { sound: sfx && { ...sfx, src: ctx.asset(sfx.src) }, volume: volume() })); }
+  }
+
+  // 扣血：比较前后两次的生命值，算这次一共掉了多少（只用来决定红闪、晃屏、闷响有多重）
+  function hpLost(before, after) {
+    if (!before?.seats || before.chapter !== after.chapter) return 0;
+    return after.seats.reduce((n, s) => n + Math.max(0, (before.seats.find(x => x.pc === s.pc)?.hp ?? s.hp) - s.hp), 0);
   }
 
   function applyTheme(t) {

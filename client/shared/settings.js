@@ -6,6 +6,9 @@ import { $, h, tap } from './dom.js';
 let audio = null, want = null, vol = 0.5, unlocked = false;
 try { vol = Number(localStorage.getItem('game.vol') ?? 0.5); } catch {}
 
+// 音效跟背景音乐用同一个音量滑块
+export const volume = () => vol;
+
 export function setBgm(src) {
   want = src;
   if (!unlocked) return;
