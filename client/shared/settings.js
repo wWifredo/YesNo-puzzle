@@ -1,25 +1,29 @@
-// 设置：右下角一个只有图标的按钮，里面是音量和键位表。背景音乐也在这里管。
-// 浏览器要求先有一次点按才能放声音，所以第一次点按后才开始播。
+// 设置：右下角一个只有图标的按钮，里面是键位表。
+// 背景音乐：默认就放；旁边一个音乐按钮（跳动的音柱），点开就是音量。
+// 浏览器不让没点过页面就出声时，音乐按钮轻轻呼吸，第一次点按页面任何地方就开始放。
 
-import { $, h, tap } from './dom.js';
+import { h, tap } from './dom.js';
 
-let audio = null, want = null, vol = 0.5, unlocked = false;
-try { vol = Number(localStorage.getItem('game.vol') ?? 0.5); } catch {}
+let audio = null, want = null, vol = 0.5, blocked = false, last = 0.5, onState = () => {};
+try { vol = Number(localStorage.getItem('game.vol') ?? 0.5); last = vol || 0.5; } catch {}
 
-// 音效跟背景音乐用同一个音量滑块
+// 音效跟背景音乐用同一个音量
 export const volume = () => vol;
 
 export function setBgm(src) {
   want = src;
-  if (!unlocked) return;
-  if (!src) { audio?.pause(); return; }
-  if (audio && audio.dataset.src === src) return;
+  if (!src) { if (audio) { const old = audio; fade(old, 0, () => old.pause()); audio = null; } onState(); return; }
+  if (audio && audio.dataset.src === src) { if (audio.paused) tryPlay(audio); return; }
   const next = new Audio(src);
   next.loop = true; next.dataset.src = src; next.volume = 0;
-  next.play().catch(() => {});
-  fade(next, vol);
   if (audio) { const old = audio; fade(old, 0, () => old.pause()); }
   audio = next;
+  tryPlay(next);
+}
+
+function tryPlay(a) {
+  a.play().then(() => { blocked = false; if (a === audio) fade(a, vol); onState(); })
+    .catch(() => { blocked = true; onState(); });
 }
 
 function fade(a, to, done) {
@@ -32,22 +36,49 @@ function fade(a, to, done) {
   requestAnimationFrame(step);
 }
 
-export function setupSettings(ctx, extra = []) {
-  const unlock = () => { if (unlocked) return; unlocked = true; setBgm(want); };
-  document.addEventListener('pointerdown', unlock, { once: true });
-  document.addEventListener('keydown', unlock, { once: true });
+function setVol(v) {
+  vol = Math.max(0, Math.min(1, v));
+  if (vol > 0) last = vol;
+  if (audio) audio.volume = vol;
+  try { localStorage.setItem('game.vol', String(vol)); } catch {}
+  onState();
+}
 
+// 音乐按钮：音柱跟着音乐跳；静音时音柱趴下；点开是音量条，左边的小喇叭一点就静音 / 恢复
+function setupMusic() {
+  const bars = h('span', { class: 'eq' }, h('i'), h('i'), h('i'), h('i'));
+  const btn = h('button', { id: 'musicBtn', 'aria-label': '音乐' }, bars);
   const range = h('input', { type: 'range', min: 0, max: 1, step: 0.05, value: vol, 'aria-label': '音量' });
-  range.addEventListener('input', () => {
-    vol = Number(range.value);
-    if (audio) audio.volume = vol;
-    try { localStorage.setItem('game.vol', String(vol)); } catch {}
-  });
+  const mute = h('button', { class: 'mute', 'aria-label': '静音' });
+  const panel = h('div', { id: 'musicPanel' }, mute, range, h('b', { class: 'vol-n' }));
+  range.addEventListener('input', () => setVol(Number(range.value)));
+  tap(mute, () => { setVol(vol > 0 ? 0 : last); range.value = vol; });
+  tap(btn, () => { panel.classList.toggle('show'); if (blocked && audio) tryPlay(audio); });
+  document.addEventListener('pointerdown', e => { if (!panel.contains(e.target) && !btn.contains(e.target)) panel.classList.remove('show'); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') panel.classList.remove('show'); });
+  onState = () => {
+    const playing = !!audio && !audio.paused && !blocked;
+    btn.classList.toggle('on', playing && vol > 0);
+    btn.classList.toggle('wait', blocked && !!want);
+    btn.classList.toggle('muted', vol === 0);
+    mute.textContent = vol === 0 ? '🔇' : vol < 0.4 ? '🔈' : '🔊';
+    panel.querySelector('.vol-n').textContent = Math.round(vol * 100);
+  };
+  onState();
+  document.body.append(btn, panel);
+}
+
+export function setupSettings(ctx, extra = []) {
+  // 浏览器拦着不让自动出声：第一次点按（或按键）就补上
+  const unlock = () => { if (blocked && audio) tryPlay(audio); };
+  document.addEventListener('pointerdown', unlock);
+  document.addEventListener('keydown', unlock);
+  setupMusic();
+
   const keys = ctx.host
     ? [['Enter', '继续 / 确认'], ['Esc', '关上弹出的东西']]
     : [['Enter', '组合 / 确认'], ['Y / N', '同意 / 拒绝'], ['1 / 2', '翻开卡组'], ['Esc', '关上弹出的东西']];
   const panel = h('div', { id: 'settings' },
-    h('div', { class: 'row' }, h('span', {}, '♪'), range),
     ...extra,
     h('div', { class: 'keys' }, keys.map(([k, d]) => h('div', {}, h('b', {}, k), d))),
   );

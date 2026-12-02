@@ -189,3 +189,26 @@ button, .tap{ min-height:44px; min-width:44px; }
 #hostRead .hr-t{ font-weight:900; margin-bottom:4px; }
 #hostRead .hr-p{ line-height:1.9; white-space:pre-wrap; }
 #hostRead .hr-note{ opacity:.75; font-size:.92em; line-height:1.8; margin-top:6px; }
+
+/* ---------- 音乐：设置左边一个音柱按钮，点开是音量（settings.js） ---------- */
+#musicBtn{ position:fixed; right:74px; bottom:16px; z-index:245; width:48px; height:48px; border-radius:50%; border:2px solid var(--set-edge, rgba(138,103,66,.6)); background:var(--set-bg, rgba(255,253,244,.85));
+  color:var(--set-ink, #6b5138); cursor:pointer; backdrop-filter:blur(6px); display:flex; align-items:center; justify-content:center; transition:transform .4s var(--jelly); }
+#musicBtn:active{ transform:scale(.88); }
+#musicBtn .eq{ display:flex; align-items:flex-end; gap:3px; height:18px; }
+#musicBtn .eq i{ width:3px; height:5px; border-radius:2px; background:currentColor; transition:height .4s var(--jelly); }
+#musicBtn.on .eq i{ animation:eqBar 1s ease-in-out infinite; }
+#musicBtn.on .eq i:nth-child(2){ animation-delay:-.35s; animation-duration:.8s; }
+#musicBtn.on .eq i:nth-child(3){ animation-delay:-.6s; animation-duration:1.15s; }
+#musicBtn.on .eq i:nth-child(4){ animation-delay:-.15s; animation-duration:.9s; }
+#musicBtn.muted .eq i{ height:3px; opacity:.5; }
+#musicBtn.wait{ animation:musicBreath 1.8s ease-in-out infinite; }
+@keyframes eqBar{ 0%,100%{ height:5px; } 50%{ height:18px; } }
+@keyframes musicBreath{ 0%,100%{ box-shadow:0 0 0 0 var(--gold-a, rgba(201,147,39,.35)); } 50%{ box-shadow:0 0 0 8px rgba(201,147,39,0); transform:scale(1.06); } }
+#musicPanel{ position:fixed; right:16px; bottom:74px; z-index:245; display:flex; align-items:center; gap:10px; padding:8px 16px 8px 8px; border-radius:16px;
+  background:var(--set-bg, rgba(255,253,244,.95)); color:var(--set-ink, #2b1e14); border:2px solid var(--set-edge, rgba(138,103,66,.5)); box-shadow:0 16px 34px rgba(0,0,0,.25);
+  transform-origin:80% 100%; transform:scale(.6) translateY(10px); opacity:0; pointer-events:none; transition:transform .45s var(--jelly), opacity .2s; }
+#musicPanel.show{ transform:none; opacity:1; pointer-events:auto; }
+#musicPanel .mute{ width:44px; height:44px; border:none; background:none; font-size:20px; cursor:pointer; border-radius:50%; transition:transform .35s var(--jelly); }
+#musicPanel .mute:active{ transform:scale(.85); }
+#musicPanel input[type=range]{ width:180px; height:30px; accent-color:var(--gold, #c99327); }
+#musicPanel .vol-n{ min-width:30px; text-align:right; font-size:14px; font-variant-numeric:tabular-nums; }
