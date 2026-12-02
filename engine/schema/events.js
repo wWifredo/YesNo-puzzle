@@ -24,4 +24,12 @@ export const EVENTS = {
   'task.done':       { to: 'all',  doc: '三人都答对，揭晓这一部分' },
   'truth.revealed':  { to: 'all',  doc: '主持人宣读了汤底' },
   'host.note':       { to: 'host', doc: '给主持人的提示' },
+  'kit.used':        { to: 'all',  doc: '有人用掉了一件道具' },
+  'journey.begun':   { to: 'all',  doc: '某人的个人线开始（先选路线）' },
+  'journey.step':    { to: 'all',  doc: '个人线进入新的一节' },
+  'journey.chosen':  { to: 'all',  doc: '个人线：做了选择，结算' },
+  'journey.ask':     { to: 'all',  doc: '个人线：这个选项要先拿出一件道具' },
+  'journey.refused': { to: 'actor', doc: '个人线：这个选项现在选不了（还没领悟需要的技能）' },
+  'journey.done':    { to: 'all',  doc: '某人的个人线走完了' },
+  'journey.all':     { to: 'all',  doc: '三条个人线都走完了' },
 };

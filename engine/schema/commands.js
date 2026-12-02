@@ -25,6 +25,14 @@ export const COMMANDS = {
   'task.submit':  { who: 'seat', args: { task: 'id', text: 'string' }, doc: '填答案' },
   'task.judge':   { who: 'host', args: { task: 'id', pc: 'id', right: 'boolean' }, doc: '主持人判对错' },
   'truth.reveal': { who: 'host', args: {}, doc: '宣读汤底' },
+
+  'kit.use':      { who: 'seat', args: { item: 'id' }, doc: '用掉自己道具栏里的一件道具（能用的才行，例如吃了回血）' },
+
+  'journey.begin':  { who: 'any', args: { pc: 'id' }, doc: '开始某个人的个人线（本人或主持人）' },
+  'journey.route':  { who: 'any', args: { route: 'id' }, doc: '个人线：选一条提升路线' },
+  'journey.choose': { who: 'any', args: { choice: 'id' }, doc: '个人线：在这一节里做选择' },
+  'journey.give':   { who: 'any', args: { item: 'id' }, doc: '个人线：这个选项要用道具，把道具拿出来' },
+  'journey.next':   { who: 'any', args: {}, doc: '个人线：继续（下一节 / 回到选人）' },
 };
 
 const TYPE = {
