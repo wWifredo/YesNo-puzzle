@@ -1,0 +1,131 @@
+// 引擎：用《三兄弟大冒险2》的数据从头打到尾，再单测几条容易出错的规则。
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import story from '../stories/sanxiongdi/story.js';
+import { HOST, P, seated, table } from './helpers.js';
+
+const toEscape = () => { const t = seated(story); t.do(HOST, 'game.start'); t.do(HOST, 'stage.next'); return t; };
+
+test('入座：名字不能重、不能空，没坐满不能开局', () => {
+  const t = table(story);
+  t.do(P['pc.a'], 'seat.claim', { pc: 'pc.a', name: '甲' }); t.do(P['pc.a'], 'seat.confirm');
+  assert.equal(t.do(P['pc.b'], 'seat.claim', { pc: 'pc.b', name: '甲' }).error, 'name-taken');
+  assert.equal(t.do(P['pc.b'], 'seat.claim', { pc: 'pc.a', name: '乙' }).error, 'seat-taken');
+  assert.equal(t.do(P['pc.b'], 'seat.claim', { pc: 'pc.b', name: '  ' }).error, 'name-empty');
+  assert.equal(t.do(HOST, 'game.start').error, 'seats-open');
+  assert.equal(t.do(HOST, 'seat.claim', { pc: 'pc.c', name: '主' }).error, 'forbidden');
+});
+
+test('玩家不能推进阶段，主持人不能替玩家组合', () => {
+  const t = seated(story); t.do(HOST, 'game.start');
+  assert.equal(t.do(P['pc.c'], 'stage.next').error, 'forbidden');
+  t.do(HOST, 'stage.next');
+  assert.equal(t.do(HOST, 'combo.propose', { a: 'pc.c', b: 'obj.pool' }).error, 'not-seated');
+});
+
+test('被困：自己不能发起，只有够得着的组合例外；别人也用不了他', () => {
+  const t = toEscape();
+  t.do(P['pc.b'], 'combo.propose', { a: 'pc.b', b: 'obj.pool' });
+  assert.equal(t.last('combo.refused').why, 'self-trapped');
+  assert.equal(t.last('combo.refused').to, 'pc.b');
+  t.do(P['pc.c'], 'combo.propose', { a: 'pc.a', b: 'obj.pool' });
+  assert.equal(t.last('combo.refused').why, 'other-trapped');
+  t.combo('pc.a', 'pc.a', 'obj.suitcase');
+  assert.equal(t.last('combo.result').combo, 'suitcase-a.tear');
+  assert.equal(t.s.party.pcs['pc.a'].free, true);
+  assert.ok(t.s.cards.held['obj.key']);
+});
+
+test('有人拒绝，提议作废，什么都不结算', () => {
+  const t = toEscape();
+  t.do(P['pc.c'], 'combo.propose', { a: 'pc.c', b: 'obj.pool' });
+  const id = t.s.combo.proposal.id;
+  t.do(P['pc.a'], 'combo.vote', { id, yes: false });
+  assert.equal(t.last('combo.cancelled').why, 'rejected');
+  assert.equal(t.s.cards.held['obj.box'], undefined);
+});
+
+test('超时只有系统能作废', () => {
+  const t = toEscape();
+  t.do(P['pc.c'], 'combo.propose', { a: 'pc.c', b: 'obj.pool' });
+  const id = t.s.combo.proposal.id;
+  assert.equal(t.do(HOST, 'combo.expire', { id }).error, 'forbidden');
+  t.do({ role: 'system' }, 'combo.expire', { id });
+  assert.equal(t.s.combo.proposal, null);
+});
+
+test('密码不对只告诉输的人；密码本身从不出现在事件里', () => {
+  const t = toEscape();
+  t.combo('pc.c', 'pc.c', 'obj.suitcase');
+  assert.equal(t.last('lock.prompt').length, 3);
+  t.do(P['pc.c'], 'lock.try', { lock: 'lock.suitcase', code: '123' });
+  assert.equal(t.last('lock.fail').to, 'pc.c');
+  t.do(P['pc.c'], 'lock.try', { lock: 'lock.suitcase', code: '000' });
+  assert.equal(t.s.party.pcs['pc.a'].free, true);
+  assert.ok(!JSON.stringify(t.events).includes('"000"'));
+});
+
+test('扔掉的木盒，几次组合之后会被冲回来', () => {
+  const t = toEscape();
+  t.combo('pc.c', 'pc.c', 'obj.pool');
+  t.combo('pc.c', 'obj.pool', 'obj.box');
+  assert.equal(t.s.cards.held['obj.box'], undefined);
+  for (let i = 0; i < 4; i++) t.combo('pc.c', 'pc.c', 'obj.suitcase');
+  assert.ok(t.events.some(e => e.combo === 'obj.box.returns'));
+  assert.ok(t.s.cards.held['obj.box']);
+});
+
+test('第一章到第二章完整打通', () => {
+  const t = toEscape();
+  t.combo('pc.c', 'pc.c', 'obj.pool');
+  t.combo('pc.c', 'pc.c', 'obj.wardrobe');
+  t.combo('pc.a', 'pc.a', 'obj.suitcase');
+  t.combo('pc.c', 'obj.cage', 'obj.key');
+  t.combo('pc.b', 'pc.b', 'obj.box');
+  t.combo('pc.b', 'pc.b', 'obj.pool');
+  t.combo('pc.c', 'obj.computer', 'obj.monitor');
+  t.combo('pc.a', 'pc.a', 'obj.wardrobe');
+  t.combo('pc.a', 'pc.a', 'obj.vase');
+  assert.ok(t.last('tokens.complete'));
+  t.combo('pc.c', 'obj.door', 'pc.c');
+  t.do(P['pc.b'], 'lock.try', { lock: 'lock.door', code: 'echo' });
+  assert.equal(t.s.stage, 'ch1.intruder');
+  t.do(HOST, 'stage.next');
+  // 藏匿：甲每轮都藏在被砸的地方，乙、丙从不被砸
+  const spots = story.chapters[0].stages[3].hide.spots;
+  for (let r = 0; r < 5; r++) {
+    const free = spots.filter(x => !t.s.hide.destroyed.includes(x));
+    ['pc.a', 'pc.b', 'pc.c'].forEach((pc, i) => { t.do(P[pc], 'hide.pick', { spot: free[i] }); t.do(P[pc], 'hide.lock', { on: true }); });
+    assert.equal(t.do(HOST, 'stage.next').error, 'not-yet');
+    t.do(HOST, 'hide.smash', { spot: free[0] });
+  }
+  assert.deepEqual(t.last('hide.done').bonus, ['pc.b', 'pc.c']);
+  assert.ok(t.last('party.revive'));
+  const hp = Object.values(t.s.party.pcs).map(p => p.hp);
+  assert.deepEqual(hp, [1, 8, 12]);
+  t.do(HOST, 'stage.next'); t.do(HOST, 'stage.next');
+  assert.equal(t.s.chapter, 'ch2');
+  assert.equal(t.s.party.pcs['pc.a'].name, '甲');
+  assert.equal(t.s.flags['ch1.door-open'], undefined);
+  t.do(HOST, 'stage.next');
+  t.do(P['pc.a'], 'soup.ask', { text: '我们是人吗' });
+  assert.equal(t.do(P['pc.a'], 'soup.ask', { text: '再问' }).error, 'waiting');
+  assert.equal(t.do(HOST, 'soup.answer', { qid: 1, answer: 'maybe' }).error, 'bad-answer');
+  t.do(HOST, 'soup.answer', { qid: 1, answer: 'no' });
+  assert.equal(t.do(HOST, 'truth.reveal').error, 'not-yet');
+  for (const task of ['task.cause', 'task.identity']) {
+    assert.equal(t.do(P['pc.a'], 'task.submit', { task, text: '答' }).error, 'not-now');
+    t.do(HOST, 'task.publish', { task });
+    for (const pc of ['pc.a', 'pc.b', 'pc.c']) {
+      t.do(P[pc], 'task.submit', { task, text: '错' });
+      t.do(HOST, 'task.judge', { task, pc, right: false });
+      t.do(P[pc], 'task.submit', { task, text: '对' });
+      t.do(HOST, 'task.judge', { task, pc, right: true });
+    }
+    assert.ok(t.events.some(e => e.kind === 'task.done' && e.task === task));
+  }
+  t.do(HOST, 'truth.reveal');
+  t.do(HOST, 'stage.next'); t.do(HOST, 'stage.next');
+  assert.equal(t.s.phase, 'over');
+  assert.deepEqual(t.errors.filter(e => !/not-yet|waiting|bad-answer|not-now/.test(e)), []);
+});
