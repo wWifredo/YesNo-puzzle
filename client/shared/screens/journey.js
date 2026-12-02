@@ -179,7 +179,7 @@ function options(J) {
   z.classList.remove('busy');
   z.replaceChildren(...J.options.flatMap((o, i) => {
     const b = h('button', { class: 'opt-btn' + (J.cur.mine ? ' press' : ' watch'), style: { animationDelay: base + i * 0.25 + 's' }, disabled: !J.cur.mine },
-      o.thumb ? img(o.thumb, 'opt-thumb') : '', h('span', {}, o.label + (o.need ? '（需要：' + o.need + '）' : '')));
+      h('span', {}, o.label + (o.need ? '（需要：' + o.need + '）' : '')));
     if (J.cur.mine) pick(z, b, fill(J.lines.confirmOpt, { t: o.t }), () => ctx.send('journey.choose', { choice: o.id }));
     return [b, o.rewards ? reward(o.rewards, base + i * 0.25) : ''];
   }), J.cur.mine ? confirmRow() : '');

@@ -51,6 +51,21 @@ export function create({ isHost, readBody, json, links = () => ({}), setWan = nu
   room.onReset = () => store?.clear();
   if (store) process.on('exit', () => store.flush());
 
+  const catalog = () => STORIES.map((s, idx) => {
+    const firstCh = s.text.chapters[s.story.chapters[0]?.id];
+    const cover = firstCh?.scene ? `/game/s/${firstCh.scene}` : '';
+    const hasSave = idx === 0 && (room.state.phase !== 'lobby' || Object.values(room.state.party.pcs).some(p => p.client));
+    return {
+      id: s.story.id,
+      title: s.text.title,
+      players: s.story.pcs.length,
+      chapters: s.story.chapters.length,
+      cover,
+      hasSave,
+      phase: idx === 0 ? room.state.phase : 'lobby',
+    };
+  });
+
   const clientOf = (url, req) => {
     const id = String(url.searchParams.get('client') || req.headers['x-game-client'] || '');
     const key = String(url.searchParams.get('key') || req.headers['x-game-key'] || '');
@@ -117,6 +132,10 @@ export function create({ isHost, readBody, json, links = () => ({}), setWan = nu
       if (!client) return json(res, 400, { code: 'bad_client' });
       return json(res, 200, fx.input(client, b));
     }
+    if (p === '/api/stories') {
+      if (!host) return json(res, 403, { code: 'host_only' });
+      return json(res, 200, { stories: catalog() });
+    }
     if (p === '/api/links') {
       if (!host) return json(res, 403, { code: 'host_only' });
       return json(res, 200, links());
@@ -137,5 +156,5 @@ export function create({ isHost, readBody, json, links = () => ({}), setWan = nu
 
   // 主持人页还开着几个（原 server.js 靠这个判断窗口是不是关了）
   const hostCount = () => [...room.conns].filter(c => c.host).length;
-  return { handle, room, hostCount, store };
+  return { handle, room, hostCount, store, catalog };
 }

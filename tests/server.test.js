@@ -123,6 +123,7 @@ test('第三章个人线：大家都看得到走到哪，只有本人能点；�
   assert.ok(a.log.some(x => x.kind === 'say'));
   assert.deepEqual(a.log, b.log, '旁观的人看到同样的经过');
   assert.ok(a.options.length === 4 && !a.options[0].rewards, '玩家看不到选项能得到什么');
+  assert.ok(a.options.every(o => !o.thumb), '选项不带图标，防止干扰玩家选择');
   assert.ok(h.journey.options[0].rewards.length, '主持人看得到');
   assert.ok(h.host.atlas.length === 3 && !s.last('p0').view.host);
   assert.match(a.cur.name, /（猫）$/);

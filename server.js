@@ -116,25 +116,14 @@ $f.Close()`)).trim().split(/\r?\n/).pop() || "";
     spawn(path.join(dir, EXE_NAME), [], { detached:true, stdio:"ignore", cwd:dir, env:{ ...process.env, JBS_INSTALLED:installHow || "new" } }).unref(); json(res, 200, { ok:true }); setTimeout(() => process.exit(0), 1200); return; }
   json(res, 404, { code:"not_found" });
 }
-// ---------- 主持人登录：开始页输入代码，记在这台电脑上 ----------
-const HOST_CODE = () => String(cfg.hostCode || "1250621975");
-const cookieOf = req => Object.fromEntries(String(req.headers.cookie || "").split(";").map(x => x.trim().split("=")).filter(x => x[0]).map(([k, ...v]) => [k, decodeURIComponent(v.join("="))]));
-const isHost = req => isLocal(req) && !!cfg.hostToken && cookieOf(req).jbs_host === cfg.hostToken;
-let loginFails = [];
-async function hostLogin(req, res){
-  if (!isLocal(req)) return json(res, 403, { code:"local_only" });
-  loginFails = loginFails.filter(t => Date.now() - t < 60000); if (loginFails.length >= 8) return json(res, 429, { code:"slow" });
-  let b; try { b = JSON.parse(await readBody(req, 1024)); } catch { return json(res, 400, { code:"bad_json" }); }
-  if (String(b.code || "").trim() !== HOST_CODE()) { loginFails.push(Date.now()); return json(res, 401, { code:"wrong" }); }
-  if (!cfg.hostToken) { cfg = { ...cfg, hostToken:crypto.randomBytes(18).toString("hex") }; try { fs.writeFileSync(CFG_F, JSON.stringify(cfg, null, 2), { mode:0o600 }); } catch {} }
-  res.writeHead(200, { "content-type":"application/json; charset=utf-8", "cache-control":"no-store", "set-cookie":`jbs_host=${cfg.hostToken}; Path=/; Max-Age=31536000; SameSite=Strict; HttpOnly` }); res.end(JSON.stringify({ ok:true }));
-}
+// ---------- 主机即主持人：本机打开直接拥有主持人权限，局域网与外网设备均为玩家 ----------
+const isHost = req => isLocal(req);
 function servePage(file, boot){ return (req, res) => { fs.readFile(path.join(PUB, file), "utf8", (e, html) => { if (e) return json(res, 404, { code:"not_found" });
   res.writeHead(200, { "content-type":MIME[".html"], "cache-control":"no-store" }); res.end(html.replace("<!--BOOT-->", `<script>window.__JBS_BOOT__=${JSON.stringify(boot(req)).replace(/</g, "\\u003c")}</script>`)); }); }; }
 // 开始页：第一次打开时顺便请 Windows 放行防火墙（玩家的设备才连得进来）
 let fwAsked = false;
-const startPage = servePage("start.html", req => ({ ver:BUILD_TIME, host:isHost(req), gui:IS_GUI }));
-const serveStart = (req, res) => { if (!fwAsked) { fwAsked = true; setTimeout(autoFirewall, 1500); } startPage(req, res); };
+const startPage = servePage("start.html", () => ({ ver:BUILD_TIME, gui:IS_GUI, stories:game?.catalog?.() || [] }));
+const serveStart = async (req, res) => { if (!fwAsked) { fwAsked = true; setTimeout(autoFirewall, 1500); } await gameReady; startPage(req, res); };
 const serveInstall = servePage("install.html", () => ({ ver:BUILD_TIME }));
 // 应用窗口：Windows 优先使用独立原生 WebView2 客户端容器（无浏览器外壳/手势/快捷菜单）；不可用时回退 Chrome/Edge 无地址栏模式
 const CLIENT_DIR = path.join(DATA, "client");
@@ -328,11 +317,9 @@ const handle = async (req, res) => {
       return json(res, 404, { code:"not_found" });
     }
     const go = loc => { res.writeHead(302, { location:loc }); res.end(); };
-    if (p === "/" || p === "/index.html") { if (!isLocal(req)) return go("/game"); return go(isHost(req) ? "/game/host" : "/start"); }
+    if (p === "/" || p === "/index.html") return go(isLocal(req) ? "/start" : "/game");
     if (p === "/start") return isLocal(req) ? serveStart(req, res) : go("/game");
-    if (p === "/api/host-login" && req.method === "POST") return hostLogin(req, res);
     if (p === "/api/quit" && req.method === "POST") { if (!isLocal(req)) return json(res, 403, { code:"local_only" }); json(res, 200, { ok:true }); setTimeout(() => process.exit(0), 300); return; }
-    if (p === "/api/host-logout" && req.method === "POST") { if (!isLocal(req)) return json(res, 403, { code:"local_only" }); res.writeHead(200, { "content-type":"application/json", "set-cookie":"jbs_host=; Path=/; Max-Age=0; SameSite=Strict; HttpOnly" }); return res.end("{}"); }
     if (p === "/api/ping") return json(res, 200, { app:"jbs-workshop", build:BUILD });
     if (p === "/api/live") return liveEvents(req, res, url);
     if (p === "/game" || p.startsWith("/game/")) { await gameReady; return game ? game.handle(req, res, url) : json(res, 503, { code:"game_unavailable" }); }

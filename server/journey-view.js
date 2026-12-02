@@ -77,8 +77,6 @@ export function journeyView(story, T, t, ch, state, who, nm) {
   if (J.phase === 'choose') {
     v.options = stepNow(ch, J).choices.map((c, i) => {
       const o = { id: c.id, t: t.choices[c.id].t, label: `${'ABCDEF'[i]} · ${t.choices[c.id].t}`, need: c.need?.knows ? T.kit.skills[c.need.knows.skill].name : null };
-      const gives = c.run.find(e => e.give)?.give.item;
-      if (gives) o.thumb = art(T.kit.items[gives].art);
       if (host) o.rewards = rewardsOf(story, T, t, c, J.route);
       return o;
     });
