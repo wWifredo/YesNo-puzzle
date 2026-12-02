@@ -1,0 +1,100 @@
+// 服务器：可见性和挑句子。用假连接收消息，检查谁收到了什么。
+import test, { mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { Room } from '../server/room.js';
+import { STORIES } from '../stories/index.js';
+
+const E = STORIES[0];
+const pcs = ['pc.a', 'pc.b', 'pc.c'];
+
+function setup() {
+  const room = new Room(E, { seed: 3 });
+  const box = {};
+  const conn = (name, extra) => { const c = { client: name, ...extra, got: [], send: m => c.got.push(m) }; box[name] = c; room.join(c); return c; };
+  conn('host', { host: true });
+  pcs.forEach((pc, i) => { conn('p' + i); room.apply({ role: 'player', client: 'p' + i }, { type: 'seat.claim', args: { pc, name: '名' + i } }); room.apply({ role: 'player', client: 'p' + i }, { type: 'seat.confirm' }); });
+  conn('watch', { follow: 'pc.b' });
+  const H = { role: 'host', client: 'host' }, P = i => ({ role: 'player', client: 'p' + i });
+  const combo = (i, a, b) => { room.apply(P(i), { type: 'combo.propose', args: { a, b } }); const pr = room.state.combo.proposal; if (pr) pcs.forEach((pc, j) => { if (pr.votes[pc] === null) room.apply(P(j), { type: 'combo.vote', args: { id: pr.id, yes: true } }); }); };
+  return { room, box, H, P, combo, last: n => box[n].got.at(-1) };
+}
+
+test('开场：只有自由的人看得到屋里的东西；A、B 的开场是黑的', () => {
+  const s = setup();
+  s.room.apply(s.H, { type: 'game.start' });
+  const c = s.last('p2'), a = s.last('p0');
+  assert.ok(c.beats[0].lines.length > 0);
+  assert.equal(a.beats[0].lines.length, 0);
+  s.room.apply(s.H, { type: 'stage.next' });
+  assert.equal(s.last('p2').view.cards.items.length, 3);
+  assert.equal(s.last('p0').view.cards.items.length, 0);
+  assert.equal(s.last('watch').view.cards.items.length, 0, '旁观者跟着被困的人，也看不到');
+});
+
+test('密码从不下发给任何人', () => {
+  const s = setup();
+  s.room.apply(s.H, { type: 'game.start' }); s.room.apply(s.H, { type: 'stage.next' });
+  s.combo(2, 'pc.c', 'obj.suitcase');
+  assert.equal(s.last('p2').beats.find(b => b.kind === 'lock.prompt').data.length, 3);
+  assert.ok(!s.last('p0').beats.some(b => b.kind === 'lock.prompt'), '密码盘只弹给发起人');
+  for (const c of Object.values(s.box)) assert.ok(!JSON.stringify(c.got).includes('"000"') && !JSON.stringify(c.got).includes('ECHO'));
+});
+
+test('结算：叙述先、播报后，名字换成玩家起的', () => {
+  const s = setup();
+  s.room.apply(s.H, { type: 'game.start' }); s.room.apply(s.H, { type: 'stage.next' });
+  s.combo(2, 'pc.c', 'obj.suitcase');
+  s.room.apply(s.P(2), { type: 'lock.try', args: { lock: 'lock.suitcase', code: '000' } });
+  const b = s.last('p1').beats.find(x => x.kind === 'lock.opened');
+  assert.ok(b.narr.startsWith('锁开了'));
+  assert.deepEqual(b.cast, ['名0 已脱困', '获得：钥匙']);
+});
+
+test('表决超时由服务器作废', () => {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  try {
+    const s = setup();
+    s.room.apply(s.H, { type: 'game.start' }); s.room.apply(s.H, { type: 'stage.next' });
+    s.room.apply(s.P(2), { type: 'combo.propose', args: { a: 'pc.c', b: 'obj.pool' } });
+    assert.ok(s.last('p2').view.proposal.deadline);
+    mock.timers.tick(10001);
+    assert.equal(s.room.state.combo.proposal, null);
+    assert.deepEqual(s.last('p0').beats[0].cast, ['超时未表决，提案作废']);
+  } finally { mock.timers.reset(); }
+});
+
+test('藏匿：主持人看不到谁藏在哪；被砸中的人看到自己的那句', () => {
+  const s = setup();
+  s.room.apply(s.H, { type: 'game.start' });
+  const st = structuredClone(s.room.state);
+  // 直接跳到藏匿阶段
+  s.room.state = { ...st, chapter: 'ch1', stage: 'ch1.intruder' };
+  s.room.apply(s.H, { type: 'stage.next' });
+  pcs.forEach((pc, i) => s.room.apply(s.P(i), { type: 'hide.pick', args: { spot: 'spot.pool' } }));
+  assert.deepEqual(s.last('host').view.hide.spot, {});
+  assert.equal(s.last('p1').view.hide.spot['pc.a'], 'spot.pool');
+  pcs.forEach((pc, i) => s.room.apply(s.P(i), { type: 'hide.lock', args: { on: true } }));
+  s.room.apply(s.H, { type: 'hide.smash', args: { spot: 'spot.pool' } });
+  assert.ok(s.last('p0').beats[0].narr.startsWith('你听见头顶'));
+  assert.ok(s.last('host').beats[0].narr.includes('名0'));
+});
+
+test('第二章：汤面只给本人；汤底等任务完成才给玩家', () => {
+  const s = setup();
+  s.room.apply(s.H, { type: 'game.start' });
+  s.room.state = { ...structuredClone(s.room.state), chapter: 'ch1', stage: 'ch1.end' };
+  s.room.apply(s.H, { type: 'stage.next' }); s.room.apply(s.H, { type: 'stage.next' });
+  const a = s.last('p0').view;
+  assert.deepEqual(Object.keys(a.faces), ['pc.a']);
+  assert.equal(a.tasks.all, null, '玩家不知道有几个隐藏任务');
+  assert.equal(Object.keys(s.last('host').view.faces).length, 3);
+  const before = JSON.stringify(s.box.p0.got);
+  assert.ok(!before.includes('狗贩子') && !before.includes('安乐'));
+  s.room.apply(s.H, { type: 'task.publish', args: { task: 'task.identity' } });
+  pcs.forEach((pc, i) => { s.room.apply(s.P(i), { type: 'task.submit', args: { task: 'task.identity', text: '我知道了' } }); s.room.apply(s.H, { type: 'task.judge', args: { task: 'task.identity', pc, right: true } }); });
+  const v = s.last('p1').view;
+  assert.equal(v.tasks.reveal.length, 1);
+  assert.ok(!JSON.stringify(v).includes('狗贩子'), '死因还没揭晓');
+  assert.equal(v.tasks.list[0].subs['pc.a'].text, undefined, '看不到别人填的答案');
+  assert.deepEqual(s.last('p1').beats.at(-1).cast, ['隐藏任务 · 找到身份 —— 已完成']);
+});
