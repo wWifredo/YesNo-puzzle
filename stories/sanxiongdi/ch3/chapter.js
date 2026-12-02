@@ -107,8 +107,8 @@ export default {
       {
         id: 'a.xiaolingdang.3',
         choices: [
-          { id: 'a.xiaolingdang.3.a', run: [G('item.renyimen')] },
-          { id: 'a.xiaolingdang.3.b', run: [G('item.fangda')] },
+          { id: 'a.xiaolingdang.3.a', run: [G('item.fangda')] }, // 原型发反了，改成选什么给什么（用户定）
+          { id: 'a.xiaolingdang.3.b', run: [G('item.renyimen')] },
         ],
       },
     ] },
