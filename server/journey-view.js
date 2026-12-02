@@ -43,6 +43,7 @@ export function journeyView(story, T, t, ch, state, who, nm) {
   if (J.phase === 'route') v.routes = ch.journey.routes[J.cur].map(routeOf);
   if (!J.route) return v;
   v.route = routeOf(J.route);
+  v.stepNo = Math.min(J.step + 1, ch.routes[J.route].steps.length); // 主持人进度里的「第几节」
 
   // 走过的路：每一节的配图（和上一张不同才放）、叙述、拿到的东西；做过的选择、结果
   const log = [];
