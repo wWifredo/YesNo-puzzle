@@ -1,0 +1,70 @@
+// 游戏服务器：挂在原来的 server.js 下面的 /game。只认 HTTP + SSE，不认识任何剧本内容。
+//   GET  /game            玩家页（iPad Safari / PC 都是这个）
+//   GET  /game/host       主持人页（只有本机登录过的主持人能进）
+//   GET  /game/c/...      客户端代码
+//   GET  /game/s/...      剧本素材（只开放图片和音乐）
+//   GET  /game/api/live   推送（SSE）：?client=&key=&follow=
+//   POST /game/api/cmd    发指令 { type, args }
+//   POST /game/api/reset  主持人重开一局
+
+import { Room } from './room.js';
+import { serveFile } from './assets.js';
+import { STORIES } from '../stories/index.js';
+
+const CLIENT = new URL('../client/', import.meta.url);
+
+export function create({ isHost, readBody, json }) {
+  const entry = STORIES[0];
+  const room = new Room(entry);
+  const keys = new Map(); // client → key：第一次用这个 client 的人占住它，别人冒充不了
+
+  const clientOf = (url, req) => {
+    const id = String(url.searchParams.get('client') || req.headers['x-game-client'] || '');
+    const key = String(url.searchParams.get('key') || req.headers['x-game-key'] || '');
+    if (!/^[a-z0-9]{8,40}$/i.test(id) || key.length < 8) return null;
+    if (!keys.has(id)) keys.set(id, key);
+    return keys.get(id) === key ? id : null;
+  };
+
+  async function handle(req, res, url) {
+    const p = url.pathname.replace(/^\/game/, '') || '/';
+    const host = isHost(req);
+    if (p === '/' && req.method === 'GET') return serveFile(res, CLIENT, 'player/index.html');
+    if (p === '/host' && req.method === 'GET') {
+      if (!host) { res.writeHead(302, { location: '/start' }); return res.end(); }
+      return serveFile(res, CLIENT, 'host/index.html');
+    }
+    if (p.startsWith('/c/')) return serveFile(res, CLIENT, p.slice(3), ['shared/', 'player/', 'platform/', ...(host ? ['host/'] : [])]);
+    if (p.startsWith('/s/')) return serveFile(res, entry.dir, p.slice(3), entry.assets);
+    if (p === '/api/live') {
+      const asHost = url.searchParams.get('role') === 'host';
+      if (asHost && !host) return json(res, 403, { code: 'host_only' });
+      const client = asHost ? 'host' : clientOf(url, req);
+      if (!client) return json(res, 400, { code: 'bad_client' });
+      res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store', connection: 'keep-alive', 'x-accel-buffering': 'no' });
+      res.write('retry: 1500\n\n');
+      const conn = { host: asHost, client, follow: url.searchParams.get('follow') || '', send: m => res.write('data: ' + JSON.stringify(m) + '\n\n') };
+      room.join(conn);
+      const ping = setInterval(() => res.write(': ping\n\n'), 20000);
+      req.on('close', () => { clearInterval(ping); room.leave(conn); });
+      return;
+    }
+    if (p === '/api/cmd' && req.method === 'POST') {
+      let b; try { b = JSON.parse(await readBody(req, 4096)); } catch { return json(res, 400, { code: 'bad_json' }); }
+      const asHost = b.host === true;
+      if (asHost && !host) return json(res, 403, { code: 'host_only' });
+      const client = asHost ? 'host' : clientOf(url, req);
+      if (!client) return json(res, 400, { code: 'bad_client' });
+      const r = room.apply(asHost ? { role: 'host', client: 'host' } : { role: 'player', client }, { type: b.type, args: b.args || {} });
+      return json(res, r.error ? 409 : 200, r);
+    }
+    if (p === '/api/reset' && req.method === 'POST') {
+      if (!host) return json(res, 403, { code: 'host_only' });
+      room.reset();
+      return json(res, 200, { ok: true });
+    }
+    return json(res, 404, { code: 'not_found' });
+  }
+
+  return { handle, room };
+}

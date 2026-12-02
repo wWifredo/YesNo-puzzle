@@ -733,6 +733,9 @@ function blob(req, res, id){
   fs.readFile(path.join(BLOBS, id), (e, buf) => { if (e) return json(res, 404, { code:"not_found" }); res.writeHead(200, { "content-type":MIME[path.extname(id)], "cache-control":"public, max-age=31536000, immutable" }); res.end(buf); });
 }
 
+// 新框架的游戏（server/ 目录，ES 模块）：挂在 /game 下面，主持人登录、局域网、外网穿透都沿用这里的
+let game = null;
+const gameReady = import("./server/index.js").then(m => { game = m.create({ isHost, readBody, json }); }).catch(e => console.error("游戏模块加载失败：", e.message));
 const handle = async (req, res) => {
   try {
     const url = new URL(req.url, "http://x"), p = url.pathname;
@@ -764,6 +767,7 @@ const handle = async (req, res) => {
     if (p === "/api/chat" && req.method === "POST") return chatPlayer(req, res);
     if (p === "/api/bid" && req.method === "POST") return bidEp(req, res);
     if (p.startsWith("/_blob/")) return blob(req, res, p.slice(7));
+    if (p === "/game" || p.startsWith("/game/")) { await gameReady; return game ? game.handle(req, res, url) : json(res, 503, { code:"game_unavailable" }); }
     if (p.startsWith("/api/")) {
       if (!isHost(req)) return json(res, 403, { code:"host_only" });
       if (p === "/api/assets" && req.method === "POST") return upload(req, res);
