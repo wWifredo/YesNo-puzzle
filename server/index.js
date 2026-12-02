@@ -5,25 +5,36 @@
 //   GET  /game/s/...      剧本素材（只开放图片和音乐）
 //   GET  /game/api/live   推送（SSE）：?client=&key=&follow=
 //   POST /game/api/cmd    发指令 { type, args }
-//   POST /game/api/reset  主持人重开一局
+//   POST /game/api/reset  主持人重开一局（同时删掉这个剧本的存档）
+// 存档：传了 dataDir 才存（见 save.js）；主机程序重开时自动读回来。
 //   GET  /game/api/links  主持人拿玩家加入的地址（局域网 / 外网穿透）
 
 import { Room } from './room.js';
+import { saver } from './save.js';
 import { serveFile } from './assets.js';
 import { STORIES } from '../stories/index.js';
 
 const CLIENT = new URL('../client/', import.meta.url);
 
-export function create({ isHost, readBody, json, links = () => ({}) }) {
+export function create({ isHost, readBody, json, links = () => ({}), dataDir = null }) {
   const entry = STORIES[0];
   const room = new Room(entry);
   const keys = new Map(); // client → key：第一次用这个 client 的人占住它，别人冒充不了
+
+  // 存档：玩家的 client/key 也存，主机重开后大家用原来的浏览器刷新就回到自己的座位
+  const store = dataDir ? saver(dataDir, entry.story.id) : null;
+  const saved = store?.load(room.state.schema);
+  if (saved) { for (const [k, v] of saved.keys || []) keys.set(k, v); room.restore(saved.state); }
+  const save = () => store?.save(room.state, [...keys]);
+  room.onChange = save;
+  room.onReset = () => store?.clear();
+  if (store) process.on('exit', () => store.flush());
 
   const clientOf = (url, req) => {
     const id = String(url.searchParams.get('client') || req.headers['x-game-client'] || '');
     const key = String(url.searchParams.get('key') || req.headers['x-game-key'] || '');
     if (!/^[a-z0-9]{8,40}$/i.test(id) || key.length < 8) return null;
-    if (!keys.has(id)) keys.set(id, key);
+    if (!keys.has(id)) { keys.set(id, key); save(); }
     return keys.get(id) === key ? id : null;
   };
 
@@ -73,5 +84,5 @@ export function create({ isHost, readBody, json, links = () => ({}) }) {
 
   // 主持人页还开着几个（原 server.js 靠这个判断窗口是不是关了）
   const hostCount = () => [...room.conns].filter(c => c.host).length;
-  return { handle, room, hostCount };
+  return { handle, room, hostCount, store };
 }

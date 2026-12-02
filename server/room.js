@@ -1,5 +1,6 @@
 // 一桌：一份状态、一串连接。指令进来 → 引擎结算 → 按每个连接“谁在看”裁出视图和这一拍，推出去。
 // 服务器是唯一的真相；计时（表决超时）也在这里，到点了以系统身份发指令。
+// 存不存档不归这里管：每次状态变了调 onChange，重开一局调 onReset，由外面决定怎么存。
 
 import { createGame, dispatch } from '../engine/core/game.js';
 import { view } from './view.js';
@@ -19,7 +20,15 @@ export class Room {
     this.timers.clear();
     this.deadlines = {};
     this.state = createGame(this.entry.story, { seed });
+    this.onReset?.();
     this.push([]);
+  }
+
+  // 读档。表决计时不进存档：读回来时还挂着的提议，按超时作废（走引擎，大家会看到“超时未表决”）
+  restore(state) {
+    this.state = state;
+    const id = state.combo?.proposal?.id;
+    if (id) this.apply({ role: 'system' }, { type: 'combo.expire', args: { id } });
   }
 
   // 这个连接现在是谁：入座确认的是玩家；开局后没座位的是旁观者；大厅里是还没坐下的人
@@ -42,6 +51,7 @@ export class Room {
     if (r.error) return { error: r.error };
     this.state = r.state;
     this.schedule(r.events);
+    this.onChange?.(this.state);
     this.push(r.events);
     return { ok: true };
   }
