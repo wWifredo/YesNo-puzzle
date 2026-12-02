@@ -60,3 +60,29 @@ test('不认识的消息、没连上的人都不转发', () => {
   assert.equal(s.fx.input('p0', { t: 'boom' }).error, 'bad');
   assert.equal(s.fx.input('nobody', { t: 'tap', x: 0, y: 0 }).error, 'not-here');
 });
+
+test('对手战暗选阶段（问答作答、押骰投票）同样关掉在场感', () => {
+  const s = setup();
+  s.fx.sync();
+  s.room.state = { ...s.room.state, chapter: 'ch4', stage: 'ch4.b2', combat: { mode: 'quiz', quiz: { phase: 'ask' } } };
+  assert.equal(s.fx.quiet(), true);
+  s.fx.sync();
+  assert.equal(s.box.p1.got.at(-1).t, 'clear');
+  s.box.p1.got.length = 0;
+  s.fx.input('p0', { t: 'tap', x: 0.4, y: 0.5 });
+  assert.equal(s.box.p1.got.length, 0);
+
+  s.room.state = { ...s.room.state, combat: { mode: 'quiz', quiz: { phase: 'shown' } } };
+  assert.equal(s.fx.quiet(), false);
+  s.fx.sync();
+  s.fx.input('p0', { t: 'tap', x: 0.4, y: 0.5 });
+  assert.equal(s.box.p1.got.length, 1);
+
+  s.room.state = { ...s.room.state, chapter: 'ch4', stage: 'ch4.b3', combat: { mode: 'wager', wager: { phase: 'vote' } } };
+  assert.equal(s.fx.quiet(), true);
+  s.fx.sync();
+  assert.equal(s.box.p1.got.at(-1).t, 'clear');
+
+  s.room.state = { ...s.room.state, combat: { mode: 'wager', wager: { phase: 'roll' } } };
+  assert.equal(s.fx.quiet(), false);
+});

@@ -2,17 +2,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import story from '../stories/sanxiongdi/story.js';
 import T from '../stories/sanxiongdi/text.js';
 import L from '../stories/sanxiongdi/lint.js';
 import { lint } from '../tools/text-lint/index.js';
 import { collectChapter, collectStory } from '../tools/text-lint/collect.js';
 
-const ROOT = new URL('..', import.meta.url).pathname;
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const files = (dir, skip = []) => {
   const out = [];
-  const walk = d => { for (const f of readdirSync(d)) { const p = join(d, f); if (skip.some(s => p.includes(s))) continue;
+  const walk = d => { for (const f of readdirSync(d)) { const p = join(d, f); const norm = p.split(sep).join('/'); if (skip.some(s => norm.includes(s))) continue;
     if (statSync(p).isDirectory()) walk(p); else if (/\.(js|mjs|html|css)$/.test(f)) out.push(p); } };
   walk(join(ROOT, dir));
   return out;

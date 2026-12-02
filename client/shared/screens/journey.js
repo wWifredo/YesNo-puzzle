@@ -12,6 +12,7 @@ let logKey = '', shown = 0, primed = false, animEnd = 0, optSig = '', hpSeen = {
 export default {
   mount(el, c) {
     ctx = c; logKey = ''; shown = 0; primed = false; animEnd = 0; optSig = ''; hpSeen = {};
+    zoneSig = ''; nextSig = ''; itemSig = ''; skillSig = ''; atlasSig = ''; itemSeen = new Set(); lastDelay = 0;
     root = h('div', { id: 'journeyMain' },
       h('header', { class: 'ch' }, h('div', { class: 'ch-t serif', id: 'jHead' }), ctx.host ? h('span', { id: 'hostBadge' }, '主持人版') : ''),
       h('div', { id: 'statusBar' }),

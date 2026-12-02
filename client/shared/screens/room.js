@@ -332,7 +332,7 @@ function key(k) {
   if (k === '⌫') pad.val = pad.val.slice(0, -1);
   else if (pad.val.length < pad.length) pad.val += k;
   drawPad();
-  if (pad.val.length === pad.length) { const code = pad.val; setTimeout(() => ctx.send('lock.try', { lock: pad.lock, code }), 220); }
+  if (pad.val.length === pad.length) { const lock = pad.lock, code = pad.val; setTimeout(() => ctx.send('lock.try', { lock, code }), 220); }
 }
 function drawPad() { $$('#pad .disp span').forEach((s, i) => { s.textContent = pad.val[i] || ''; }); }
 function closePad() { pad = null; $('#modal').classList.remove('show'); }

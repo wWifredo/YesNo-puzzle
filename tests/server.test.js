@@ -52,7 +52,7 @@ test('结算：叙述先、播报后，名字换成玩家起的', () => {
 });
 
 test('表决超时由服务器作废', () => {
-  mock.timers.enable({ apis: ['setTimeout'] });
+  mock.timers.enable(Number(process.versions.node.split('.')[0]) >= 20 ? { apis: ['setTimeout'] } : ['setTimeout']);
   try {
     const s = setup();
     s.room.apply(s.H, { type: 'game.start' }); s.room.apply(s.H, { type: 'stage.next' });

@@ -5,19 +5,23 @@
 import { $, $$, h, tap, replay, wait } from '../dom.js';
 import { screenHit } from '../fx/crack.js';
 
-let root, ctx, shown = null, pending = null;
+let root, ctx, shown = null, pending = null, advancing = false;
+const cssId = s => String(s).replace(/[^a-z0-9]/gi, '_');
 
 export default {
   mount(el, c) {
-    ctx = c; shown = null; pending = null;
+    ctx = c; shown = null; pending = null; advancing = false;
     root = h('div', { id: 'screenHide', style: { display: 'flex' } },
       h('div', { class: 'hide-turn', id: 'hideTurn' }),
       h('div', { class: 'hide-grid', id: 'hideGrid' }),
       h('div', { class: 'hide-status', id: 'hideStatus' }),
+      h('div', { id: 'hideNext' }),
       h('img', { id: 'hammerImg', alt: '' }),
       h('div', { id: 'hidePop' }, h('div', { id: 'hidePopText' })));
     el.append(root);
+    document.addEventListener('keydown', onKey);
   },
+  unmount() { document.removeEventListener('keydown', onKey); },
   update(v, beats = []) {
     // 有砸的动画要演：先别把结果画出来
     if (beats.some(b => b.kind === 'hide.smash') && shown) { pending = v; return; }
@@ -30,6 +34,17 @@ export default {
     popUp(b.pop);
   },
 };
+
+function onKey(e) {
+  if (e.key === 'Enter' && ctx.host && shown?.hide?.phase === 'done') advance($('#hideBtn'));
+}
+
+function advance(btn) {
+  if (advancing) return;
+  advancing = true;
+  if (btn) btn.disabled = true;
+  ctx.send('stage.next').then(r => { if (r?.error) { advancing = false; if (btn) btn.disabled = false; } });
+}
 
 function draw(v) {
   shown = v;
@@ -45,7 +60,7 @@ function draw(v) {
   $('#hideGrid').replaceChildren(...H.spots.map(sp => {
     const dead = H.destroyed.includes(sp.id);
     const who = Object.keys(H.spot).filter(pc => H.spot[pc] === sp.id);
-    const el = h('div', { class: 'spot' + (dead ? ' destroyed' : '') + (!ctx.host && who.includes(me) && H.phase === 'pick' ? ' chosen' : ''), id: 'spot-' + sp.id, 'data-id': sp.id },
+    const el = h('div', { class: 'spot' + (dead ? ' destroyed' : '') + (!ctx.host && who.includes(me) && H.phase === 'pick' ? ' chosen' : ''), id: 'spot-' + cssId(sp.id), 'data-id': sp.id },
       h('img', { src: ctx.asset(dead ? sp.smashed : sp.img), alt: '', draggable: 'false' }),
       h('div', { class: 'sn' }, sp.name),
       h('div', { class: 'who' }, who.map(name).join('、')));
@@ -55,12 +70,20 @@ function draw(v) {
   $('#hideStatus').replaceChildren(...v.seats.map(s => {
     const where = H.spot[s.pc] ? H.spots.find(x => x.id === H.spot[s.pc])?.name : null;
     const state = ctx.host ? (H.locked[s.pc] ? '已锁定' : '还在找地方') : (where || '未藏') + (H.locked[s.pc] ? ' · 已锁定' : '');
-    return h('div', { class: 'hs' + (H.locked[s.pc] ? ' locked' : '') + (s.pc === me ? ' active' : ''), id: 'hs-' + s.pc },
+    return h('div', { class: 'hs' + (H.locked[s.pc] ? ' locked' : '') + (s.pc === me ? ' active' : ''), id: 'hs-' + cssId(s.pc) },
       `${s.name}：${state}`,
       H.hits[s.pc] ? h('span', {}, ' · 被砸中 ', h('b', {}, '×' + H.hits[s.pc])) : '',
       ` · ♥ ${s.hp}`,
       s.pc === me && H.phase === 'pick' ? tap(h('button', { class: 'lockbtn press' }, H.locked[s.pc] ? '取消锁定' : '锁定'), () => ctx.send('hide.lock', { on: !H.locked[s.pc] })) : '');
   }));
+  const next = $('#hideNext');
+  if (H.phase === 'done') {
+    next.replaceChildren(ctx.host
+      ? tap(h('button', { id: 'hideBtn', class: 'press' }, '继 续'), e => advance(e.currentTarget))
+      : h('div', { class: 'ready-wait' }, h('span', { class: 'dots' }, h('i'), h('i'), h('i'))));
+  } else {
+    next.replaceChildren();
+  }
 }
 
 function pick(spot) {
@@ -86,14 +109,14 @@ async function smash(b) {
   delays = delays.map(d => (d * 3600) / sum);
   for (let i = 0; i < steps.length; i++) {
     $$('.spot.flash').forEach(e => e.classList.remove('flash'));
-    $('#spot-' + steps[i])?.classList.add('flash');
+    $('#spot-' + cssId(steps[i]))?.classList.add('flash');
     await wait(i === steps.length - 1 ? 430 : delays[i]);
   }
-  const el = $('#spot-' + target);
+  const el = $('#spot-' + cssId(target));
   el?.classList.remove('flash'); el?.classList.add('final');
   await hammer(el);
   for (const pc of b.data.victims) {
-    const chip = $('#hs-' + pc);
+    const chip = $('#hs-' + cssId(pc));
     await hammer(chip);
     if (chip) { chip.append(h('span', { class: 'minus' }, '−1')); replay(chip, 'shake'); }
     // 只在被砸中的人自己的屏幕上：整屏一震、裂开（旁观者和主持人不演）

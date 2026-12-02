@@ -182,7 +182,7 @@ const findBrowser = () => {
 };
 // 主持人页面连上过、又断开超过 limit 秒，就当窗口关了，程序退出；一直没连上的话 90 秒后退出
 let watching = false;
-const quitWhenHostGone = (limit = 4) => { if (watching) return; watching = true; let gone = 0, seen = false;
+const quitWhenHostGone = (limit = 8) => { if (watching) return; watching = true; let gone = 0, seen = false;
   setInterval(() => { if (live.apps.size || game?.hostCount()) { seen = true; gone = 0; return; } gone++;
     if ((seen && gone >= limit) || gone >= 90) { console.log("窗口已关闭，退出"); process.exit(0); } }, 1000); };
 const openBrowserApp = (url, handoff, size = "1440,900") => {

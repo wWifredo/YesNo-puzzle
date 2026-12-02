@@ -20,6 +20,11 @@ export default {
   ownsHurt: true, // 扣血的红闪跟着记录一条条来，不用全局那一下
   mount(el, c) {
     ctx = c; stageKey = ''; V = C = null;
+    seen = 0; scene = -1; primed = false;
+    queue = []; playing = false; waiters = [];
+    showHp = {}; showFoe = null;
+    ctlSig = ''; zoneKey = ''; itemSig = ''; skillSig = ''; hostSig = '';
+    bet = { choice: null, stake: null, round: -1 };
     root = h('div', { id: 'combatMain' },
       h('div', { class: 'cb-bg', id: 'cbBg' }),
       h('header', { class: 'cb-head' }, h('div', { class: 'cb-t', id: 'cbT' }), h('div', { class: 'cb-s', id: 'cbS' }), ctx.host ? h('span', { id: 'hostBadge' }, '主持人版') : ''),
@@ -46,7 +51,7 @@ export default {
     V = v; C = v.combat;
     if (!C) return;
     const k = v.stage?.id || '';
-    if (k !== stageKey) { stageKey = k; seen = 0; scene = -1; primed = false; queue = []; ctlSig = ''; zoneKey = ''; }
+    if (k !== stageKey) { stageKey = k; seen = 0; scene = -1; primed = false; queue = []; ctlSig = ''; zoneKey = ''; itemSig = ''; skillSig = ''; hostSig = ''; bet = { choice: null, stake: null, round: -1 }; }
     head();
     if (!primed) {
       // 刚进来（或重连、读档）：直接摆好这一幕，不重放
@@ -517,7 +522,11 @@ let hostSig = '';
 function hostPanel() {
   const H = V.combat.host;
   if (!H) return;
-  const sig = JSON.stringify(H);
+  const sig = JSON.stringify([
+    H,
+    C.mode === 'quiz' ? [C.quiz?.cols, C.quiz?.q?.no] : null,
+    C.mode === 'wager' ? [C.wager?.seats, C.wager?.choices] : null,
+  ]);
   if (sig === hostSig) return;
   hostSig = sig;
   const live = [];

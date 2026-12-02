@@ -1,7 +1,7 @@
 /* 所有章节共用：叙述（中上）、系统播报（右上）、大字卡、提示气泡、设置、平台提示。
    章节自己的样子在 paper.css / blood.css 里，由剧本指定用哪一套。 */
 :root{ --jelly:cubic-bezier(.34,1.56,.64,1); --soft-out:cubic-bezier(.22,1,.36,1); }
-html,body{ min-height:100%; }
+html,body{ min-height:100%; margin:0; }
 button{ font-family:inherit; touch-action:manipulation; }
 button, .tap{ min-height:44px; min-width:44px; }
 .hidden{ display:none !important; }
@@ -219,3 +219,12 @@ button, .tap{ min-height:44px; min-width:44px; }
 .links .wan-in:focus{ border-style:solid; border-color:rgba(255,217,138,.8); }
 .links .wan-in::placeholder{ color:rgba(255,217,138,.45); }
 .links .wan-save{ min-width:44px; padding:8px 0; }
+
+/* ---------- 无边框桌面窗口控制（仅 WebView2 容器内显示，纯图标） ---------- */
+#winCtl{ position:fixed; top:10px; right:12px; z-index:320; display:flex; gap:6px; align-items:center; }
+#winCtl button{ width:34px; height:34px; min-width:34px; min-height:34px; padding:0; border-radius:999px; border:1px solid rgba(255,255,255,.28); background:rgba(24,20,18,.56); color:#fff; backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); display:inline-grid; place-items:center; cursor:pointer; transition:transform .2s var(--jelly), background .2s; }
+#winCtl button:hover{ background:rgba(24,20,18,.82); transform:translateY(-1px); }
+#winCtl button:active{ transform:scale(.9); }
+#winCtl button.wc-close:hover{ background:#c6372b; border-color:rgba(255,255,255,.45); }
+#winCtl svg{ width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
+body.in-webview #cast{ top:56px; }

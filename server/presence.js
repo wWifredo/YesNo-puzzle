@@ -16,7 +16,13 @@ export function presence(room) {
 
   const quiet = () => {
     const st = room.entry.story.chapters.find(c => c.id === room.state.chapter)?.stages.find(s => s.id === room.state.stage);
-    return QUIET_MODULES.has(st?.module);
+    if (QUIET_MODULES.has(st?.module)) return true;
+    const C = room.state.combat;
+    if (st?.module === 'combat' && C) {
+      if (C.mode === 'quiz' && C.quiz?.phase === 'ask') return true;
+      if (C.mode === 'wager' && C.wager?.phase === 'vote') return true;
+    }
+    return false;
   };
   const allowed = (client, t) => {
     const sec = Math.floor(room.clock.now() / 1000);

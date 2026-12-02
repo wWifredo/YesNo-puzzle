@@ -12,8 +12,11 @@
 <body>
 <script type="module">
 import { checkDevice } from '/game/c/platform/device.js';
+import { setupWindow } from '/game/c/platform/window.js';
 import { start, skeleton } from '/game/c/shared/app.js';
-if (checkDevice().ok) { skeleton(); start({ host: true }); }
+const dev = checkDevice();
+setupWindow();
+if (dev.ok) { skeleton(); start({ host: true }); }
 </script>
 </body>
 </html>

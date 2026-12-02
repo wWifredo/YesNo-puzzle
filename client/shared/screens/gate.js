@@ -3,12 +3,11 @@
 
 import { h, tap } from '../dom.js';
 
-let root, ctx, shown = '';
-
 export function gateScreen({ over = false } = {}) {
+  let root, ctx, shown = '', armed = 0;
   return {
     mount(el, c) {
-      ctx = c; shown = '';
+      ctx = c; shown = ''; armed = 0;
       root = h('div', { id: 'screenScene', style: { display: 'flex' } });
       el.append(root);
       document.addEventListener('keydown', key);
@@ -19,6 +18,7 @@ export function gateScreen({ over = false } = {}) {
       const id = (g?.stage || '') + (over ? ':over' : '');
       if (!g || id === shown) return;
       shown = id;
+      root.classList.remove('leaving');
       const lines = g.lines.map((l, i) => h('div', { class: 'sl' + (l.small ? ' small' : '') + (!l.small && document.body.dataset.theme === 'blood' ? ' wobbled' : ''), style: { animationDelay: (g.title ? 0.9 : 0) + i * 0.85 + 's' } }, wobble(l)));
       const delay = (g.title ? 0.9 : 0) + g.lines.length * 0.85 + 0.5 + 's';
       let foot;
@@ -32,7 +32,6 @@ export function gateScreen({ over = false } = {}) {
       );
     },
   };
-  let armed = 0;
   function go(e) {
     // 重开要按两次，免得手滑
     if (over) {
@@ -42,6 +41,7 @@ export function gateScreen({ over = false } = {}) {
       if (b) { b.textContent = '再按一次重开'; setTimeout(() => { b.textContent = '重 新 开 始'; }, 3000); }
       return;
     }
+    if (root.classList.contains('leaving')) return;
     root.classList.add('leaving');
     ctx.send('stage.next').then(r => { if (r?.error) root.classList.remove('leaving'); });
   }

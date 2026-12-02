@@ -50,8 +50,8 @@ export function create({ isHost, readBody, json, links = () => ({}), setWan = nu
       if (!host) { res.writeHead(302, { location: '/start' }); return res.end(); }
       return serveFile(res, CLIENT, 'host/index.html');
     }
-    if (p.startsWith('/c/')) return serveFile(res, CLIENT, p.slice(3), ['shared/', 'player/', 'platform/', ...(host ? ['host/'] : [])]);
-    if (p.startsWith('/s/')) return serveFile(res, entry.dir, p.slice(3), entry.assets);
+    if (p.startsWith('/c/')) return serveFile(res, CLIENT, p.slice(3), ['shared/', 'player/', 'platform/', ...(host ? ['host/'] : [])], req.headers.range);
+    if (p.startsWith('/s/')) return serveFile(res, entry.dir, p.slice(3), entry.assets, req.headers.range);
     if (p === '/api/live') {
       const asHost = url.searchParams.get('role') === 'host';
       if (asHost && !host) return json(res, 403, { code: 'host_only' });
