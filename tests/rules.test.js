@@ -7,7 +7,7 @@ import story from '../stories/sanxiongdi/story.js';
 import T from '../stories/sanxiongdi/text.js';
 import L from '../stories/sanxiongdi/lint.js';
 import { lint } from '../tools/text-lint/index.js';
-import { collectChapter } from '../tools/text-lint/collect.js';
+import { collectChapter, collectStory } from '../tools/text-lint/collect.js';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const files = (dir, skip = []) => {
@@ -47,13 +47,13 @@ test('三人的真名不出现在任何代码里（只在密封档案）', () =>
 });
 
 test('玩家文案过检查器（禁用词、英文、数字、感叹号、剧透）', () => {
-  const found = [];
+  const found = lint(collectStory(T), { ...L, spoilers: [] });
   for (const [ch, t] of Object.entries(T.chapters)) found.push(...lint(collectChapter(ch, t), { ...L, spoilers: L.spoilers[ch] }));
   assert.deepEqual(found, []);
 });
 
 test('豁免清单里没有过期的条目', () => {
-  const all = [];
+  const all = lint(collectStory(T), { ...L, spoilers: [], waivers: [] });
   for (const [ch, t] of Object.entries(T.chapters)) all.push(...lint(collectChapter(ch, t), { ...L, spoilers: L.spoilers[ch], waivers: [] }));
   const stale = L.waivers.filter(w => !all.some(f => f.where === w.where && f.word === w.word));
   assert.deepEqual(stale, []);

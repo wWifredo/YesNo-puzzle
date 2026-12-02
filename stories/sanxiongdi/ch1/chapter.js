@@ -16,6 +16,8 @@ export default {
   locks: room.locks,
   reach: room.reach,
   combos: room.combos,
+  // 提议后其余人 10 秒内表决，超时作废（原型）
+  vote: { seconds: 10 },
   stages: [
     { id: 'ch1.intro', type: 'gate' },
     { id: 'ch1.escape', type: 'play', module: 'combo' },

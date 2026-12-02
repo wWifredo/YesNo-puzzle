@@ -152,7 +152,7 @@ export const locks = {
     title: '大 门', hint: '锁着。',
     opened: { narr: '四个字母按下去，门锁里传来一声脆响。门开了一条缝，外面的光漏进来，细细的一条。', cast: '大门已打开' },
   },
-  fail: { narr: '锁纹丝不动。' }, // ◇ 原型是气泡「密码不对」
+  fail: { cast: '密码不对' }, // 原型的气泡原文
 };
 
 export const tokens = {

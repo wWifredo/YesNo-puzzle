@@ -1,6 +1,11 @@
 // 把剧本文案表里“会到玩家屏幕上”的字收集出来，交给检查器。
 // 主持人看的（host、hostNotes）和密封的汤底（sealed）不在这里：密封的东西揭晓时另算（collectSealed）。
 
+// 剧本级的系统播报
+export function collectStory(T) {
+  return Object.entries(T.system || {}).map(([id, text]) => ({ where: `story.system.${id}`, text, kind: 'cast' }));
+}
+
 export function collectChapter(chId, T) {
   const out = [];
   const add = (where, text, kind = 'narr') => { if (text) out.push({ where: `${chId}.${where}`, text, kind }); };
@@ -11,7 +16,7 @@ export function collectChapter(chId, T) {
   }
   for (const [id, c] of Object.entries(T.refused || {})) add(`refused.${id}`, c.narr);
   for (const [id, c] of Object.entries(T.locks || {})) {
-    if (id === 'fail') { add('locks.fail', c.narr); continue; }
+    if (id === 'fail') { add('locks.fail.narr', c.narr); add('locks.fail.cast', c.cast, 'cast'); continue; }
     add(`locks.${id}.title`, c.title, 'name'); add(`locks.${id}.hint`, c.hint);
     add(`locks.${id}.opened.narr`, c.opened?.narr); add(`locks.${id}.opened.cast`, c.opened?.cast, 'cast');
     if (c.opened?.big) { add(`locks.${id}.big.title`, c.opened.big.title, 'big'); add(`locks.${id}.big.sub`, c.opened.big.sub, 'big'); }
