@@ -2,10 +2,5 @@ node_modules/
 dist/
 *.exe
 *.zip
-.page.html
-home/.taste-skill/
-home/shots/
-demos/
-!download/*.exe
 !home/win/*.exe
 !public/win/*.exe
