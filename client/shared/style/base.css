@@ -212,3 +212,12 @@ button, .tap{ min-height:44px; min-width:44px; }
 #musicPanel .mute:active{ transform:scale(.85); }
 #musicPanel input[type=range]{ width:180px; height:30px; accent-color:var(--gold, #c99327); }
 #musicPanel .vol-n{ min-width:30px; text-align:right; font-size:14px; font-variant-numeric:tabular-nums; }
+
+/* ---------- 主持人大厅：加入地址 + 外网地址（lobby.js） ---------- */
+.links{ flex-direction:column; align-items:center; }
+.links .link-list{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+.links .wan-row{ display:flex; gap:8px; align-items:center; }
+.links .wan-in{ min-height:44px; width:min(320px, 60vw); border-radius:12px; border:2px dashed rgba(255,217,138,.4); background:rgba(0,0,0,.25); color:#ffd98a; padding:0 14px; font-size:15px; font-family:inherit; outline:none; transition:border-color .2s; }
+.links .wan-in:focus{ border-style:solid; border-color:rgba(255,217,138,.8); }
+.links .wan-in::placeholder{ color:rgba(255,217,138,.45); }
+.links .wan-save{ min-width:44px; padding:8px 0; }

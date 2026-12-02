@@ -8,6 +8,7 @@
 //   POST /game/api/reset  主持人重开一局（同时删掉这个剧本的存档）
 // 存档：传了 dataDir 才存（见 save.js）；主机程序重开时自动读回来。
 //   GET  /game/api/links  主持人拿玩家加入的地址（局域网 / 外网穿透）
+//   POST /game/api/wan    主持人填内网穿透给的外网地址（存在外壳的设置里）
 //   POST /game/api/fx     在场感：鼠标位置、点击特效（见 presence.js），只转发、不进引擎
 
 import { Room } from './room.js';
@@ -18,7 +19,7 @@ import { STORIES } from '../stories/index.js';
 
 const CLIENT = new URL('../client/', import.meta.url);
 
-export function create({ isHost, readBody, json, links = () => ({}), dataDir = null }) {
+export function create({ isHost, readBody, json, links = () => ({}), setWan = null, dataDir = null }) {
   const entry = STORIES[0];
   const room = new Room(entry);
   const keys = new Map(); // client → key：第一次用这个 client 的人占住它，别人冒充不了
@@ -82,6 +83,12 @@ export function create({ isHost, readBody, json, links = () => ({}), dataDir = n
     if (p === '/api/links') {
       if (!host) return json(res, 403, { code: 'host_only' });
       return json(res, 200, links());
+    }
+    if (p === '/api/wan' && req.method === 'POST') {
+      if (!host || !setWan) return json(res, 403, { code: 'host_only' });
+      let b; try { b = JSON.parse(await readBody(req, 1024)); } catch { return json(res, 400, { code: 'bad_json' }); }
+      const r = setWan(b.addr);
+      return json(res, r.error ? 400 : 200, r.error ? { code: r.error } : links());
     }
     if (p === '/api/reset' && req.method === 'POST') {
       if (!host) return json(res, 403, { code: 'host_only' });

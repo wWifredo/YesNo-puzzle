@@ -75,12 +75,18 @@ function card(seat, i, v) {
   return el;
 }
 
-// 主持人：把加入地址给玩家（局域网 / 外网穿透）
+// 主持人：把加入地址给玩家（局域网 / 外网穿透）；内网穿透给的外网地址在这里填一次，记在主持人这边
 function linksBox() {
-  const box = h('div', { class: 'links' });
-  fetch('/game/api/links').then(r => r.json()).then(l => {
-    const list = [...(l.lan || []), ...(l.wan ? [l.wan] : [])];
-    box.replaceChildren(...list.map(u => tap(h('button', { class: 'link press', title: '复制' }, u), () => navigator.clipboard?.writeText(u).then(() => ctx.toast('已复制')))));
-  }).catch(() => {});
+  const box = h('div', { class: 'links' }), list = h('div', { class: 'link-list' });
+  const draw = l => list.replaceChildren(...[...(l.lan || []), ...(l.wan ? [l.wan] : [])].map(u => tap(h('button', { class: 'link press', title: '复制' }, u), () => navigator.clipboard?.writeText(u).then(() => ctx.toast('已复制')))));
+  const input = h('input', { class: 'wan-in', type: 'text', inputmode: 'url', placeholder: '外网地址', 'aria-label': '外网地址', spellcheck: 'false' });
+  const save = tap(h('button', { class: 'link press wan-save', 'aria-label': '保存' }, '✓'), async () => {
+    const r = await fetch('/game/api/wan', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ addr: input.value }) }).catch(() => null);
+    if (!r?.ok) return ctx.toast('地址不对');
+    draw(await r.json()); ctx.toast(input.value.trim() ? '外网地址已保存' : '已清除');
+  });
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') save.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); });
+  box.append(list, h('div', { class: 'wan-row' }, input, save));
+  fetch('/game/api/links').then(r => r.json()).then(l => { draw(l); input.value = l.wan ? l.wan.replace(/\/game$/, '') : ''; }).catch(() => {});
   return box;
 }
