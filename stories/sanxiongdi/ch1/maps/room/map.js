@@ -1,6 +1,6 @@
 // 地图包：密室。第一章只有这一张地图，关卡 1（脱困）和关卡 2（藏匿）都在这里。
 // 规则数据（卡、组合、密码锁、藏身点）在这里；给人看的字全在 text.js。
-// 依据：source/docs/chapter1-final.md（定稿）+ source/html/chapter1-game.html（原型）。两者不一致处见 README.md「待你定」。
+// 依据：source/html/chapter1-game.html（原型，规则以它为准）；source/docs/chapter1-final.md 只提供剧本内容。
 
 const has = card => ({ has: { card } });
 const notHas = card => ({ notHas: { card } });
