@@ -1,0 +1,51 @@
+图片清单（图片本体经 GitHub 网页上传到本文件夹，平铺存放）
+
+== 成品卡图（第一章卡牌，16 张）==
+card-box.jpg
+card-cage.jpg
+card-computer.jpg
+card-door.jpg
+card-heart.jpg
+card-key.jpg
+card-monitor.jpg
+card-note-C.jpg
+card-note-E.jpg
+card-note-H.jpg
+card-note-O.jpg
+card-pool.jpg
+card-suitcase.jpg
+card-ticket.jpg
+card-vase.jpg
+card-wardrobe.jpg
+
+== 原始图（第一章场景 / 藏匿点 / 砸毁图 / 道具，25 张）==
+box.jpg
+cage.jpg
+computer.jpg
+corner.jpg
+door.jpg
+hammer.jpg
+heart.jpg
+key.jpg
+monitor.jpg
+note.jpg
+pool.jpg
+room.jpg
+scene.jpg
+smash-cage.jpg
+smash-corner.jpg
+smash-desk.jpg
+smash-pool.jpg
+smash-room.jpg
+smash-suitcase.jpg
+smash-vase.jpg
+smash-wardrobe.jpg
+suitcase.jpg
+ticket.jpg
+vase.jpg
+wardrobe.jpg
+
+== 第二章 ==
+chapter2-title-bg.jpg（第二章开幕背景：老宅客厅月光图）
+
+说明：card- 开头的是成品卡图；smash- 开头的是藏匿点被砸毁后的图；scene.jpg 是第一章密室场景图；hammer.jpg 是藏匿关卡的锤子。

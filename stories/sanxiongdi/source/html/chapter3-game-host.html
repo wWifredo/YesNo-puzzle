@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>三兄弟大冒险2 · 第三章 分别</title>
+<style>
+:root{
+--blood:#d43a2f; --blood-dim:#b3402f; --body:#cf7a63; --ash:#a08a7d; --faint:#6e574e;
+--panel:rgba(24,16,14,.88); --panel-edge:#5a2d24; --gold:#c99327; --ok:#7fae5a;
+}
+*{ margin:0; padding:0; box-sizing:border-box;}
+html,body{ min-height:100%;}
+body{
+font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+background:#070505; color:var(--body); overflow-x:hidden;
+}
+/* 阴森背景：暗雾 + 暗角（克制，不吓人） */
+#bgFog{ position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden;
+background:radial-gradient(120% 90% at 50% 0%, #1c1210 0%, #0d0808 55%, #050303 100%);}
+#bgFog .fog{ position:absolute; width:70vw; height:44vh; border-radius:50%;
+background:radial-gradient(50% 50% at 50% 50%, rgba(190,170,160,.07), rgba(190,170,160,0) 70%);
+animation:fogdrift 26s ease-in-out infinite alternate;}
+#bgFog .fog.f2{ animation-duration:34s; animation-delay:-12s;}
+@keyframes fogdrift{ from{ transform:translate(-12vw, 6vh);} to{ transform:translate(16vw, -3vh);}}
+#bgFog .vig{ position:absolute; inset:0; background:radial-gradient(90% 75% at 50% 42%, transparent 55%, rgba(0,0,0,.55) 100%);}
+.serif{ font-family:"STXingkai","华文行楷","FZShuTi","方正舒体","KaiTi","楷体","Kaiti SC","STKaiti",serif;}
+
+/* ---------- 通用 ---------- */
+.screen{ position:relative; z-index:1; min-height:100vh; display:flex; flex-direction:column; align-items:center; padding:26px 16px 60px;}
+button{ font-family:inherit; cursor:pointer;}
+.blood-btn{ background:#2a0f0c; color:#e8b4a6; border:2px solid var(--blood-dim); border-radius:12px; padding:12px 34px; font-size:17px; font-weight:800; letter-spacing:4px; transition:all .15s;}
+.blood-btn:hover{ background:#3d130d; border-color:var(--blood); color:#ffd9cf; box-shadow:0 0 18px rgba(212,58,47,.35);}
+.blood-btn:disabled{ opacity:.35; pointer-events:none;}
+
+/* ---------- 标题屏 ---------- */
+#screenTitle{ justify-content:center; text-align:center; cursor:pointer; overflow:hidden;}
+#titleBg{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:.55;}
+#titleShade{ position:absolute; inset:0; background:radial-gradient(90% 75% at 50% 42%, rgba(5,3,3,.22), rgba(5,3,3,.8));}
+#screenTitle h1, #screenTitle .sub, #screenTitle .enter{ position:relative; z-index:2;}
+#screenTitle h1{ font-size:min(54px, 10vw); letter-spacing:10px; color:var(--blood); font-weight:900; text-shadow:0 0 26px rgba(212,58,47,.4), 0 4px 0 rgba(0,0,0,.6);}
+#screenTitle .sub{ margin-top:16px; font-size:20px; letter-spacing:14px; color:#e0a090;}
+#screenTitle .enter{ margin-top:9vh; font-size:14px; letter-spacing:6px; color:var(--faint); animation:breath 2.2s ease-in-out infinite;}
+@keyframes breath{ 0%,100%{ opacity:.35;} 50%{ opacity:.9;}}
+
+/* ---------- 选角大厅 ---------- */
+#pickStatus{ font-size:17px; letter-spacing:3px; color:#e0a090; margin:4vh 0 22px; min-height:1.5em; text-align:center;}
+.pick-row{ display:flex; gap:20px; flex-wrap:wrap; justify-content:center;}
+.pick-card{ width:196px; min-height:238px; background:var(--panel); border:3px solid var(--panel-edge); border-radius:16px; padding:18px 14px 14px; text-align:center; cursor:pointer; position:relative; animation:fanin .45s ease backwards; transition:transform .15s, box-shadow .15s, border-color .15s;}
+.pick-card:hover{ transform:translateY(-4px); border-color:var(--blood-dim);}
+.pick-card .medal{ width:64px; height:64px; margin:2px auto 10px; border-radius:50%; border:3px solid var(--blood-dim); color:var(--blood); font-size:28px; font-weight:900; display:flex; align-items:center; justify-content:center; background:rgba(212,58,47,.08);}
+.pick-card .pn{ font-size:21px; font-weight:800; color:#e8c4b8;}
+.pick-card .php{ margin-top:5px; font-size:15px; color:#c96a5a; font-weight:700;}
+.pick-card .rename{ margin-top:12px; width:82%; padding:7px 8px; border-radius:9px; border:2px solid #4a2c24; background:#150c0a; color:#e8c4b8; font-size:15px; text-align:center; font-family:inherit;}
+.pick-card.pending{ border-color:var(--gold); box-shadow:0 0 22px rgba(201,147,39,.35);}
+.pick-card.taken{ border-color:var(--blood); box-shadow:0 0 22px rgba(212,58,47,.3); cursor:default;}
+.pick-card .pend-tag{ margin-top:12px; font-size:14px; color:var(--gold); font-weight:700;}
+.pick-card .taken-tag{ margin-top:12px; font-size:14px; color:var(--blood); font-weight:700;}
+.pick-card .pbtns{ margin-top:12px; display:flex; gap:8px; justify-content:center;}
+.pbtn{ border-radius:9px; padding:7px 14px; font-size:14px; font-weight:800; border:2px solid var(--panel-edge); background:#1d100d; color:#e0b3a6;}
+.pbtn.ok{ background:#3d130d; border-color:var(--blood); color:#ffd9cf;}
+.pick-card.spec .medal{ border-color:#4a3a33; color:var(--ash); background:rgba(255,255,255,.03);}
+#pickReady{ margin-top:30px; text-align:center;}
+#pickReady .ready-line{ font-size:18px; letter-spacing:3px; color:#e0a090; margin-bottom:16px;}
+#pickStartWrap{ display:none;}
+body.host-on #pickStartWrap{ display:block;}
+@keyframes fanin{ from{ opacity:0; transform:translateY(24px) scale(.92);}}
+
+/* ---------- 黑屏转场 ---------- */
+#trans{ position:fixed; inset:0; z-index:300; background:#000; display:none; flex-direction:column; align-items:center; justify-content:center; padding:30px; text-align:center;}
+#trans.show{ display:flex;}
+#transText{ max-width:820px;} #transText .big{ position:relative; }
+#transText .big{ font-size:min(34px, 6.4vw); line-height:1.65; color:#e04536; letter-spacing:2px; margin-bottom:26px;}
+#transText .small{ font-size:min(21px, 4.6vw); line-height:1.8; color:#c07a63; margin-bottom:22px;}
+#transBtn{ margin-top:24px; opacity:0; animation:transin .9s ease forwards;}
+
+/* ---------- 主界面 ---------- */
+header.ch{ text-align:center; margin-bottom:8px;}
+header.ch .t{ font-size:30px; font-weight:900; letter-spacing:8px; color:var(--blood); text-shadow:0 0 18px rgba(212,58,47,.35);}
+header.ch .sub{ margin-top:5px; font-size:13px; letter-spacing:6px; color:var(--faint); cursor:default;}
+.me-row{ display:none; gap:8px; justify-content:center; margin:14px 0 4px; flex-wrap:wrap;}
+body.host-on .me-row{ display:flex;}
+.me-row button{ border:2px solid #4a2c24; background:#1d100d; color:#d8a294; border-radius:10px; padding:7px 18px; font-size:15px; font-weight:700;}
+.me-row button.on{ background:#3d130d; border-color:var(--blood); color:#ffd9cf;}
+.host-tag{ display:none; align-self:center; font-size:12px; font-weight:800; color:#ff8d7d; border:2px solid var(--blood); border-radius:8px; padding:2px 8px;}
+body.host-build .host-tag{ display:inline-block;}
+
+#specBar{ display:none; align-items:center; gap:10px; background:rgba(20,10,8,.9); border:2px solid #4a2c24; border-radius:12px; padding:8px 14px; margin:12px auto 0; font-size:14px; color:#d8a294; flex-wrap:wrap; justify-content:center;}
+#specBar .sv-btn{ border:2px solid #4a2c24; background:#150c0a; color:#d8a294; border-radius:8px; padding:4px 12px; font-weight:700;}
+#specBar .sv-btn.on{ border-color:var(--gold); color:#ffd98a;}
+#specExit{ display:none;}
+body.host-on #specExit{ display:inline-block;}
+body.spectating #taskZone .ans-input, body.spectating #taskZone .ans-btn{ pointer-events:none; opacity:.45;}
+
+.face-wrap{ width:min(760px, 94vw); margin-top:26px;}
+.face-name{ font-size:16px; letter-spacing:4px; color:#e0a090; margin-bottom:10px; text-align:center;}
+#faceCard{ background:var(--panel); border:2px solid var(--panel-edge); border-radius:16px; padding:30px 34px; box-shadow:0 18px 44px rgba(0,0,0,.5);}
+#faceText{ font-size:19px; line-height:2.05; color:#d99a86; white-space:pre-wrap;}
+
+/* ---------- 任务区 ---------- */
+#taskZone{ width:min(760px, 94vw); margin-top:30px; display:flex; flex-direction:column; gap:22px;}
+.task-block{ background:var(--panel); border:2px solid var(--blood-dim); border-radius:16px; padding:22px 26px; box-shadow:0 0 24px rgba(212,58,47,.14); animation:fanin .4s ease;}
+.task-title{ font-family:"STXingkai","华文行楷","FZShuTi","方正舒体","KaiTi","楷体","Kaiti SC","STKaiti",serif; font-size:21px; font-weight:900; letter-spacing:3px; color:var(--blood); margin-bottom:14px;}
+.ans-row{ display:flex; gap:10px;}
+.ans-input{ flex:1; padding:11px 14px; border-radius:11px; border:2px solid #4a2c24; background:#120806; color:#f0d5cb; font-size:17px; font-family:inherit;}
+.ans-input:focus{ outline:none; border-color:var(--blood);}
+.ans-btn{ border-radius:11px; padding:11px 26px; font-size:16px; font-weight:800; letter-spacing:2px; background:#3d130d; border:2px solid var(--blood); color:#ffd9cf;}
+.ans-locked{ font-size:18px; color:#e8c4b8; padding:8px 2px;}
+.ans-locked .who{ color:var(--faint); font-size:14px; margin-right:10px; letter-spacing:2px;}
+
+/* ---------- 揭晓区 ---------- */
+#revealZone{ width:min(760px, 94vw); margin-top:30px; display:flex; flex-direction:column; gap:18px;}
+.rev-block{ border:2px solid var(--blood-dim); background:rgba(26,10,8,.9); border-radius:16px; padding:24px 28px; animation:fanin .5s ease;}
+.rev-block .rt{ font-family:"STXingkai","华文行楷","FZShuTi","方正舒体","KaiTi","楷体","Kaiti SC","STKaiti",serif; font-size:22px; font-weight:900; letter-spacing:3px; color:#ff8d7d; margin-bottom:12px;}
+.rev-block .rl{ font-size:17px; line-height:1.95; color:#d99a86; white-space:pre-wrap;}
+
+/* ---------- 主持人面板 ---------- */
+#hostPanel{ display:none; width:min(860px, 96vw); margin-top:36px; background:rgba(14,8,6,.94); border:2px dashed #6e3a2e; border-radius:16px; padding:20px 24px;}
+body.host-on #hostPanel{ display:block;}
+#hostPanel h3{ color:#ff8d7d; font-size:16px; letter-spacing:3px; margin-bottom:12px;}
+#hostPanel .row{ display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px;}
+.hbtn{ border-radius:10px; padding:9px 18px; font-size:15px; font-weight:800; background:#241210; border:2px solid #6e3a2e; color:#f0c0b2;}
+.hbtn:hover{ border-color:var(--blood);}
+.hbtn:disabled{ opacity:.35; pointer-events:none;}
+.hbtn.done{ border-color:var(--ok); color:#bfe3a8;}
+.judge-item{ border:1px solid #4a2c24; border-radius:11px; padding:10px 14px; margin-bottom:9px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; font-size:15px; color:#e8c4b8;}
+.judge-item .ans{ font-weight:800; color:#ffd9cf;}
+.judge-item .jbtn{ border-radius:8px; padding:5px 16px; font-weight:800; border:2px solid #6e3a2e; background:#1d100d; color:#f0c0b2;}
+.judge-item .jbtn.right{ border-color:var(--ok); color:#bfe3a8;}
+.judge-item .jbtn.wrong{ border-color:var(--blood); color:#ff9d8d;}
+.judge-none{ font-size:14px; color:var(--faint);}
+#truthTable{ font-size:14px; line-height:2; color:#c9a08f; white-space:pre-wrap; border-top:1px solid #3a2019; padding-top:12px;}
+
+/* ---------- 系统播报（右上角） ---------- */
+#broadcast{ position:fixed; top:18px; right:18px; z-index:250; max-width:min(400px, 86vw); background:rgba(16,8,6,.94); border:2px solid var(--blood-dim); border-radius:13px; padding:13px 18px; font-size:16px; color:#edae9d; line-height:1.6; opacity:0; transform:translateY(-8px); transition:all .3s; pointer-events:none;}
+#broadcast.show{ opacity:1; transform:translateY(0);}
+
+#toast{ position:fixed; left:50%; bottom:34px; transform:translateX(-50%) translateY(20px); z-index:260; background:rgba(16,8,6,.95); border:2px solid var(--panel-edge); color:#f0d5cb; border-radius:12px; padding:11px 22px; font-size:15px; color:#edae9d; opacity:0; transition:all .25s; pointer-events:none;}
+#toast.show{ opacity:1; transform:translateX(-50%) translateY(0);}
+
+#bgmBtn{ position:fixed; right:18px; bottom:18px; z-index:240; width:46px; height:46px; border-radius:50%; border:2px solid var(--panel-edge); background:rgba(20,10,8,.9); color:#d8a294; font-size:19px;}
+#bgmBtn.off{ opacity:.45;}
+
+#screenEnd{ justify-content:center; text-align:center;}
+#screenEnd .fin{ font-size:40px; letter-spacing:10px; color:var(--blood); font-weight:900; margin-bottom:34px;}
+
+  /* ---------- 血流字体：红色渐变在字里流动 ---------- */
+  .blood-flow{
+    background:linear-gradient(100deg, #6d0f0a 0%, #d92c20 26%, #ff8a70 50%, #d92c20 74%, #6d0f0a 100%);
+    background-size:220% 100%;
+    -webkit-background-clip:text; background-clip:text;
+    -webkit-text-fill-color:transparent; color:transparent;
+    text-shadow:none;
+    animation:bloodflow 3.1s linear infinite;
+  }
+  @keyframes bloodflow{ from{ background-position:0% 0; } to{ background-position:220% 0; } }
+  #screenTitle h1{ animation:bloodflow 3.1s linear infinite, titleglow 3.4s ease-in-out infinite; }
+  @keyframes titleglow{ 0%,100%{ filter:drop-shadow(0 0 13px rgba(212,58,47,.22)); } 50%{ filter:drop-shadow(0 0 30px rgba(212,58,47,.5)); } }
+  /* ---------- 血滴：从字下沿渗出、拉长、滴落 ---------- */
+  .drip-host{ position:relative; }
+  .drips{ position:absolute; left:0; right:0; top:100%; height:0; pointer-events:none; }
+  .drip{ position:absolute; top:0; width:6px; border-radius:0 0 7px 7px;
+    background:linear-gradient(#e04536, #8f1610);
+    box-shadow:0 0 6px rgba(212,58,47,.45);
+    animation-name:dripfall; animation-timing-function:ease-in; animation-fill-mode:forwards; }
+  @keyframes dripfall{
+    0%{ height:0; opacity:0; }
+    12%{ height:10px; opacity:1; }
+    45%{ height:42px; opacity:1; }
+    62%{ height:46px; opacity:1; transform:translateY(0); }
+    78%{ height:12px; opacity:.95; transform:translateY(52px); border-radius:50%; }
+    100%{ height:10px; opacity:0; transform:translateY(160px); border-radius:50%; }
+  }
+
+  /* ---------- 逐段浮现 ---------- */
+  @keyframes facein{ from{ opacity:0; transform:translateY(22px);} to{ opacity:1; transform:none;} }
+  @keyframes transin{ from{ opacity:0; transform:translateY(16px);} to{ opacity:1; transform:translateY(0);} }
+  #transText .big{ background:linear-gradient(100deg, #6d0f0a 0%, #d92c20 26%, #ff8a70 50%, #d92c20 74%, #6d0f0a 100%); background-size:220% 100%; -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; animation:bloodflow 3.1s linear infinite, transin .9s ease forwards; opacity:0; }
+  #transText .small{ animation:transin .9s ease forwards; opacity:0; }
+  #screenMain.reveal > *{ animation:facein .8s ease backwards; }
+  #screenMain.reveal > *:nth-child(6){ animation-delay:3.3s; }
+  /* ---------- 三张汤面一起看 ---------- */
+  .face-block{ opacity:0; animation:facein 1.1s ease forwards; margin-bottom:24px; }
+  .face-card{ background:var(--panel); border:2px solid var(--panel-edge); border-radius:16px; padding:30px 34px; box-shadow:0 18px 44px rgba(0,0,0,.5); }
+  .face-text{ font-family:"Songti SC","STSong","SimSun","宋体",serif; font-size:20px; line-height:2.05; color:#d99a86; white-space:pre-wrap; }
+  /* ---------- 答题行与判错抖动 ---------- */
+  .ans-row2{ display:flex; align-items:center; gap:10px; margin-top:12px; padding:10px 12px; border-radius:11px; border:1px solid transparent; }
+  .ans-row2 .who2{ min-width:74px; font-size:15px; color:#e0a090; font-weight:700; letter-spacing:1px; }
+  .ans-row2 .locked-txt{ font-size:17px; color:#e8c4b8; }
+  .ans-row2.shake{ border-color:var(--blood); background:rgba(212,58,47,.07); animation:shake .45s ease 3; }
+  .wrong-tag{ color:#ff5a47; font-weight:900; letter-spacing:3px; font-size:15px; }
+  @keyframes shake{ 0%,100%{ transform:translateX(0);} 20%{ transform:translateX(-9px);} 40%{ transform:translateX(8px);} 60%{ transform:translateX(-6px);} 80%{ transform:translateX(5px);} }
+
+  /* ---------- 歪斜字：每个字高低、角度、大小都不一样 ---------- */
+  .wob{ display:inline-block; background:linear-gradient(100deg, #6d0f0a 0%, #d92c20 26%, #ff8a70 50%, #d92c20 74%, #6d0f0a 100%); background-size:220% 100%; -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; color:transparent; animation:bloodflow 3.1s linear infinite; }
+  .wob.p{ background:none; -webkit-text-fill-color:currentColor; color:inherit; animation:none; }
+  #transText .big.wob-off{ background:transparent; }
+  /* ---------- 逐行浮现 ---------- */
+  .sline{ opacity:0; animation:transin .85s ease forwards; }
+
+/* ===== 第三章专用 ===== */
+#statusBar{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:14px; }
+.st{ background:var(--panel); border:1px solid #4a2620; border-radius:999px; padding:7px 16px; font-size:15px; display:flex; gap:10px; align-items:center; }
+.st .nm{ color:#ffb59d; }
+.st .hp{ color:#ff7a5c; }
+.st .sk{ color:#c07a63; font-size:13px; }
+#main{ display:none; }
+#main.on{ display:block; animation:fanin.5s ease both; }
+.who-head{ text-align:center; margin:20px 0 4px; }
+.who-head .who-name{ font-size:30px; }
+.who-head .who-sub{ color:#c07a63; font-size:14px; letter-spacing:4px; margin-top:6px; }
+.route-wrap{ display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:14px; max-width:900px; margin:22px auto 0; }
+.route-card{ background:var(--panel); border:1px solid #4a2620; border-radius:12px; padding:22px 18px; cursor:pointer; text-align:center; transition:all.2s; }
+.route-card:hover{ border-color:#8e2f22; transform:translateY(-2px); }
+.route-card .r-label{ font-size:22px; color:#e8b4a0; }
+.route-card .r-sub{ color:#c07a63; font-size:14px; margin-top:8px; }
+.story-log{ max-width:820px; margin:18px auto 0; }
+.say-line{ font-family:"Songti SC","STSong","SimSun","宋体",serif; font-size:19px; line-height:2; color:#d99a86; opacity:0; animation:slinein.7s ease forwards; }
+.opts{ display:flex; flex-direction:column; gap:10px; max-width:820px; margin:16px auto 0; }
+.opt-btn{ text-align:left; background:#170d0c; border:1px solid #4a2620; color:#e8b4a0; border-radius:10px; padding:13px 18px; font-size:16px; cursor:pointer; font-family:inherit; transition:all.2s; opacity:0; animation:slinein.6s ease forwards; }
+.opt-btn:hover{ border-color:#b8402f; background:#221110; }
+.skill-card{ max-width:820px; margin:16px auto 0; border:1px solid #8e2f22; background:linear-gradient(180deg,#2a0f0c,#170d0c); border-radius:12px; padding:16px 20px; opacity:0; animation:slinein.7s ease forwards; }
+.skill-card .sk-grade{ display:inline-block; background:#5c1710; color:#ffd9c9; border-radius:6px; padding:2px 10px; font-size:13px; letter-spacing:2px; }
+.skill-card .sk-name{ font-size:22px; color:#ffb59d; margin-left:10px; }
+.skill-card .sk-eff{ color:#d99a86; font-size:15px; margin-top:8px; line-height:1.8; }
+.next-row{ text-align:center; margin:22px 0 6px; }
+.skills-panel{ max-width:900px; margin:26px auto 0; border-top:1px solid #3a2019; padding-top:14px; }
+.skills-panel .sp-title{ color:#c07a63; letter-spacing:3px; font-size:14px; text-align:center; }
+.sp-row{ display:flex; gap:10px; align-items:baseline; padding:7px 4px; border-bottom:1px dashed #2c1712; font-size:15px; }
+.sp-row .sp-who{ color:#ffb59d; min-width:110px; }
+.sp-row .sp-list{ color:#d99a86; line-height:1.7; }
+
+
+/* ===== 第三章修复与新系统（选角轮流 / 道具 / 配图） ===== */
+@keyframes slinein{ from{ opacity:0; transform:translateY(14px);} to{ opacity:1; transform:none;} }
+.scr{ display:none; position:relative; z-index:1; min-height:100vh; padding:26px 16px 60px; }
+.scr.on{ display:block; }
+#titleScr.on{ display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; cursor:pointer; overflow:hidden; }
+#endScr.on{ display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; }
+#titleScr .ch-name{ position:relative; z-index:2; font-size:22px; letter-spacing:12px; color:#e0a090; margin-bottom:10px; }
+#titleScr h1{ position:relative; z-index:2; font-size:min(54px,10vw); letter-spacing:10px; }
+#titleScr .title-sub{ position:relative; z-index:2; margin-top:16px; font-size:20px; letter-spacing:14px; color:#e0a090; }
+#titleScr .title-tip{ position:relative; z-index:2; margin-top:9vh; font-size:14px; letter-spacing:6px; color:var(--faint); animation:breath 2.2s ease-in-out infinite; }
+.btn{ background:#2a0f0c; color:#e8b4a6; border:2px solid var(--blood-dim); border-radius:12px; padding:10px 26px; font-size:16px; font-weight:800; letter-spacing:3px; font-family:inherit; cursor:pointer; transition:all .15s; }
+.btn:hover{ background:#3d130d; border-color:var(--blood); color:#ffd9cf; }
+.btn.big{ padding:13px 36px; font-size:18px; }
+.btn:disabled{ opacity:.35; pointer-events:none; }
+#trans.on{ display:flex; }
+#transLines{ max-width:820px; text-align:center; }
+#transLines .big{ font-size:min(34px,6.4vw); line-height:1.65; letter-spacing:2px; margin-bottom:26px; animation:transin .9s ease forwards; opacity:0; }
+#transLines .small{ font-size:min(21px,4.6vw); line-height:1.8; color:#c07a63; margin-bottom:22px; animation:transin .9s ease forwards; opacity:0; }
+header.ch{ text-align:center; margin-bottom:8px; }
+header.ch .ch-t{ font-size:30px; font-weight:900; letter-spacing:8px; color:var(--blood); text-shadow:0 0 18px rgba(212,58,47,.35); }
+#hostBadge{ display:none; font-size:12px; font-weight:800; color:#ff8d7d; border:2px solid var(--blood); border-radius:8px; padding:2px 8px; margin-left:10px; vertical-align:middle; }
+body.host-build #hostBadge{ display:inline-block; }
+.pick-head{ text-align:center; }
+.pick-title{ font-size:30px; letter-spacing:8px; color:var(--blood); margin-top:3vh; }
+.pick-btns{ display:flex; gap:14px; justify-content:center; align-items:center; flex-wrap:wrap; }
+.host-note{ font-size:13px; color:var(--faint); letter-spacing:2px; }
+.pick-wrap{ display:flex; gap:20px; flex-wrap:wrap; justify-content:center; margin-top:10px; }
+.hp-title{ color:#ff8d7d; font-size:16px; letter-spacing:3px; margin-bottom:12px; }
+.hp-row{ display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px; align-items:center; }
+.fin-sub{ font-size:17px; letter-spacing:4px; color:#c07a63; }
+.sel-head{ text-align:center; font-size:26px; letter-spacing:6px; color:#ffb59d; margin:26px 0 6px; }
+.sel-wrap{ display:flex; gap:18px; flex-wrap:wrap; justify-content:center; max-width:900px; margin:18px auto 0; }
+.sel-card{ width:210px; background:var(--panel); border:2px solid var(--panel-edge); border-radius:14px; padding:16px 14px; text-align:center; cursor:pointer; transition:all .2s; animation:fanin .45s ease backwards; }
+.sel-card:hover{ border-color:var(--blood); transform:translateY(-3px); }
+.sel-card.done{ border-color:var(--gold); cursor:default; }
+.sel-card.done:hover{ transform:none; }
+.sel-pic{ width:100%; height:170px; object-fit:cover; border-radius:10px; }
+.sel-miss{ height:170px; display:flex; align-items:center; justify-content:center; font-size:44px; color:#5a3a30; border:1px dashed #4a2620; border-radius:10px; }
+.sel-name{ font-size:19px; font-weight:800; color:#e8c4b8; margin-top:12px; }
+.sel-title{ color:var(--gold); font-size:15px; margin-left:4px; }
+.sel-hp{ color:#ff7a5c; margin-top:4px; }
+.sel-stat{ color:#c07a63; font-size:13px; letter-spacing:3px; margin-top:6px; }
+#sceneArt{ max-width:560px; margin:16px auto 0; text-align:center; }
+#sceneImg{ width:100%; border-radius:14px; border:2px solid var(--panel-edge); box-shadow:0 14px 34px rgba(0,0,0,.5); animation:fanin .5s ease; }
+.st .ttl{ color:var(--gold); font-size:13px; font-weight:800; }
+.st .role{ font-size:12px; color:#a08a7d; border:1px solid #4a2620; border-radius:6px; padding:1px 7px; }
+.st .role.act{ color:#ffd9cf; border-color:var(--blood); background:rgba(212,58,47,.15); }
+#itemBar{ max-width:900px; margin:24px auto 0; border-top:1px solid #3a2019; padding-top:14px; }
+.ib-title{ color:#c07a63; letter-spacing:3px; font-size:14px; text-align:center; margin-bottom:12px; }
+#itemCards{ display:flex; gap:12px; flex-wrap:wrap; justify-content:center; }
+.item-card{ display:flex; align-items:center; gap:10px; background:var(--panel); border:2px solid var(--panel-edge); border-radius:12px; padding:8px 16px 8px 8px; cursor:pointer; font-size:16px; color:#e8c4b8; transition:all .2s; }
+.item-card img{ width:52px; height:52px; object-fit:cover; border-radius:8px; }
+.item-card:hover{ border-color:var(--blood); }
+.item-card.pulse{ border-color:var(--gold); animation:itempulse 1.1s ease-in-out infinite; }
+@keyframes itempulse{ 0%,100%{ box-shadow:0 0 0 rgba(201,147,39,0);} 50%{ box-shadow:0 0 22px rgba(201,147,39,.55);} }
+.item-big{ display:flex; gap:16px; align-items:center; text-align:left; }
+.item-big .ib-img{ width:84px; height:84px; object-fit:cover; border-radius:10px; flex:none; }
+</style>
+</head>
+<body>
+<div id="bgmBar"><button id="bgmBtn">♪ 背景音乐</button></div>
+<audio id="bgm" loop preload="auto"></audio>
+<div id="broadcast"></div>
+
+<!-- 标题屏 -->
+<section id="titleScr" class="scr on">
+  <img id="titleBg" alt="" style="display:none">
+  <div class="title-inner">
+    <div class="ch-name serif" id="titleCh">第三章</div>
+    <h1 class="serif" id="titleH1">分 别</h1>
+    <div class="title-sub" id="titleSub">三兄弟大冒险 2</div>
+    <div class="title-tip">点 击 进 入</div>
+  </div>
+</section>
+
+<!-- 选角大厅（单章测试用） -->
+<section id="pickScr" class="scr">
+  <div class="pick-head">
+    <div class="pick-title serif">选 择 你 的 角 色</div>
+    <div class="pick-status" id="pickStatus"></div>
+    <div class="pick-btns">
+      <span id="pickStartWrap" style="display:none"><button class="btn big" id="btnPickStart">开始游戏</button></span>
+      <span class="host-note">三名玩家同时选择 · 点卡进入待确认，再点确认选择锁定</span>
+    </div>
+  </div>
+  <div class="pick-wrap" id="pickWrap"></div>
+</section>
+
+<!-- 主界面 -->
+<section id="mainScr" class="scr">
+  <header class="ch">
+    <div class="ch-t serif" id="mainChT">第三章 · 分别</div>
+    <span id="hostBadge">主持人版</span>
+  </header>
+  <div id="statusBar"></div>
+  <div class="who-head" id="whoHead" style="display:none">
+    <div class="who-name serif blood-flow" id="whoName"></div>
+    <div class="who-sub" id="whoSub"></div>
+  </div>
+  <div id="sceneArt" style="display:none"><img id="sceneImg" alt=""></div>
+  <div id="routeZone"></div>
+  <div class="story-log" id="storyLog"></div>
+  <div class="opts" id="optsZone"></div>
+  <div id="skillZone"></div>
+  <div class="next-row" id="nextRow"></div>
+  <div id="itemBar" style="display:none"><div class="ib-title">道 具 栏</div><div id="itemCards"></div></div>
+  <div class="skills-panel" id="skillsPanel" style="display:none">
+    <div class="sp-title">技 能 栏</div>
+    <div id="skillsRows"></div>
+  </div>
+  <div id="hostPanel">
+    <div class="hp-title">主持人面板</div>
+    <div class="hp-row">
+      <button class="btn" id="btnReunion" disabled>两年后 · 重聚</button>
+      <span style="color:#c07a63;font-size:13px" id="hostProgress"></span>
+    </div>
+    <div id="truthTable"></div>
+  </div>
+</section>
+
+<!-- 结束屏 -->
+<section id="endScr" class="scr">
+  <div class="fin serif" id="finT">第三章 · 完</div>
+  <div class="fin-sub">接 · 中章 —— 三名领主</div>
+  <div style="margin-top:26px"><button class="btn" onclick="location.reload()">重新开始</button></div>
+</section>
+
+<!-- 黑屏转场 -->
+<div id="trans">
+  <div class="lines" id="transLines"></div>
+  <button class="btn big" id="transBtn" style="display:none">继续</button>
+</div>
+
+<script>
+"use strict";
+
+const HOST_BUILD = true;
+const BGM_SRC = "";
+const $ = s => document.querySelector(s);
+const CHS = ["A","B","C"];
+const BASE_HP = { A:5, B:6, C:10 };
+const SP = { A:"猫", B:"狗", C:"龟" };
+const state = {
+  names: { A:"角色A", B:"角色B", C:"角色C" },
+  hp: { A:5, B:6, C:10 },
+  skills: { A:[], B:[], C:[] },
+  items: { A:[], B:[], C:[] },
+  picks: { p1:null, p2:null, p3:null },
+  pending: {},
+  started: false,
+  curLine: null,        // 当前个人线是谁（选择屏选定）
+  doneLines: {},
+  titles: {},
+  pendingOpt: null,     // 等待使用道具的选项
+  stepIdx: 0,
+  phase: "route",       // select | route | story | linedone | alldone
+};
+const LINE_ORDER = ["A","C","B"];
+
+/* ---------- 歪斜艺术字 ---------- */
+function wobble(el, gradient){
+  if(!el || el.dataset.wob) return; el.dataset.wob = "1";
+  const txt = el.textContent; el.textContent = "";
+  [...txt].forEach((c, i)=>{
+    const sp = document.createElement("span");
+    sp.className = "wob" + (gradient ? "" : " p");
+    sp.textContent = c === " " ? "\u00A0" : c;
+    const seed = (c.charCodeAt(0) * 7 + i * 13) % 10;
+    const dy = ((seed % 5) - 2) * 0.06;
+    const rot = (((seed * 3) % 7) - 3) * 2.4;
+    const sc = 0.94 + (seed % 4) * 0.04;
+    sp.style.transform = "translateY(" + dy + "em) rotate(" + rot + "deg) scale(" + sc + ")";
+    el.appendChild(sp);
+  });
+}
+/* 血滴 */
+function dripLoop(){
+  const targets = [$("#titleH1"), $("#mainChT")];
+  targets.forEach(t=>{
+    if(!t || t.offsetParent === null) return;
+    const d = document.createElement("span"); d.className = "drip";
+    d.style.left = (8 + Math.random() * 84) + "%";
+    t.appendChild(d); setTimeout(()=>d.remove(), 2400);
+  });
+  setTimeout(dripLoop, 1250);
+}
+
+/* ---------- 系统播报（右上角） ---------- */
+function broadcast(msg){
+  const b = $("#broadcast"); b.textContent = msg; b.classList.add("on");
+  clearTimeout(broadcast._t); broadcast._t = setTimeout(()=>b.classList.remove("on"), 3400);
+}
+
+/* ---------- 黑屏转场 ---------- */
+let transCb = null;
+function showTrans(lines, btnText, cb){
+  const tr = $("#trans"); $("#transLines").innerHTML = "";
+  lines.forEach((ln, i)=>{
+    const d = document.createElement("div");
+    d.className = ln.big ? "big" : "small"; d.textContent = ln.t;
+    d.style.animationDelay = (0.3 + i * 1.15) + "s";
+    $("#transLines").appendChild(d);
+    if(ln.big) wobble(d, true); else wobble(d, false);
+  });
+  const btn = $("#transBtn"); btn.textContent = btnText || "继续"; btn.style.display = "none";
+  setTimeout(()=>{ btn.style.display = ""; btn.style.animation = "slinein.8s ease both"; }, 400 + lines.length * 1150);
+  transCb = cb || null; tr.classList.add("on");
+}
+$("#transBtn").addEventListener("click", ()=>{
+  $("#trans").classList.remove("on");
+  if(transCb){ const cb = transCb; transCb = null; cb(); }
+});
+
+/* ---------- 选角大厅（单章测试用，正式版承接第二章直接进入） ---------- */
+function isHost(){ return HOST_BUILD || document.body.classList.contains("host-on"); }
+function refreshHostBtns(){
+  const vis = isHost() ? "" : "none";
+  const w = $("#pickStartWrap"); if(w && state.started !== true) w.style.display = vis;
+  const hp = $("#hostPanel"); if(hp) hp.style.display = isHost() ? "" : "none";
+}
+function renderPicks(){
+  const wrap = $("#pickWrap"); wrap.innerHTML = "";
+  const confirmed = {}; Object.values(state.picks).forEach(c=>{ if(c) confirmed[c] = true; });
+  CHS.forEach(ch=>{
+    const card = document.createElement("div"); card.className = "pick-card" + (confirmed[ch] ? " taken" : "");
+    const pendBy = Object.keys(state.pending).find(k=>state.pending[k] === ch);
+    card.innerHTML =
+      '<div class="medal serif">' + ch + '</div>' +
+      '<div class="p-name serif">' + state.names[ch] + '</div>' +
+      '<div class="p-hp">♥ ' + BASE_HP[ch] + '</div>' +
+      '<div class="p-state">' + (confirmed[ch] ? "已被选择" : (pendBy ? pendBy.toUpperCase() + " 正在确认" : "")) + '</div>' +
+      '<input class="p-rename" placeholder="输入你的名字" value="' + (state.names[ch].startsWith("角色") ? "" : state.names[ch]) + '">' +
+      '<div class="p-btns"></div>';
+    const btns = card.querySelector(".p-btns");
+    const mkBtn = (txt, fn, cls)=>{ const b = document.createElement("button"); b.className = "btn" + (cls ? " " + cls : ""); b.textContent = txt; b.addEventListener("click", ev=>{ ev.stopPropagation(); fn(); }); return b; };
+    if(confirmed[ch]){
+      const owner = Object.keys(state.picks).find(k=>state.picks[k] === ch);
+      btns.appendChild(mkBtn("取消确认", ()=>{ state.picks[owner] = null; renderPicks(); }));
+    } else if(pendBy){
+      btns.appendChild(mkBtn("确认选择", ()=>{ state.picks[pendBy] = ch; delete state.pending[pendBy]; renderPicks(); }, "big"));
+      btns.appendChild(mkBtn("放下", ()=>{ delete state.pending[pendBy]; renderPicks(); }));
+    } else {
+      btns.appendChild(mkBtn("选择", ()=>{
+        const used = new Set([...Object.keys(state.picks).filter(k=>state.picks[k]), ...Object.keys(state.pending)]);
+        const me = ["p1","p2","p3"].find(k=>!used.has(k)) || "p1";
+        state.pending[me] = ch; renderPicks();
+      }));
+    }
+    const inp = card.querySelector(".p-rename");
+    inp.addEventListener("input", ()=>{ const v = inp.value.trim(); state.names[ch] = v || ("角色" + ch); const nm = card.querySelector(".p-name"); if(nm) nm.textContent = state.names[ch]; });
+    inp.addEventListener("click", ev=>ev.stopPropagation());
+    wrap.appendChild(card);
+  });
+  const spec = document.createElement("div"); spec.className = "pick-card spec";
+  spec.innerHTML = '<div class="medal serif">旁</div><div class="p-name serif">旁观</div><div class="p-hp">不占角色</div><div class="p-state">跟随观看 · 不能操作</div>';
+  wrap.appendChild(spec);
+  const n = Object.values(state.picks).filter(Boolean).length;
+  const np = Object.keys(state.pending).length;
+  $("#pickStatus").textContent = "已确认 " + n + " / 3" + (np ? " · 待确认 " + np : "");
+  const w = $("#pickStartWrap"); if(w) w.style.display = (n === 3 && isHost()) ? "" : "none";
+}
+$("#btnPickStart").addEventListener("click", ()=>{
+  if(Object.values(state.picks).filter(Boolean).length < 3) return;
+  state.started = true;
+  refreshTruth(); renderStatus();
+  showScr("mainScr");
+  showTrans([
+    { t:"他们想起了一切，也想起了爸爸妈妈。", big:false },
+    { t:"他们不想被困在这个世界。逃出去的办法，可能在兜帽男手里。", big:false },
+    { t:"可他太强大了。现在的他们，还不是对手。", big:false },
+    { t:"于是，他们决定分别——各自去变强。", big:true },
+    { t:"两年后，回这间密室重聚。", big:false },
+  ], "去分别", ()=>{ showSelect(); });
+});
+function showScr(id){
+  document.querySelectorAll(".scr").forEach(x=>x.classList.remove("on"));
+  $("#" + id).classList.add("on");
+}
+$("#titleScr").addEventListener("click", ()=>{ showScr("pickScr"); renderPicks(); });
+
+/* 主持人手势：连点三下章节名或按 H */
+let subClicks = 0, subTimer = null;
+document.addEventListener("click", e=>{
+  if(e.target && (e.target.id === "titleCh" || e.target.id === "mainChT")){
+    subClicks++; clearTimeout(subTimer); subTimer = setTimeout(()=>subClicks = 0, 700);
+    if(subClicks >= 3){ document.body.classList.toggle("host-on"); refreshHostBtns(); subClicks = 0; }
+  }
+});
+document.addEventListener("keydown", e=>{
+  if(e.key === "h" || e.key === "H"){ document.body.classList.toggle("host-on"); refreshHostBtns(); }
+});
+
+/* ================= 第三章 · 配图（Flow 生成后嵌入） ================= */
+const ART3 = { parting:"", gate:"", sparrow:"", mansion:"", cliff:"", kungfu:"", master:"", lion:"", groom:"", wife:"", motherinlaw:"", dogtaoist:"", tianshi:"", sausage:"", scroll:"", pearl:"", treasure:"", noodles:"", report:"" };
+const TITLES = { A:"功夫猫", B:"哮天犬", C:"金龟婿" };
+const PORTRAITS = { A:"kungfu", B:"dogtaoist", C:"groom" };
+
+/* ================= 道具系统（第三章引入 · 独立系统） ================= */
+const ITEMS = {
+  sausage:{ name:"火腿肠", art:"sausage", desc:"一根火腿肠，沉甸甸的，闻着还挺香。" },
+  scroll:{ name:"金钟罩残篇", art:"scroll", desc:"几页泛黄的残篇，字迹斑驳。" },
+  pearl:{ name:"明珠", art:"pearl", desc:"一颗明珠，在掌心里微微发着光。" },
+  treasure:{ name:"秘宝", art:"treasure", desc:"一件说不出名堂的秘宝，触手温润。" },
+  noodles:{ name:"一碗方便面", art:"noodles", desc:"热气腾腾的一碗方便面。是她煮的。" },
+  report:{ name:"市场调研报告", art:"report", desc:"厚厚一册调研报告，边角都翻卷了。" },
+};
+function itemCardHtml(id){
+  const it = ITEMS[id];
+  return '<div class="skill-card item-big">' + (ART3[it.art] ? '<img class="ib-img" src="'+ART3[it.art]+'" alt="">' : "") +
+    '<div><span class="sk-grade">道具</span><span class="sk-name serif">' + it.name + '</span><div class="sk-eff">' + it.desc + '</div></div></div>';
+}
+function gainItem(id){
+  const who = curWho(); if(!who) return;
+  if(!state.items[who].includes(id)) state.items[who].push(id);
+  $("#skillZone").innerHTML = itemCardHtml(id);
+  broadcast(state.names[who] + " 获得道具「" + ITEMS[id].name + "」");
+  renderItemBar();
+}
+function gainItemVisual(id){
+  $("#skillZone").innerHTML = itemCardHtml(id);
+  broadcast(state.names[curWho()] + " 获得道具「" + ITEMS[id].name + "」");
+}
+function consumeItem(id){
+  const who = curWho(); if(!who) return;
+  state.items[who] = state.items[who].filter(x=>x !== id);
+  renderItemBar();
+}
+function renderItemBar(){
+  const bar = $("#itemBar"), who = state.curLine;
+  const items = who ? state.items[who] : [];
+  if(!who || (state.phase !== "story" && state.phase !== "route") || !items.length){ bar.style.display = "none"; return; }
+  bar.style.display = "";
+  const box = $("#itemCards"); box.innerHTML = "";
+  items.forEach(id=>{
+    const d = document.createElement("div");
+    d.className = "item-card" + (state.pendingOpt && state.pendingOpt.needItem === id ? " pulse" : "");
+    d.innerHTML = (ART3[ITEMS[id].art] ? '<img src="'+ART3[ITEMS[id].art]+'" alt="">' : "") + "<span>" + ITEMS[id].name + "</span>";
+    d.addEventListener("click", ()=>onItemClick(id));
+    box.appendChild(d);
+  });
+}
+function onItemClick(id){
+  const who = curWho(); if(!who || state.phase !== "story") return;
+  if(state.pendingOpt && state.pendingOpt.needItem === id){
+    const opt = state.pendingOpt; state.pendingOpt = null;
+    consumeItem(id);
+    proceedOption(opt);
+    return;
+  }
+  if(id === "noodles"){
+    consumeItem(id);
+    state.hp[who] += 1; renderStatus();
+    sayLines(["一碗方便面下肚，浑身都暖和了。"], 0.2);
+    broadcast(state.names[who] + " 使用了「一碗方便面」 · 生命 +1");
+    return;
+  }
+  sayLines([ITEMS[id].desc], 0.2);
+}
+function showSceneArt(key){
+  const w = $("#sceneArt"), img = $("#sceneImg");
+  if(key && ART3[key]){ img.src = ART3[key]; w.style.display = ""; }
+  else { w.style.display = "none"; img.removeAttribute("src"); }
+}
+
+/* ================= 第三章 · 个人线数据（实录路径；未实录分支 ok:false，不编造） ================= */
+const LINES = {
+A: {
+  routes: [
+    { label:"打铁还需自身硬", sub:"你决定学习功夫", ok:true },
+    { label:"有钱能使鬼推磨", sub:"你决定自主创业", ok:false },
+    { label:"加入光荣的进化吧", sub:"你决定改造身体", ok:false },
+  ],
+  steps: [
+    { art:"master", say:["半年时间，你四处打听，终于打听到一位年少成名的大侠——红毛。",
+           "你决定向他拜师学艺。他见你心诚，收你为关门弟子，授你功法，赐你名号：功夫猫。"] },
+    { art:"sparrow", say:["入门之后，师傅命你静坐凝神，参悟心法。",
+           "一只聒噪的麻雀，落在你头顶的枝上，叽叽喳喳，叫个不停。",
+           "你会——"],
+      choice:[
+        { t:"无视麻雀，天人合一", ok:true,
+          say:["你静下心来，视麻雀为无物，只倾听自己的内心。","不知不觉，你进入了佳境。"],
+          skill:{ grade:"A级", name:"心如止水", effect:"绝对冷静——BOSS战第一关卡，免疫巧克力伤害" } },
+        { t:"无法静心，不如杀掉", ok:false },
+        { t:"专注麻雀，感受频率", ok:false },
+        { t:"美味麻雀，小猫最爱", ok:false },
+      ] },
+    { art:"master", say:["又过了一段时间，师傅觉得你的心法已有所领悟，决定传授你本门的轻功。",
+           "你决定——"],
+      choice:[
+        { t:"在雪地练习", ok:false },
+        { t:"在水面练习", ok:false },
+        { t:"在树上练习", ok:false },
+        { t:"不学轻功", ok:true,
+          say:["你不学轻功，直接与师傅表明。","师傅笑了笑，便教你另一门功夫。"],
+          skill:{ grade:"B级", name:"归一真经", effect:"生命值 +2", hp:2 } },
+      ] },
+    { art:"lion", gainItem:"sausage", say:["你和朋友们约定的时间到了。你拜别红毛师傅，下了山。",
+           "下山路上，一个强大的对手拦住了去路——金毛狮王。他擅长金钟罩，长相酷似你的好兄弟，防御几乎无懈可击。",
+           "你会选择何种策略——"],
+      choice:[
+        { t:"集中全部力量于一点，持续攻击他防御最弱的部位", ok:false },
+        { t:"利用速度优势不断周旋，在他疲惫的瞬间进行攻击", ok:false },
+        { t:"三十六计，走为上计", ok:false },
+        { t:"尝试与他交朋友", ok:true, needItem:"sausage", itemConvert:"scroll",
+          say:["你拿出一根火腿肠。","他无法战胜本能，主动与你结交。你们结伴而行，一路畅通无阻。","离别时，他赠予你一册金钟罩残篇。"],
+          skill:{ grade:"A级", name:"金钟罩", effect:"生命值 +3", hp:3 } },
+      ] },
+  ],
+},
+C: {
+  routes: [
+    { label:"打铁还需自身硬", sub:"你决定学习功夫", ok:false },
+    { label:"有钱能使鬼推磨", sub:"你决定自主创业", ok:true },
+    { label:"加入光荣的进化吧", sub:"你决定改造身体", ok:false },
+  ],
+  steps: [
+    { art:"mansion", say:["你决定自主创业。可你一无所有——照了照镜子，你发现自己除了才华和外貌之外，一无所有。",
+           "于是，你做了一个违背祖宗的决定：成为一户有钱人家的赘婿。",
+           "赘婿之路，亦是逆袭之路。你的每一个选择，都将决定你接下来的命运。",
+           "你开始广结朋友，寻找一步登天的机会。终于，半年后，你结识了戴家大小姐，入赘到了他们家，开启了你的赘婿生涯。",
+           "你的目标可不是赘婿，而是通过自己的努力，一步一步往上走。"] },
+    { art:"wife", say:["入赘后的生活是枯燥的。尤其作为赘婿，你在家里没有话语权，没有地位，但你仍隐忍负重。",
+           "这天，表现的机会来了：你的妻子连夜加班，你看在眼里。你决定——"],
+      choice:[
+        { t:"家庭主夫，悄悄为妻子做一碗夜宵", ok:false },
+        { t:"展示能力，帮妻子解决公司难题", ok:false },
+        { t:"软饭硬吃，叫妻子给你做一碗夜宵", ok:true, gainItem:"noodles",
+          say:["你大摇大摆地走到妻子面前：「老子饿了。」","妻子惊讶地看着你。「还看什么？赶紧去给老子煮一包方便面！」","妻子有些不愿，但心里生出一丝异样的感觉：原来我的丈夫，竟也有霸道的一面。"],
+          skill:{ grade:"SS级", name:"有能的丈夫", effect:"你是天生的 sigma 男人——生命值 +7", hp:7 } },
+      ] },
+    { art:"motherinlaw", say:["你与妻子的感情培养得很好。但丈母娘，可不是一个好对付的人。",
+           "这天，她来到家里吃饭，给了你一个下马威：「女婿啊，男人可不是长得漂亮就可以，你总有老去的一天。」",
+           "见你神色微变，她又改口笑着说：「妈给你盛饭。你是想吃软饭呀，还是硬饭呢？」"],
+      choice:[
+        { t:"软饭", ok:false },
+        { t:"硬饭", ok:true, gainItem:"report",
+          say:["你读懂了丈母娘要打压你的意思。但你堂堂七尺男儿，怎能被人看扁。","你盛了几大碗硬饭，端到丈母娘面前：「妈，我想为公司做点什么。最近我一直在做市场调研，您看——」","丈母娘见你不卑不亢，眼里多了几分欣赏：看来女儿的选择，是有一定道理的。"],
+          skill:{ grade:"C级", name:"男强人", effect:"真男人就是你——在你阵亡之前，所有伤害由你一人承担" } },
+        { t:"掀桌子", ok:false },
+      ] },
+    { art:"groom", say:["不知不觉，两年之约快到了。","你早已与妻子说过这件事，她表示理解。但你也深爱着她。临走前，你决定——"],
+      choice:[
+        { t:"与妻子旅行", ok:false },
+        { t:"去打理公司", ok:true,
+          say:["你担心妻子受累。这段时间，你一直在帮忙打理公司，使公司蒸蒸日上。","一切安顿好后，你才安心离去。妻子感动地看着你，丈母娘也认可了你的能力。"],
+          skill:{ grade:"3S级", name:"商业鬼才", effect:"BOSS战最终关卡，获得 30 生命值" } },
+        { t:"独自周游", ok:false },
+      ] },
+  ],
+},
+B: {
+  routes: [
+    { label:"游历天下 · 寻仙问道", sub:"你决定寻仙问道", ok:true },
+    { label:"？？？", sub:"", ok:false },
+    { label:"第三类接触", sub:"你决定接触外星人", ok:false },
+  ],
+  steps: [
+    { art:"gate", say:["这半年来，你游历各大山川，想寻仙问道，可没有任何线索。",
+           "虎龙山上，住着一位老天师，精通各种法术。于是你跪在山门前，久久不肯离去。",
+           "终于，你的诚意打动了老天师。他收你为弟子，赐你道号：笑天犬。"] },
+    { art:"tianshi", say:["在山上生活了一段时间，老天师都没有找过你。","但你也明白，修行并非一朝一夕，所以你沉住气，安心生活。","终于某天，老天师问你：「你为何欲修仙法？」"],
+      choice:[
+        { t:"守护同伴", ok:false },
+        { t:"感悟天地", ok:true,
+          say:["老天师觉得，你领悟了修行的本质意义——那就是领悟天地之间，存在的真理。","因此，他决定传授你本门绝学。"],
+          skill:{ grade:"A级", name:"吞天纳地", effect:"BOSS战第一关卡，若未减少生命值，则生命值 +10" } },
+        { t:"行侠仗义", ok:false },
+      ] },
+    { art:"cliff", gainItem:"pearl", say:["修行约有一载。这天，老天师给你下达了一个任务：看守一颗明珠，三天三夜。","可第二天夜里，一只受伤的老鼠不小心撞到放置明珠的架子，明珠也因此滚落山崖。","你会怎么做——"],
+      choice:[
+        { t:"立即跳崖，抢回明珠", ok:true,
+          say:["你跳下山崖，抢回了明珠，自己也摔断了腿，被救了回来。","老天师叹道：这本是一场考验。你尽心尽力，只为完成为师交代的任务——你的诚意，为师已经看到了。","为师将赐予你，本派的绝学。"],
+          skill:{ grade:"S级", name:"五雷法", effect:"BOSS战第一关卡，若你被击中，则除你之外所有人生命值 −1（包括 BOSS）" } },
+        { t:"先救受伤的老鼠", ok:false },
+      ] },
+    { art:"tianshi", removeItem:"pearl", itemConvert:"treasure", say:["你把明珠完好地交还给老天师，又回到了山门前。","日月轮转，修行已满两载。与伙伴们约定的时间，到了。","你从山下重走拜师路，三步一拜，九步一叩，以谢老天师授道之恩。","老天师并未见你。但四面八方，都传来天师的声音：","「徒儿，我已无可授。切记——日后生出祸端，不要说你是我的徒弟。」","你泪流满面，拜谢师父。却见手心里多了一件秘宝，瞬间化作金光，融入你的眉心。"],
+      skill:{ grade:"3S级", name:"笑天犬", effect:"BOSS战最终关卡，阵亡时可进行一次判定——50% 概率复活，并增加 100 生命值" } },
+  ],
+},
+};
+
+/* ================= 状态条 / 技能栏 ================= */
+function renderStatus(){
+  $("#statusBar").innerHTML = CHS.map(ch => {
+    const ttl = state.titles[ch] ? '<span class="ttl">' + state.titles[ch] + '</span>' : "";
+    let role = "";
+    if(state.curLine && state.phase !== "select") role = ch === state.curLine ? '<span class="role act">行动中</span>' : '<span class="role">旁观</span>';
+    return '<div class="st"><span class="nm">' + state.names[ch] + '</span>' + ttl + '<span class="hp">♥ ' + state.hp[ch] + '</span><span class="sk">技能 ×' + state.skills[ch].length + '</span>' + role + '</div>';
+  }).join("");
+}
+function renderSkillsPanel(){
+  const any = CHS.some(ch=>state.skills[ch].length);
+  $("#skillsPanel").style.display = any ? "" : "none";
+  $("#skillsRows").innerHTML = CHS.map(ch =>
+    '<div class="sp-row"><span class="sp-who">' + state.names[ch] + '</span><span class="sp-list">' +
+    (state.skills[ch].length ? state.skills[ch].map(sk=>sk.name + '（' + sk.grade + '）').join(" · ") : "暂无") +
+    '</span></div>').join("");
+}
+function applySkill(who, sk){
+  state.skills[who].push(sk);
+  if(sk.hp) state.hp[who] += sk.hp;
+  renderStatus(); renderSkillsPanel();
+  broadcast(state.names[who] + " 获得技能「" + sk.name + "」");
+}
+function skillCardHtml(sk){
+  return '<div class="skill-card"><span class="sk-grade">' + sk.grade + '技能</span><span class="sk-name serif">' + sk.name + '</span><div class="sk-eff">' + sk.effect + '</div></div>';
+}
+
+/* ================= 个人线引擎 ================= */
+function curWho(){ return state.curLine; }
+function renderProgress(){
+  const el = $("#hostProgress"); if(!el) return;
+  const done = CHS.filter(ch=>state.doneLines[ch]).length;
+  el.textContent = "进度：已完成个人线 " + done + " / 3" + (state.curLine ?
+    " · 当前：" + state.names[state.curLine] + (state.phase === "route" ? "（选路线）" : state.phase === "story" ? "（第 " + (state.stepIdx + 1) + " 节）" : "") : "");
+}
+function showSelect(){
+  state.phase = "select"; state.curLine = null; state.pendingOpt = null;
+  $("#whoHead").style.display = "none";
+  showSceneArt("");
+  $("#storyLog").innerHTML = ""; $("#optsZone").innerHTML = ""; $("#skillZone").innerHTML = ""; $("#nextRow").innerHTML = "";
+  $("#itemBar").style.display = "none";
+  const rz = $("#routeZone"); rz.innerHTML = "";
+  const head = document.createElement("div"); head.className = "sel-head serif"; head.textContent = "选 择 先 走 谁 的 路";
+  rz.appendChild(head);
+  const wrap = document.createElement("div"); wrap.className = "sel-wrap";
+  CHS.forEach(ch=>{
+    const done = state.doneLines[ch];
+    const c = document.createElement("div");
+    c.className = "sel-card" + (done ? " done" : "");
+    const pic = done && ART3[PORTRAITS[ch]] ? '<img class="sel-pic" src="'+ART3[PORTRAITS[ch]]+'" alt="">' : '<div class="sel-miss">？</div>';
+    c.innerHTML = pic + '<div class="sel-name">' + state.names[ch] + (done ? '<span class="sel-title">' + TITLES[ch] + '</span>' : '') + '</div>' +
+      '<div class="sel-hp">♥ ' + state.hp[ch] + '</div>' +
+      '<div class="sel-stat">' + (done ? "已 完 成" : "未 开 始") + '</div>';
+    if(!done) c.addEventListener("click", ()=>startLine(ch));
+    wrap.appendChild(c);
+  });
+  rz.appendChild(wrap);
+  if(CHS.every(ch=>state.doneLines[ch])){
+    state.phase = "alldone";
+    $("#btnReunion").disabled = false;
+    broadcast("三条个人线 · 完");
+    setNext("两年后 · 重聚", doReunion);
+  }
+  renderStatus(); renderProgress();
+}
+function startLine(who){
+  state.curLine = who; state.stepIdx = 0; state.phase = "route"; state.pendingOpt = null;
+  $("#storyLog").innerHTML = ""; $("#optsZone").innerHTML = ""; $("#skillZone").innerHTML = ""; $("#nextRow").innerHTML = "";
+  const wh = $("#whoHead"); wh.style.display = "";
+  $("#whoName").textContent = state.names[who] + " 的个人线";
+  $("#whoName").dataset.wob = ""; wobble($("#whoName"), true);
+  $("#whoSub").textContent = "另两人旁观 · 请选择提升路线";
+  const rz = $("#routeZone"); rz.innerHTML = "";
+  const wrap = document.createElement("div"); wrap.className = "route-wrap";
+  LINES[who].routes.forEach(r=>{
+    const c = document.createElement("div"); c.className = "route-card";
+    c.innerHTML = '<div class="r-label serif">' + r.label + '</div>' + (r.sub ? '<div class="r-sub">' + r.sub + '</div>' : "");
+    c.addEventListener("click", ()=>chooseRoute(r));
+    wrap.appendChild(c);
+  });
+  rz.appendChild(wrap);
+  renderStatus(); renderProgress(); renderItemBar();
+}
+function chooseRoute(r){
+  if(!r.ok){ showTrans([{ t:"这条路，尚未有人走过。", big:true }], "返回", null); return; }
+  state.phase = "story"; state.stepIdx = 0;
+  $("#routeZone").innerHTML = "";
+  $("#whoSub").textContent = r.label;
+  renderStep();
+}
+function sayLines(lines, base){
+  const log = $("#storyLog"); let d = base || 0.2;
+  lines.forEach(ln=>{
+    const div = document.createElement("div"); div.className = "say-line"; div.textContent = ln;
+    div.style.animationDelay = d + "s"; log.appendChild(div); d += 0.55;
+  });
+  setTimeout(()=>window.scrollTo({ top:document.body.scrollHeight, behavior:"smooth" }), (d + 0.3) * 1000);
+  return d;
+}
+function setNext(label, fn){
+  const nr = $("#nextRow"); nr.innerHTML = "";
+  const b = document.createElement("button"); b.className = "btn big"; b.textContent = label;
+  b.addEventListener("click", fn); nr.appendChild(b);
+}
+function renderStep(){
+  const who = curWho();
+  const step = LINES[who].steps[state.stepIdx];
+  $("#optsZone").innerHTML = ""; $("#skillZone").innerHTML = ""; $("#nextRow").innerHTML = "";
+  renderProgress();
+  if(!step){ lineDone(); return; }
+  showSceneArt(step.art || "");
+  if(step.removeItem) consumeItem(step.removeItem);
+  if(step.gainItem) gainItem(step.gainItem);
+  renderItemBar();
+  const d = sayLines(step.say || [], 0.2);
+  if(step.skill){
+    setTimeout(()=>{
+      if(step.itemConvert){
+        gainItemVisual(step.itemConvert);
+        setTimeout(()=>{
+          $("#skillZone").innerHTML = skillCardHtml(step.skill);
+          applySkill(who, step.skill);
+          setNext("继续", nextStep);
+        }, 1600);
+      } else {
+        $("#skillZone").innerHTML = skillCardHtml(step.skill);
+        applySkill(who, step.skill);
+        setNext("继续", nextStep);
+      }
+    }, d * 1000);
+    return;
+  }
+  if(step.choice){
+    const oz = $("#optsZone");
+    step.choice.forEach((opt, i)=>{
+      const b = document.createElement("button"); b.className = "opt-btn";
+      b.textContent = "ABCDEF"[i] + " · " + opt.t;
+      b.style.animationDelay = (d + i * 0.25) + "s";
+      b.addEventListener("click", ()=>chooseOption(opt));
+      oz.appendChild(b);
+    });
+    return;
+  }
+  setTimeout(()=>setNext("继续", nextStep), d * 1000);
+}
+function chooseOption(opt){
+  if(!opt.ok){ showTrans([{ t:"这条路，尚未有人走过。", big:true }], "返回", null); return; }
+  const who = curWho();
+  if(opt.needItem && state.items[who].includes(opt.needItem)){
+    state.pendingOpt = opt;
+    $("#optsZone").innerHTML = "";
+    sayLines(["你想起包袱里还有一根火腿肠。"], 0.2);
+    renderItemBar();
+    return;
+  }
+  proceedOption(opt);
+}
+function proceedOption(opt){
+  const who = curWho();
+  $("#optsZone").innerHTML = "";
+  const d = sayLines(opt.say || [], 0.2);
+  const finish = ()=>{
+    if(opt.gainItem) gainItem(opt.gainItem);
+    if(opt.skill){ $("#skillZone").innerHTML = skillCardHtml(opt.skill); applySkill(who, opt.skill); }
+    setNext("继续", nextStep);
+  };
+  if(opt.itemConvert){
+    setTimeout(()=>{ gainItemVisual(opt.itemConvert); setTimeout(finish, 1600); }, d * 1000);
+  } else if(opt.skill || opt.gainItem){
+    setTimeout(finish, d * 1000);
+  } else {
+    setTimeout(()=>setNext("继续", nextStep), d * 1000);
+  }
+}
+function nextStep(){ state.stepIdx++; renderStep(); }
+function lineDone(){
+  const who = curWho();
+  state.doneLines[who] = true; state.titles[who] = TITLES[who];
+  state.phase = "linedone"; renderProgress(); renderStatus(); renderItemBar();
+  broadcast(state.names[who] + " 成为「" + TITLES[who] + "」");
+  const d = sayLines(["—— " + state.names[who] + " 的两年，到此为止。", "如今的他，是「" + TITLES[who] + "」。"], 0.2);
+  setTimeout(()=>setNext("回到选择", showSelect), d * 1000);
+}
+function doReunion(){
+  showTrans([
+    { t:"你刚到不久，其他二人也来到了密室处。", big:false },
+    { t:"看着模样大变的伙伴们，你知道，大家都提升了很多。", big:false },
+    { t:"凭借着这两年的阅历，你们得知：这个世界的真相，被少数人掌握着。", big:false },
+    { t:"想明白密室里的哭声与那些记忆，就需要一一打败他们。", big:false },
+    { t:"前往世界各地，挑战掌握着真相的人。", big:true },
+  ], "第三章 · 完", ()=>{ showScr("endScr"); });
+}
+$("#btnReunion").addEventListener("click", doReunion);
+
+/* ================= 主持人速查 ================= */
+function refreshTruth(){
+  const rows = [];
+  CHS.forEach(ch=>{
+    LINES[ch].steps.forEach(st=>{
+      if(st.skill) rows.push(state.names[ch] + "：" + st.skill.name + "（" + st.skill.grade + "）" + st.skill.effect);
+      (st.choice || []).forEach(o=>{ if(o.skill) rows.push(state.names[ch] + "：" + o.skill.name + "（" + o.skill.grade + "）" + o.skill.effect); });
+    });
+  });
+  $("#truthTable").textContent = "【技能速查 · 实录路径】\n" + rows.join("\n") +
+    "\n【道具】A：火腿肠（下山获得，狮王处交朋友先用它）→ 金钟罩残篇（转技能）；B：明珠（看守获得，谢师前归还）、秘宝（转技能）；C：方便面（软饭硬吃后获得，使用 +1 生命）、市场调研报告（硬饭后获得，纪念）。" +
+    "\n注：未实录的路线与分支选到会提示「尚未有人走过」，照手册口头跑或等补齐。";
+}
+
+/* ================= 启动 ================= */
+(function boot(){
+  if(BGM_SRC){ $("#bgm").src = BGM_SRC; } else { $("#bgmBar").style.display = "none"; }
+  if(HOST_BUILD){ document.body.classList.add("host-on", "host-build"); }
+  wobble($("#titleH1"), true); wobble($("#finT"), true);
+  renderStatus(); refreshTruth(); refreshHostBtns();
+  if(ART3.parting){ const tb = $("#titleBg"); if(tb){ tb.src = ART3.parting; tb.style.display = ""; } }
+  dripLoop();
+})();
+</script>
+</body>
+</html>
