@@ -3,7 +3,14 @@
 
 // 剧本级的系统播报
 export function collectStory(T) {
-  return Object.entries(T.system || {}).map(([id, text]) => ({ where: `story.system.${id}`, text, kind: 'cast' }));
+  const out = Object.entries(T.system || {}).map(([id, text]) => ({ where: `story.system.${id}`, text, kind: 'cast' }));
+  // 技能、道具：名字和效果说明都在卡上（效果说明可以用规则用语，算播报）
+  for (const [id, x] of Object.entries(T.kit?.skills || {})) { out.push({ where: `kit.${id}.name`, text: x.name, kind: 'name' }, { where: `kit.${id}.effect`, text: x.effect, kind: 'cast' }); }
+  for (const [id, x] of Object.entries(T.kit?.items || {})) {
+    out.push({ where: `kit.${id}.name`, text: x.name, kind: 'name' }, { where: `kit.${id}.desc`, text: x.desc, kind: 'cast' });
+    if (x.useLine) out.push({ where: `kit.${id}.useLine`, text: x.useLine, kind: 'narr' });
+  }
+  return out;
 }
 
 export function collectChapter(chId, T) {
@@ -37,5 +44,14 @@ export function collectChapter(chId, T) {
   for (const [id, a] of Object.entries(T.answers || {})) add(`answers.${id}`, a, 'cast');
   for (const [id, t] of Object.entries(T.tasks || {})) { add(`tasks.${id}.title`, t.title, 'cast'); add(`tasks.${id}.done`, t.done, 'cast'); add(`tasks.${id}.reveal`, t.reveal, 'cast'); }
   for (const [id, j] of Object.entries(T.judged || {})) add(`judged.${id}`, j, 'cast');
+  // 个人线：路线、每一节、每个选项
+  for (const [id, r] of Object.entries(T.routes || {})) { add(`routes.${id}.label`, r.label, 'name'); add(`routes.${id}.sub`, r.sub); add(`routes.${id}.title`, r.title, 'name'); }
+  for (const [id, st] of Object.entries(T.steps || {})) for (const [i, l] of (st.say || []).entries()) add(`steps.${id}.${i}`, l);
+  for (const [id, c] of Object.entries(T.choices || {})) { add(`choices.${id}.t`, c.t, 'name'); for (const [i, l] of (c.say || []).entries()) add(`choices.${id}.${i}`, l); }
+  for (const [id, l] of Object.entries(T.lines || {})) {
+    if (typeof l === 'string') add(`lines.${id}`, l, 'name');
+    else if (Array.isArray(l)) l.forEach((x, i) => add(`lines.${id}.${i}`, x));
+    else for (const [k, x] of Object.entries(l)) add(`lines.${id}.${k}`, x);
+  }
   return out;
 }

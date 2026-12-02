@@ -16,6 +16,7 @@ const HORROR = ['不可名状', '克苏鲁', '旧日支配者', '邪神'];
 export function lint(entries, rules = {}) {
   const out = [];
   const allowLetters = new Set((rules.allowLetters || '').split(''));
+  const allowWords = new Set(rules.allowWords || []); // 剧本里本来就有的英文词（例如技能说明里的 BOSS）
   const spoilers = rules.spoilers || [];
   for (const e of entries) {
     const t = String(e.text || '').replace(/\{[^}]*\}/g, ''); // {pc.a} 这类占位符换成名字后才上屏，不算
@@ -23,7 +24,7 @@ export function lint(entries, rules = {}) {
     const plain = e.kind !== 'cast';
     for (const w of [...UI, ...AUTHOR, ...HORROR]) if (t.includes(w)) hit(w, 'banned');
     if (plain) for (const w of [...SYSTEM, ...NUMBERS]) if (t.includes(w)) hit(w, 'system-word');
-    for (const m of t.match(/[A-Za-z]+/g) || []) if (![...m].every(ch => allowLetters.has(ch))) hit(m, 'english');
+    for (const m of t.match(/[A-Za-z]+/g) || []) if (!allowWords.has(m) && ![...m].every(ch => allowLetters.has(ch))) hit(m, 'english');
     if (plain && /[0-9０-９]/.test(t)) hit(t.match(/[0-9０-９]+/)[0], 'digit');
     if (/[!！]/.test(t)) hit('！', 'exclaim');
     for (const w of spoilers) if (t.includes(w)) hit(w, 'spoiler');
