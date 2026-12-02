@@ -1,0 +1,112 @@
+// 可见性：同一份状态，按“谁在看”裁出他能看的那部分。只在服务器算。
+// who：{ role: 'host' } | { role: 'player', pc } | { role: 'spectator', pc（正在跟随的人，可以为空） } | { role: 'lobby' }
+// 规则：
+//   - 密码锁的密码从不下发（玩家只知道位数和字符种类）
+//   - 主持人看不到谁藏在哪；玩家看得到队友藏在哪（同在一屋）
+//   - 被困的人看不到屋里的东西（他不知道自己在哪）
+//   - 汤面只给本人；汤底等对应的任务完成 / 宣读之后才给玩家
+//   - 隐藏任务的答案文字，只给主持人和写的人自己
+
+export function view(story, T, state, who) {
+  const ch = story.chapters.find(c => c.id === state.chapter) || null;
+  const t = ch ? T.chapters[ch.id] : null;
+  const st = ch?.stages.find(s => s.id === state.stage) || null;
+  const host = who.role === 'host';
+  const me = who.pc || null;
+  const names = Object.fromEntries(Object.entries(state.party.pcs).map(([id, p]) => [id, p.name]));
+  const fill = s => fillNames(s, names);
+
+  const v = {
+    me: { role: who.role, pc: me },
+    title: T.title,
+    phase: state.phase,
+    chapter: ch?.id || null,
+    stage: st ? { id: st.id, type: st.type, module: st.module || null, uses: st.uses || [] } : null,
+    bgm: t?.bgm || null,
+    seats: story.pcs.map(p => {
+      const s = state.party.pcs[p.id];
+      return { pc: p.id, label: T.seats[p.id], name: s.name, taken: !!s.client, confirmed: s.confirmed, mine: !!who.client && s.client === who.client, hp: s.hp, free: s.free };
+    }),
+  };
+  if (!ch) return v;
+
+  // 卡：被困的人只看得到人
+  const trapped = me && !state.party.pcs[me]?.free && !host;
+  const card = id => cardView(ch, t, state, id, fill);
+  const pcs = story.pcs.map(p => p.id);
+  if (ch.cards) {
+    v.cards = {
+      pcs: pcs.map(card),
+      items: trapped ? [] : (t.deckOrder || ch.deckOrder || state.cards.order).filter(id => state.cards.held[id]).map(card),
+      clues: trapped ? [] : state.cards.order.filter(id => ch.cards[id]?.kind === 'clue').map(card),
+      tokens: trapped ? {} : state.cards.tokens,
+    };
+  }
+  if (state.combo?.proposal) {
+    const P = state.combo.proposal;
+    v.proposal = { id: P.id, a: card(P.a), b: card(P.b), by: P.by, votes: P.votes };
+  }
+  // 弹出过、还没打开的密码锁
+  if (ch.locks && !trapped) {
+    v.locks = Object.entries(ch.locks).filter(([id]) => state.locks.seen[id] && !state.locks.open[id])
+      .map(([id, L]) => ({ lock: id, length: L.code.length, charset: L.charset, title: t.locks[id].title, hint: t.locks[id].hint }));
+  }
+  if (st?.module === 'hide' && state.hide) {
+    const H = state.hide;
+    v.hide = {
+      round: H.round, rounds: H.rounds, phase: H.phase, destroyed: H.destroyed, locked: H.locked, hits: H.hits,
+      spots: st.hide.spots.map(id => ({ id, ...t.hide.spots[id] })),
+      hammer: t.hide.hammer,
+      // 主持人看不到人藏在哪
+      spot: host ? {} : H.spot,
+    };
+  }
+  if ((st?.module === 'soup' || st?.uses?.includes('soup')) && state.soup) {
+    v.soup = { log: state.soup.log, answers: ch.soup.answers.map(a => ({ id: a, label: t.answers[a] })) };
+  }
+  if (st?.module === 'tasks' || ch.tasks) v.tasks = tasksView(ch, t, state, host, me, names);
+  if (t.faces) v.faces = host ? fillAll(t.faces, fill) : (me ? { [me]: fill(t.faces[me]) } : {});
+  if (host) v.host = hostView(ch, t, state, names);
+  return v;
+}
+
+function cardView(ch, t, state, id, fill) {
+  const c = ch.cards[id] || {}, x = t.cards?.[id] || {};
+  let desc = x.desc || '';
+  if (c.hint) {
+    const vals = ch.tokenGroups[c.hint.group].values;
+    const v = c.hint.at === 'first' ? vals[0] : vals[vals.length - 1];
+    const got = (state.cards.tokens[c.hint.group] || []).includes(v);
+    desc = desc.replace('{hint}', got ? v : '？？？');
+  }
+  return { id, kind: c.kind, name: fill(x.name || id), desc: fill(desc), img: x.img || null };
+}
+
+function tasksView(ch, t, state, host, me, names) {
+  const T = state.tasks;
+  const list = (ch.tasks || []).filter(id => T.published[id]).map(id => {
+    const subs = Object.fromEntries(Object.entries(T.subs[id] || {}).map(([pc, s]) => [pc, (host || pc === me) ? s : { verdict: s.verdict }]));
+    return { id, title: t.tasks[id].title, done: !!T.done[id], subs };
+  });
+  // 汤底：任务完成一个，揭晓对应的一块；宣读之后全部给
+  const S = t.sealed || { tasks: {} }, reveal = [];
+  for (const id of ch.tasks || []) if ((T.done[id] || T.truth) && S.tasks[id])
+    reveal.push({ task: id, title: t.tasks[id].reveal, rows: Object.entries(S.tasks[id]).map(([pc, x]) => ({ pc, name: names[pc], text: x })) });
+  const truth = T.truth ? { title: S.truthTitle, text: fillNames(S.truth, names) } : null;
+  // 还没发布的任务，玩家端连有没有都不知道
+  return { list, truth, reveal, all: !host ? null : (ch.tasks || []).map(id => ({ id, title: t.tasks[id].title, published: !!T.published[id], done: !!T.done[id] })) };
+}
+
+// 主持人才有的：每个座位的真实状态、汤底速查、提示
+function hostView(ch, t, state, names) {
+  const h = { notes: t.hostNotes || {} };
+  if (t.host) h.sheet = { ...t.host, byPc: fillAll(t.host.byPc || {}, s => s), names };
+  if (t.sealed) h.sealed = { tasks: Object.fromEntries(Object.entries(t.sealed.tasks).map(([id, rows]) => [id, { title: t.tasks[id].reveal, rows }])), truth: fillNames(t.sealed.truth, names) };
+  if (state.hide) h.hideLocked = state.hide.locked;
+  return h;
+}
+
+export function fillNames(s, names) {
+  return String(s ?? '').replace(/\{(pc\.[a-z0-9]+)\}/g, (_, id) => names[id] || '');
+}
+const fillAll = (o, f) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, f(v)]));
