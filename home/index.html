@@ -95,7 +95,6 @@ button, nav, .bar, .logo, .vtabs, .jcard, .thumb, label { user-select: none; -we
 .side__item.is-on { background: #fff; color: var(--ink); box-shadow: 0 8px 20px -12px rgba(96,120,210,.6); }
 .side__item em { margin-left: auto; font: 500 13px var(--font-mono); font-style: normal; display: inline-block; }
 .dot { width: 10px; height: 10px; border-radius: 50%; background: conic-gradient(#9fe7ff, #c9a8ff, #ffb3d9, #9ff0c8, #9fe7ff); flex: none; }
-.dot--trpg { background: #6f8cff; } .dot--soup { background: #3bb3b0; } .dot--jbs { background: #e27bb7; }
 .lib { position: absolute; left: 316px; right: 40px; top: 20px; bottom: 40px; }
 .lib__empty { position: absolute; inset: 0; display: grid; place-items: center; }
 .orbwrap { position: relative; display: grid; justify-items: center; gap: 26px; }
@@ -840,9 +839,6 @@ html.cur-text .cur, html.cur-text .cur-o { opacity: 0 !important; }
     <aside class="side" aria-label="筛选">
       <label class="search"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg><span class="vh">搜索</span><input id="q" type="search" placeholder="搜索" autocomplete="off"><span class="ui-kbd">/</span></label>
       <button class="side__item is-on" type="button" data-f="all"><span class="dot"></span>全部<em id="n-all">0</em></button>
-      <button class="side__item" type="button" data-f="trpg"><span class="dot dot--trpg"></span>跑团<em id="n-trpg">0</em></button>
-      <button class="side__item" type="button" data-f="soup"><span class="dot dot--soup"></span>海龟汤<em id="n-soup">0</em></button>
-      <button class="side__item" type="button" data-f="jbs"><span class="dot dot--jbs"></span>剧本杀<em id="n-jbs">0</em></button>
     </aside>
     <div class="lib">
       <div class="lib__empty" id="empty">
@@ -851,7 +847,7 @@ html.cur-text .cur, html.cur-text .cur-o { opacity: 0 !important; }
           <div class="orb" id="orb">
             <div class="orb__body" id="orbbody">
               <span class="bub" id="orbskin"></span>
-              <span class="orb__t irid" id="orbt">跑团 · 海龟汤 · 剧本杀</span>
+              <span class="orb__t irid" id="orbt">剧本</span>
               <form class="urlf" autocomplete="off"><input class="urlin" type="url" placeholder="粘贴网址" aria-label="网址"><button type="submit" aria-label="添加"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 5.5 15.5 10 11 14.5"/></svg></button></form>
               <button class="pickimg" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="14" height="12" rx="2.5"/><circle cx="8" cy="8.5" r="1.5"/><path d="m4 15 4.5-4.5 3 3L14 11l3 3"/></svg>选择图片</button>
             </div>
@@ -924,7 +920,6 @@ let ADDR = BOOT ? (BOOT.lan?.urls?.[0] || location.origin + '/p') : 'http://192.
 let QR = typeof BOOT?.lan?.qr === 'string' && BOOT.lan.qr.startsWith('data:image/svg+xml;base64,') ? atob(BOOT.lan.qr.split(',')[1]) : '';
 const WAN = BOOT?.wan && typeof BOOT.wan === 'object' ? BOOT.wan : null;
 const NETS = (Array.isArray(BOOT?.lan?.list) ? BOOT.lan.list : []).filter(x => typeof x?.qr === 'string' && x.qr.startsWith('data:image/svg+xml;base64,') && typeof x.url === 'string');
-const TYPES = { trpg: '跑团', soup: '海龟汤', jbs: '剧本杀' };
 const S = { lvl: 0, view: 'lib', items: [], cur: null, busy: false, f: 'all', q: '', posts: [], log: [], players: [], seats: {}, table: null, answers: {}, requests: [], chats: {}, chatRead: {}, chatOpen: '', seatIds: {}, auction: null, skill: '', bp: 0, hid: false, onlySeated: false, flowDice: false, hideNotes: true };
 
 /* ---------- 画布 ---------- */
@@ -1121,9 +1116,8 @@ const swell = on => { if (!S.items.length) { gsap.to(orb, { scale: on ? 1.12 : 1
 
 /* ---------- 剧本库 ---------- */
 const grid = $('#grid'), add = $('#addtile'), tbl = $('#tbl'), file = $('#file');
-const guess = (title, text) => { const s = title + '\n' + text.slice(0, 6000); return /海龟汤|汤面|汤底/.test(s) ? 'soup' : /剧本杀|人物剧本|DM ?手册|主持人手册/.test(s) ? 'jbs' : 'trpg'; };
 const okSrc = s => typeof s === 'string' && (/^\/_blob\/[a-f0-9]{24}\.(jpg|png|webp|gif)$/.test(s) || (!SERVER && s.startsWith('blob:')));
-const norm = x => ({ id: txt(x?.id) || rid(), type: TYPES[x?.type] ? x.type : 'trpg', title: txt(x?.title) || '未命名', url: txt(x?.url), host: txt(x?.host), text: typeof x?.text === 'string' ? x.text.slice(0, 200000) : '',
+const norm = x => ({ id: txt(x?.id) || rid(), title: txt(x?.title) || '未命名', url: txt(x?.url), host: txt(x?.host), text: typeof x?.text === 'string' ? x.text.slice(0, 200000) : '',
   images: Array.isArray(x?.images) ? x.images.filter(okSrc).slice(0, 300) : [], hue: Math.abs(Number(x?.hue) | 0) % 360, qn: 0, state: x?.state === 'error' ? 'error' : 'ok',
   ...(isFlow(x?.flow) ? { flow: x.flow, play: x.play && typeof x.play === 'object' ? x.play : undefined } : {}),
   ...(x?.bundle ? { bundle: txt(x.bundle), bhash: txt(x.bhash) } : {}),
@@ -1148,11 +1142,9 @@ function cardEl(it) {
   h.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); h.blur(); } });
   h.addEventListener('blur', () => { if (h.contentEditable !== 'true') return; h.contentEditable = 'false'; const v = h.textContent.trim().slice(0, 80); if (v && v !== it.title) { it.title = v; persist(); } h.textContent = it.title; });
   const meta = el('p', 'jcard__meta' + (it.state === 'error' ? ' is-err' : ''), it.state === 'error' ? (it.url ? '没能抓取 · ' + it.host : '没能导入') : it.flow ? `${it.flow.steps.length} 步流程 · ${it.flow.roles.length} 个角色` : [it.host, it.text ? fmtLen(it.text.length) : '', it.images.length === 1 ? '1 张图' : ''].filter(Boolean).join(' · ') || ' ');
-  const seg = el('div', 'seg');
-  for (const [k, v] of Object.entries(TYPES)) seg.append(btn('seg__b' + (it.type === k ? ' is-on' : ''), v, e => { it.type = k; $$('.seg__b', seg).forEach(b => b.classList.toggle('is-on', b === e.currentTarget)); persist(); counts(); applyFilter(); gsap.fromTo(e.currentTarget, { scale: .85 }, { scale: 1, duration: .6, ease: 'elastic.out(1,.4)' }); }));
   const foot = el('div', 'jcard__foot'), act = el('div', 'jcard__act'), prog = hasProg(it), go_ = btn('btn btn--primary jcard__go', prog ? '继续游玩' : '开始游玩', () => openTable(it.id, true));
   if (it.state === 'loading') go_.disabled = true;
-  foot.append(seg); act.append(go_);
+  act.append(go_);
   if (prog) { const re = cf(btn('ghost jcard__re', '从头开始'), '确认从头开始', () => { S.cur = it; restart(it); }); act.append(re); }
   foot.append(act);
   const x = btn('jcard__x', null, () => removeItem(it.id, a)); x.setAttribute('aria-label', '移除'); x.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
@@ -1163,9 +1155,9 @@ const tilt = c => { gsap.set(c, { transformPerspective: 1000 }); const qy = gsap
   c.addEventListener('pointerleave', () => { qy(0); qx(0); }); };
 const refresh = it => { const old = findNode(it.id); if (!old) return; const n = cardEl(it); old.replaceWith(n); applyFilter(); const c = mid(n); burst(c.x, c.y - 40, 30, 12); gsap.from(n, { scale: .92, duration: .8, ease: 'elastic.out(1,.5)' }); };
 const roll_ = (n, v) => { const o = { v: +n.textContent || 0 }; if (o.v === v) return; gsap.to(o, { v, duration: .9, ease: 'power2.out', onUpdate: () => { n.textContent = Math.round(o.v); } }); gsap.fromTo(n, { scale: 1.8 }, { scale: 1, duration: .8, ease: 'elastic.out(1,.4)' }); };
-const counts = () => { roll_($('#n-all'), S.items.length); for (const k of Object.keys(TYPES)) roll_($('#n-' + k), S.items.filter(i => i.type === k).length); };
+const counts = () => { roll_($('#n-all'), S.items.length); };
 const applyFilter = () => $$('.jcard', grid).forEach(c => { const it = S.items.find(x => x.id === c.dataset.id); if (!it) return;
-  c.hidden = (S.q && !(it.title.includes(S.q) || it.host.includes(S.q))) || (S.f !== 'all' && it.type !== S.f); });
+  c.hidden = (S.q && !(it.title.includes(S.q) || it.host.includes(S.q))) ; });
 
 const chipFly = (labels, from, to) => new Promise(done => { const tl = gsap.timeline({ onComplete: done });
   labels.slice(0, 6).forEach((t, i) => { const c = el('div', 'fchip'); c.append(el('i'), document.createTextNode(t)); document.body.appendChild(c);
@@ -1196,9 +1188,9 @@ async function place(items, from, labels) {
 async function addLink(raw, from) {
   let u; try { u = new URL(/^https?:\/\//i.test(raw.trim()) ? raw.trim() : 'https://' + raw.trim()); if (!u.hostname.includes('.')) throw 0; } catch (_) { return toast('这不像一个网址'); }
   const host = u.hostname.replace(/^www\./, '');
-  const it = { id: rid(), type: 'trpg', title: host, url: u.href, host, text: '', images: [], hue: hash(u.href) % 360, qn: 0, state: 'loading' };
+  const it = { id: rid(), title: host, url: u.href, host, text: '', images: [], hue: hash(u.href) % 360, qn: 0, state: 'loading' };
   await place([it], from, [host]);
-  try { const d = await api.fetchUrl(u.href); Object.assign(it, { title: txt(d.title) || host, text: typeof d.text === 'string' ? d.text : '', images: (d.images || []).filter(okSrc), state: 'ok' }); it.type = guess(it.title, it.text); it.hue = hash(it.title) % 360; }
+  try { const d = await api.fetchUrl(u.href); Object.assign(it, { title: txt(d.title) || host, text: typeof d.text === 'string' ? d.text : '', images: (d.images || []).filter(okSrc), state: 'ok' }); it.hue = hash(it.title) % 360; }
   catch (e) { it.state = 'error'; toast(e.code === 'preview' ? '预览页抓不了网址' : '这个网址没抓下来'); }
   refresh(it); persist(); counts();
 }
@@ -1222,12 +1214,12 @@ async function addFiles(files, from, tag) {
   files = [...files]; const imgs = files.filter(f => /^image\//.test(f.type)), pk = files.filter(f => /\.(jbs|json)$/i.test(f.name));
   if (!imgs.length && !pk.length) return toast('只能放图片或剧本包');
   const items = [], labels = [];
-  if (imgs.length) { const name = imgs[0].name.replace(/\.[^.]+$/, ''); items.push({ id: rid(), type: 'trpg', title: imgs.length > 1 ? `图片 ${imgs.length} 张` : name, url: '', host: '', text: '', images: [], hue: R(0, 360) | 0, qn: 0, state: 'loading', _files: imgs }); labels.push(...imgs.map(f => f.name)); }
+  if (imgs.length) { const name = imgs[0].name.replace(/\.[^.]+$/, ''); items.push({ id: rid(), title: imgs.length > 1 ? `图片 ${imgs.length} 张` : name, url: '', host: '', text: '', images: [], hue: R(0, 360) | 0, qn: 0, state: 'loading', _files: imgs }); labels.push(...imgs.map(f => f.name)); }
   for (const f of pk) { let d = null; try { d = JSON.parse(await f.text()); } catch (_) {}
     const title = txt(d?.title) || f.name.replace(/\.(jbs|json)$/i, ''), story = Array.isArray(d?.story) ? d.story.map(txt) : [txt(d?.story)];
     const text = [txt(d?.tagline), txt(d?.intro), ...story].filter(Boolean).join('\n');
     const needMedia = hasDataImgs(d);
-    const it = { id: rid(), type: TYPES[d?.type] ? d.type : guess(title, text + (d?.characters ? ' 人物剧本' : '')), title, url: '', host: '', text, images: Array.isArray(d?.images) ? d.images.filter(okSrc).slice(0, 300) : [], hue: hash(title) % 360, qn: 0, state: !d ? 'error' : needMedia ? 'loading' : 'ok' };
+    const it = { id: rid(), title, url: '', host: '', text, images: Array.isArray(d?.images) ? d.images.filter(okSrc).slice(0, 300) : [], hue: hash(title) % 360, qn: 0, state: !d ? 'error' : needMedia ? 'loading' : 'ok' };
     if (isFlow(d)) { it.flow = d; const seen = new Set(it.images); for (const s of d.steps) for (const b of s.blocks || []) if (b.t === 'image') { const u = srcOfBlk(d, b); if (okSrc(u) && !seen.has(u)) { seen.add(u); it.images.push(u); } } }
     if (needMedia) it._rawPk = d; if (tag?.[f.name]) Object.assign(it, tag[f.name]);
     items.push(it); labels.push(f.name); }
@@ -1469,7 +1461,7 @@ function syncTable(it) {
         ...(money ? { silver: `${moneyOf(it, r.name).toLocaleString()} ${f.silver.unit || ''}`.trim(), silverN: moneyOf(it, r.name) } : {}), ...((money || !f.silver) ? { items: [...p.items[r.name]], itemInfo: Object.fromEntries(p.items[r.name].map(n => [n, itemText(f, n)])), itemUse: Object.fromEntries(p.items[r.name].map(n => [n, useOptions(f, n, r.name).map(o => ({ i: o.i, for: o.for, on: o.on }))])) } : {}) }; } }
   const lv = liveOf(it), cov = (f && f.cover && typeof f.cover === 'object') ? f.cover : {};
   api.table({ pickOpen: liveOf(it).pickOpen !== false, pickText: f?.pickText || '请各位选择自己的角色', foes: f ? foesNow(it) : [], shared: f?.shared || '', kinds: f?.items ? Object.fromEntries(Object.entries(f.items).map(([k, v]) => [k, { kind: v.kind || '道具', desc: v.desc || '' }])) : {}, glossary, outTitle: f?.death?.outTitle || '', key: `${it.id}:${lv.session}`, title: it.title, phase: lv.started ? (['pick', 'play'].includes(lv.phase) ? lv.phase : 'play') : 'lobby', dice: f ? !!f.dice : it.type === 'trpg', pick: S.pickAt || 0, stats,
-    cover: { title: cov.title || it.title, subtitle: cov.subtitle || f?.tagline || it.host || '', players: cov.players || f?.players || '', duration: cov.duration || '', genre: cov.genre || TYPES[it.type] || '', intro: cov.intro || '' },
+    cover: { title: cov.title || it.title, subtitle: cov.subtitle || f?.tagline || it.host || '', players: cov.players || f?.players || '', duration: cov.duration || '', genre: cov.genre || '', intro: cov.intro || '' },
     roles: f ? openRoles(it).map(r => ({ name: r.name, tag: r.tag || '', intro: r.intro || '', detail: r.detail || '', brief: initTxt(f, r.stats) })) : [] }); }
 /* 开局阶段：大厅 → 开场展示 → 选角色 → 游戏中，主持人推进 */
 /* 开放的角色：主持人裁定里写了 roles 的，只开放那几个 */
@@ -1703,22 +1695,6 @@ function addrBox(qrEl) {
     code.addEventListener('click', next); code.addEventListener('keydown', e => { if (e.key === 'Enter') next(); }); }
   return ad; }
 const sel = n => { const r = document.createRange(); r.selectNodeContents(n); const g = getSelection(); g.removeAllRanges(); g.addRange(r); toast('已选中'); };
-const soupSplit = t => { const i = t.search(/汤底[:：]?/); const face = (i < 0 ? t : t.slice(0, i)).replace(/^[\s\S]*?汤面[:：]?/, '').trim(); return { face: face || t.slice(0, i < 0 ? undefined : i).trim(), bottom: i < 0 ? '' : t.slice(i).replace(/^汤底[:：]?/, '').trim() }; };
-function soupPanes(it) {
-  const sp = soupSplit(it.text);
-  const a = el('section', 'pane'); a.append(paneH('汤面', pushBtn('发布汤面', { kind: 'text', title: '汤面', text: sp.face || it.title })));
-  a.append(el('p', 'face', sp.face || '没有文字，可以发布图片'));
-  if (it.images.length) { const fp = el('div', 'facepics'); it.images.forEach(src => fp.append(thumbBtn(src, it.title))); a.append(fp); }
-  const b = el('section', 'pane'); b.append(paneH('回答'));
-  const ans = el('div', 'answers'), qn = el('div', 'qn', `已问 ${it.qn || 0} 次`);
-  ['是', '不是', '无关', '是也不是'].forEach(v => ans.append(cf(btn('ans ans--' + v, v), '确认：' + v, ev => { it.qn = (it.qn || 0) + 1; qn.textContent = `已问 ${it.qn} 次`;
-    const t = ev.currentTarget, c = mid(t); burst(c.x, c.y, 30, 16); gsap.fromTo(t, { scale: .9 }, { scale: 1, duration: .7, ease: 'elastic.out(1,.35)' });
-    push({ kind: 'answer', text: v, n: it.qn }, { text: `第 ${it.qn} 问：${v}` }); })));
-  b.append(ans, qn);
-  if (sp.bottom) { const rv = cf(btn('btn btn--primary glow', '揭晓汤底'), '确认揭晓', ev => { const c = mid(ev.currentTarget); burst(c.x, c.y, 60, 40); fizzAt(c.x, c.y, 60); push({ kind: 'reveal', title: '汤底', text: sp.bottom }, { text: '揭晓汤底' }); });
-    const bt = el('p', 'bottom', sp.bottom); bt.tabIndex = 0; b.append(rv, bt); }
-  const ol = el('ol', 'log'); ol.id = 'log'; b.append(ol);
-  return [a, b]; }
 function openPeek() { const old = $('#peek'); if (old) { old.remove(); return; }
   const d = el('aside', 'peek'), h = el('div', 'peek__h'), tabs = el('div', 'peek__tabs'), fr = el('iframe', 'peek__f'); d.id = 'peek'; fr.title = '玩家视角';
   const list = () => S.players.length ? S.players : [{ id: 'peek', name: '还没有玩家' }]; let cur = list().some(x => x.id === S.peekId) ? S.peekId : list()[0].id;
@@ -1741,8 +1717,7 @@ function renderTable() {
   head.append(back, h, phaseBar(it), el('span', 'tb__sp'), dock);
   const bodyEl = el('div', 'tb__body');
   if (it.flow) { bodyEl.classList.add('is-flow'); bodyEl.append(flowPane(it), rolesPane(it)); }
-  else if (it.type === 'soup') bodyEl.append(...soupPanes(it));
-  else bodyEl.append(matPane(it), it.type === 'trpg' ? dicePane() : logPane('记录'));
+  else bodyEl.append(matPane(it), dicePane());
   tbl.append(head, bodyEl);
   if (it.flow) { renderStep(it, true); renderRoles(it); }
   renderReqs(); renderLog(); renderPlayers(); renderPosts(); markLive(); syncTable(it);
@@ -1754,7 +1729,7 @@ function renderPrep(it) {
   const head = el('div', 'tb__head'), back = btn('back', null, () => go('lib'));
   back.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg>'; back.append('剧本库'); head.append(back);
   const body = el('div', 'prep'), card = el('section', 'prep__cover'); card.style.setProperty('--h', it.hue);
-  card.append(el('span', 'prep__genre', cov.genre || TYPES[it.type] || ''), el('h1', 'prep__title irid', cov.title || it.title));
+  card.append(el('span', 'prep__genre', cov.genre || ''), el('h1', 'prep__title irid', cov.title || it.title));
   const sub = cov.subtitle || f?.tagline || ''; if (sub) card.append(el('p', 'prep__sub', sub));
   const meta = el('div', 'prep__meta'); [cov.players || f?.players, cov.duration, f?.roles?.length ? `${f.roles.length} 个角色` : '', f ? `${f.steps.length} 步` : ''].filter(Boolean).forEach(t => meta.append(el('span', 'chipx', t))); if (meta.children.length) card.append(meta);
   if (cov.intro) { const ib = el('div', 'prep__intro'); ib.append(el('h2', '', '前情提要'), el('p', '', cov.intro)); card.append(ib); }
@@ -2740,10 +2715,6 @@ const DEFAULT_BGM = {
     melody: '5 - 3 - 1 - 2 3 | 5 - - - 0 0 0 0 | 6 - 5 - 3 - 2 1 | 2 - - - 0 0 0 0' },
   trpg: { id: 'trpg', name: '迷雾', bpm: 70, key: 'E', lead: 'zheng', chords: '6 4 1 5', bass: 'x...x...', perc: { tick: '..x...x.' },
     melody: '6, - 1 - 3 - 2 1 | 7, - - - 0 0 0 0 | 6, - 7, - 1 - 3 - | 2 - - - 0 0 0 0' },
-  soup: { id: 'soup', name: '一碗汤', bpm: 92, key: 'F', lead: 'flute', chords: '1 4 5 1', bass: 'x...x...', perc: { wood: 'x..x..x.' },
-    melody: '1 2 3 5 3 - 2 1 | 2 - - - 0 0 0 0 | 3 5 6 5 3 - 2 3 | 1 - - - 0 0 0 0' },
-  jbs: { id: 'jbs', name: '真相之前', bpm: 64, key: 'D', lead: 'zheng', chords: '6 3 4 5', bass: 'x.......', perc: { kick: 'x...x...' },
-    melody: '6, - - - 3 - 2 - | 1 - 7, - 0 0 0 0 | 6, - 1 - 2 - 3 - | 3 - - - 0 0 0 0' },
 };
 const BGM = (() => {
   let ctx = null, master = null, send = null, cur = null, fading = [], timer = 0, on = false, want = null;
@@ -2798,7 +2769,7 @@ const BGM = (() => {
     get on() { return on; } }; })();
 const actTrack = it => { const f = it?.flow, tracks = f?.bgm?.tracks; if (!it) return DEFAULT_BGM.home;
   if (Array.isArray(tracks) && tracks.length) { const act = f.steps[playOf(it).step]?.act; return tracks.find(t => Array.isArray(t.acts) && t.acts.includes(act)) || tracks[0]; }
-  return DEFAULT_BGM[it.type] || DEFAULT_BGM.trpg; };
+  return DEFAULT_BGM.trpg; };
 const syncBgm = () => BGM.set(S.view === 'table' && S.cur ? actTrack(S.cur) : DEFAULT_BGM.home);
 $('#mus').addEventListener('click', () => { syncBgm(); BGM.toggle(); const c = mid($('#mus')); burst(c.x, c.y, 22, 14); });
 try { if (localStorage.getItem('jbs.bgm') === '1') addEventListener('pointerdown', function once() { removeEventListener('pointerdown', once); if (!BGM.on) { syncBgm(); BGM.toggle(); } }); } catch (_) {}
