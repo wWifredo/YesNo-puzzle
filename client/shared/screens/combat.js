@@ -492,15 +492,18 @@ function toolPick(t) {
   }))), tap(h('button', { class: 'btn ghost press' }, L().toolCancel || '✕'), closeModal)]);
 }
 
-// ---------- 技能栏：三个人都有什么，点开看 ----------
+// ---------- 技能栏：三个人各自的技能和道具（道具用不同底色区分），点开看 ----------
 let skillSig = '';
 function skills() {
   const K = V.kit || {};
-  const sig = JSON.stringify(Object.entries(K).map(([pc, x]) => [pc, x.skills.map(s => s.id)]));
+  const sig = JSON.stringify(Object.entries(K).map(([pc, x]) => [pc, x.skills.map(s => s.id), x.items.map(i => i.id)]));
   if (sig === skillSig) return;
   skillSig = sig;
-  const rows = Object.entries(K).filter(([, x]) => x.skills.length).map(([pc, x]) => h('div', { class: 'sp-row' }, h('span', { class: 'sp-who' }, nameOf(pc)),
-    h('span', { class: 'sp-list' }, x.skills.map(s => tap(h('button', { class: 'sp-skill press' }, img(s.art), s.name), () => openModal([cardEl({ name: s.name, grade: s.badge || s.grade, text: s.effect, art: s.art })]))))));
+  const rows = Object.entries(K).filter(([, x]) => x.skills.length || x.items.length).map(([pc, x]) => h('div', { class: 'sp-row' }, h('span', { class: 'sp-who' }, nameOf(pc)),
+    h('span', { class: 'sp-list' }, [
+      ...x.skills.map(s => tap(h('button', { class: 'sp-skill press' }, img(s.art), s.name), () => openModal([cardEl({ name: s.name, grade: s.badge || s.grade, text: s.effect, art: s.art })]))),
+      ...x.items.map(it => tap(h('button', { class: 'sp-skill is-item press' }, img(it.art), it.name), () => openModal([cardEl({ name: it.name, grade: it.grade, text: it.desc, art: it.art })]))),
+    ])));
   $('#cbSkills').classList.toggle('show', rows.length > 0);
   $('#cbSkills').replaceChildren(...rows);
 }

@@ -69,7 +69,7 @@ function status(v, J) {
     hpSeen[p.pc] = p.hp;
     return h('div', { class: 'st' + (p.role === 'doing' ? ' on' : '') },
       h('span', { class: 'nm' }, p.name), p.title ? h('span', { class: 'ttl' }, p.title) : '', hp,
-      h('span', { class: 'sk' }, '技能 ×' + p.skills),
+      h('span', { class: 'sk' }, p.skills || !p.items ? '技能 ×' + p.skills + (p.items ? ' · 道具 ×' + p.items : '') : '道具 ×' + p.items),
       p.role ? h('span', { class: 'role' + (p.role === 'doing' ? ' act' : '') }, J.lines[p.role] || '') : '');
   }));
 }
@@ -272,20 +272,27 @@ function floatTip(x, y, text) {
   setTimeout(() => { t.classList.remove('on'); setTimeout(() => t.remove(), 350); }, 2000);
 }
 
-// ---------- 技能栏：三个人各自领悟了什么，点开看详情 ----------
+// ---------- 技能栏：三个人各自领悟的技能与持有的道具（道具用不同底色区分），点开看详情 ----------
 let skillSig = '';
 function skills(v) {
   const K = v.kit || {};
-  const any = Object.values(K).some(x => x.skills.length);
+  const any = Object.values(K).some(x => x.skills.length || x.items.length);
   $('#skillsPanel').classList.toggle('show', any);
-  const sig = JSON.stringify(Object.entries(K).map(([pc, x]) => [pc, x.skills.map(s => s.id + s.art)]));
+  const sig = JSON.stringify(Object.entries(K).map(([pc, x]) => [pc, x.skills.map(s => s.id + s.art), x.items.map(i => i.id + i.art)]));
   if (sig === skillSig) return;
   skillSig = sig;
   const name = pc => V.journey?.people.find(p => p.pc === pc)?.name || '';
-  $('#skillsRows').replaceChildren(...Object.entries(K).map(([pc, x]) => h('div', { class: 'sp-row' },
-    h('span', { class: 'sp-who' }, name(pc)),
-    h('span', { class: 'sp-list' }, x.skills.length ? x.skills.map(s => tap(h('span', { class: 'sp-skill press' }, img(s.art), s.name + '（' + s.grade + '）'),
-      () => openModal([skillCard(s), h('div', { class: 'am-from' }, name(pc) + ' 已获得')]))) : '暂无'))));
+  $('#skillsRows').replaceChildren(...Object.entries(K).map(([pc, x]) => {
+    const chips = [
+      ...x.skills.map(s => tap(h('span', { class: 'sp-skill press' }, img(s.art), s.name + '（' + s.grade + '）'),
+        () => openModal([skillCard(s), h('div', { class: 'am-from' }, name(pc) + ' 已获得')]))),
+      ...x.items.map(it => tap(h('span', { class: 'sp-skill is-item press' }, img(it.art), it.name + '（' + it.grade + '）'),
+        () => openModal([itemCard(it), h('div', { class: 'am-from' }, name(pc) + ' 已获得')]))),
+    ];
+    return h('div', { class: 'sp-row' },
+      h('span', { class: 'sp-who' }, name(pc)),
+      h('span', { class: 'sp-list' }, chips.length ? chips : '暂无'));
+  }));
 }
 
 // ---------- 主持人面板：进度、进入重聚、全部技能图鉴 ----------

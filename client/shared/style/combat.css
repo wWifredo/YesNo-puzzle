@@ -264,6 +264,8 @@ button{ cursor:pointer; font-family:inherit; }
 .sp-skill{ display:inline-flex; align-items:center; gap:6px; min-height:44px; background:var(--panel2); border:1.5px solid var(--edge2); color:var(--ink); border-radius:8px; padding:4px 10px 4px 5px; font-size:14.5px; }
 .sp-skill img{ width:30px; height:30px; object-fit:cover; border-radius:5px; }
 .sp-skill:hover{ border-color:var(--gold2); color:var(--gold2); }
+.sp-skill.is-item{ background:rgba(36,98,112,.38); border-color:#58b8c8; }
+.sp-skill.is-item:hover{ border-color:#8ce0ee; color:#d8f8ff; }
 
 /* 技能卡（详情、拍板） */
 .skill-card{ text-align:left; border:2px solid var(--gold); border-radius:12px; background:var(--panel2); padding:15px 19px; box-shadow:0 12px 28px rgba(0,0,0,.4); }

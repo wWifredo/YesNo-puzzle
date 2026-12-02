@@ -197,6 +197,8 @@ button{ cursor:pointer; }
 .sp-skill{ display:inline-flex; align-items:center; gap:6px; min-height:44px; background:var(--paper2); border:1.5px solid var(--gold); border-radius:8px; padding:4px 10px 4px 5px; cursor:pointer; }
 .sp-skill img{ width:30px; height:30px; object-fit:cover; border-radius:5px; }
 .sp-skill:hover{ box-shadow:0 4px 10px rgba(80,60,20,.25); color:var(--verm); }
+.sp-skill.is-item{ background:#e6f2ef; border-color:var(--teal); color:#1f4f4a; }
+.sp-skill.is-item:hover{ box-shadow:0 4px 10px rgba(31,79,74,.22); color:#143834; }
 
 /* 主持人面板 */
 #jHostPanel{ width:min(860px, 96vw); margin:36px auto 0; background:rgba(253,248,236,.96); border:2px dashed var(--edge2); border-radius:8px; padding:20px 24px; }

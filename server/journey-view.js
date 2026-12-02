@@ -30,7 +30,7 @@ export function journeyView(story, T, t, ch, state, who, nm) {
     phase: J.phase,
     lines: pick(L, ['pick', 'who', 'pickRoute', 'doing', 'watching', 'done', 'notYet', 'advance', 'confirmPick', 'confirmRoute', 'confirmOpt']),
     people: story.pcs.map(p => ({
-      pc: p.id, name: nm(p.id), hp: state.party.pcs[p.id].hp, skills: state.kit.skills[p.id].length,
+      pc: p.id, name: nm(p.id), hp: state.party.pcs[p.id].hp, skills: state.kit.skills[p.id].length, items: state.kit.items[p.id].length,
       title: done[p.id]?.title || null,
       img: done[p.id]?.portrait || art(t.base?.[p.id]),
       done: !!done[p.id],
