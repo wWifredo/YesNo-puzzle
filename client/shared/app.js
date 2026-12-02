@@ -5,6 +5,7 @@ import { $, h } from './dom.js';
 import { connect } from './net.js';
 import { play, toast, idle } from './beats.js';
 import { setupSettings, setBgm } from './settings.js';
+import { setupPresence } from './presence.js';
 import lobby from './screens/lobby.js';
 import gate from './screens/gate.js';
 import room from './screens/room.js';
@@ -45,9 +46,14 @@ export function start({ host }) {
     host,
     onState: s => $('#netDot')?.classList.toggle('off', s !== 'online'),
     // 消息按到达顺序一条条处理；要换场景时，先等上一幕的节拍（叙述、大字卡）播完
-    onMessage(m) { chain = chain.then(() => apply(m)).catch(e => console.error(e)); },
+    onMessage(m) {
+      if (m.fx) return presence?.receive(m.fx); // 别人的鼠标和特效：不排队，来了就画
+      chain = chain.then(() => apply(m)).catch(e => console.error(e));
+    },
   });
   ctx.me = net.me;
+  // 在场感只在玩家和旁观者的页面上；主持人的画面不一样，不发也不收
+  const presence = host ? null : setupPresence(net);
 
   async function apply(m) {
     if (pickScreen(m.view) !== screenKey && screenKey) await idle();
@@ -74,7 +80,7 @@ export function start({ host }) {
     document.body.dataset.theme = t;
   }
 
-  setupSettings(ctx);
+  setupSettings(ctx, presence ? [presence.toggle()] : []);
   document.body.classList.toggle('host-on', host);
 }
 

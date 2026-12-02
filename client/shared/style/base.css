@@ -118,7 +118,7 @@ button, .tap{ min-height:44px; min-width:44px; }
 
 
 /* ---------- 被砸中：整屏一震 + 玻璃裂纹（fx/crack.js） ---------- */
-.fx-hit{ position:fixed; inset:0; z-index:90; pointer-events:none;
+.fx-hit{ position:fixed; inset:0; z-index:305; pointer-events:none;
   background:radial-gradient(ellipse at center, rgba(255,255,255,0) 45%, rgba(190,30,20,.38) 100%);
   animation:fxRed .5s ease-out; transition:opacity 1.2s ease; }
 .fx-hit.fade{ opacity:0; }
@@ -134,3 +134,32 @@ button, .tap{ min-height:44px; min-width:44px; }
 @keyframes fxJolt{
   0%{ transform:translate(0,0); } 12%{ transform:translate(-14px,9px) rotate(-.6deg); } 26%{ transform:translate(12px,-8px) rotate(.5deg); }
   42%{ transform:translate(-8px,5px); } 60%{ transform:translate(5px,-3px); } 80%{ transform:translate(-2px,1px); } 100%{ transform:none; } }
+
+/* ---------- 在场感：别人的鼠标、点击特效（presence.js、fx/burst.js） ---------- */
+/* 叠在所有画面（包括全黑转场）上面，但不挡点击 */
+#cursors{ position:fixed; inset:0; z-index:310; pointer-events:none; overflow:hidden; }
+.rcur{ position:absolute; left:0; top:0; transition:transform .12s linear, opacity .5s ease; opacity:0; will-change:transform; }
+.rcur.in{ opacity:1; }
+.rcur.idle{ opacity:.18; }
+.rcur.watcher .rcur-name{ opacity:.85; }
+.rcur-arrow{ width:20px; height:24px; display:block; filter:drop-shadow(0 2px 3px rgba(0,0,0,.35)); transform-origin:2px 2px; }
+.rcur.tap .rcur-arrow{ animation:curTap .42s cubic-bezier(.3,1.8,.5,1); }
+@keyframes curTap{ 0%{ transform:scale(1); } 30%{ transform:scale(.62, .78); } 100%{ transform:scale(1); } }
+.rcur-name{ position:absolute; left:16px; top:18px; white-space:nowrap; font-size:12px; font-weight:800; color:#fff; padding:2px 8px; border-radius:9px;
+  box-shadow:0 2px 6px rgba(0,0,0,.25); letter-spacing:1px; }
+#fxCanvas{ position:fixed; inset:0; width:100vw; height:100vh; z-index:312; pointer-events:none; }
+.fx-plus{ position:fixed; z-index:313; pointer-events:none; font-weight:900; font-size:22px; color:var(--c); transform:translate(-50%,-50%);
+  text-shadow:0 0 1px #fff, 0 2px 0 rgba(255,255,255,.9), 0 3px 8px rgba(0,0,0,.25); animation:plusUp 1.05s cubic-bezier(.2,1.5,.4,1) forwards; }
+@keyframes plusUp{
+  0%{ transform:translate(-50%,-50%) scale(.3); opacity:0; }
+  25%{ transform:translate(calc(-50% + var(--dx) * .3), -110%) scale(1.25, .85); opacity:1; }
+  45%{ transform:translate(calc(-50% + var(--dx) * .5), -150%) scale(.92, 1.08); }
+  100%{ transform:translate(calc(-50% + var(--dx)), -330%) scale(1); opacity:0; } }
+#settings .switch{ cursor:pointer; min-height:44px; }
+#settings .switch-text{ flex:1; }
+#settings .switch input{ position:absolute; opacity:0; width:1px; height:1px; }
+#settings .switch i{ width:40px; height:24px; border-radius:12px; background:rgba(120,100,80,.35); position:relative; transition:background .2s ease; flex:none; }
+#settings .switch i::after{ content:''; position:absolute; left:3px; top:3px; width:18px; height:18px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.3);
+  transition:transform .35s cubic-bezier(.3,1.7,.5,1); }
+#settings .switch input:checked + i{ background:var(--gold, #c99327); }
+#settings .switch input:checked + i::after{ transform:translateX(16px); }

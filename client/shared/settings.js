@@ -29,7 +29,7 @@ function fade(a, to, done) {
   requestAnimationFrame(step);
 }
 
-export function setupSettings(ctx) {
+export function setupSettings(ctx, extra = []) {
   const unlock = () => { if (unlocked) return; unlocked = true; setBgm(want); };
   document.addEventListener('pointerdown', unlock, { once: true });
   document.addEventListener('keydown', unlock, { once: true });
@@ -45,6 +45,7 @@ export function setupSettings(ctx) {
     : [['Enter', '组合 / 确认'], ['Y / N', '同意 / 拒绝'], ['1 / 2', '翻开卡组'], ['Esc', '关上弹出的东西']];
   const panel = h('div', { id: 'settings' },
     h('div', { class: 'row' }, h('span', {}, '♪'), range),
+    ...extra,
     h('div', { class: 'keys' }, keys.map(([k, d]) => h('div', {}, h('b', {}, k), d))),
   );
   const btn = h('button', { id: 'settingsBtn', 'aria-label': '设置' }, '⚙');

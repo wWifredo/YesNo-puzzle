@@ -35,6 +35,14 @@ export function connect({ host = false, follow = '', onMessage, onState }) {
       if (!r) return { error: 'offline' };
       return r.json().catch(() => ({ error: 'bad' }));
     },
+    // 在场感：鼠标和点击，丢了就丢了，不等回音
+    fx(m) {
+      fetch('/game/api/fx', {
+        method: 'POST', keepalive: true,
+        headers: { 'content-type': 'application/json', 'x-game-client': me.id, 'x-game-key': me.key },
+        body: JSON.stringify(m),
+      }).catch(() => {});
+    },
     async reset() { return fetch('/game/api/reset', { method: 'POST' }).then(r => r.json()).catch(() => ({ error: 'offline' })); },
     follow(pc) { followNow = pc; open(); },
   };
