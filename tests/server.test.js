@@ -99,3 +99,32 @@ test('第二章：汤面只给本人；汤底等任务完成才给玩家', () =>
   assert.equal(v.tasks.list[0].subs['pc.a'].text, undefined, '看不到别人填的答案');
   assert.deepEqual(s.last('p1').beats.at(-1).cast, ['隐藏任务 · 找到身份 —— 已完成']);
 });
+
+test('第三章个人线：大家都看得到走到哪，只有本人能点；「可获得」和技能图鉴只给主持人', async () => {
+  const s = setup();
+  const H = s.H;
+  // 跳到第三章（只看视图，不走前两章）
+  const { enterStage } = await import('../engine/core/stages.js');
+  const { MODULES } = await import('../engine/core/game.js');
+  const st = structuredClone(s.room.state);
+  const ctx = { state: st, story: E.story, emit() {}, stage: () => null, chapter: () => null };
+  st.phase = 'play';
+  enterStage(ctx, MODULES, 'ch3', 'ch3.lines');
+  s.room.state = st; s.room.push([]);
+  assert.equal(s.last('p0').view.journey.people[0].mine, true);
+  assert.equal(s.last('p0').view.journey.people[1].mine, false, '只能开始自己的线');
+  s.room.apply(s.P(0), { type: 'journey.begin', args: { pc: 'pc.a' } });
+  s.room.apply(s.P(0), { type: 'journey.route', args: { route: 'route.a.kungfu' } });
+  s.room.apply(s.P(0), { type: 'journey.next' });
+  const a = s.last('p0').view.journey, b = s.last('p1').view.journey, h = s.last('host').view;
+  assert.equal(a.cur.mine, true); assert.equal(b.cur.mine, false);
+  assert.ok(a.log.some(x => x.kind === 'say'));
+  assert.deepEqual(a.log, b.log, '旁观的人看到同样的经过');
+  assert.ok(a.options.length === 4 && !a.options[0].rewards, '玩家看不到选项能得到什么');
+  assert.ok(h.journey.options[0].rewards.length, '主持人看得到');
+  assert.ok(h.host.atlas.length === 3 && !s.last('p0').view.host);
+  assert.match(a.cur.name, /（猫）$/);
+  s.room.apply(s.P(0), { type: 'journey.choose', args: { choice: 'a.kungfu.1.a' } });
+  assert.ok(s.last('p1').beats.some(x => x.cast?.some(c => c.includes('获得技能'))));
+  assert.equal(s.last('p0').view.kit['pc.a'].skills[0].grade, 'A级');
+});

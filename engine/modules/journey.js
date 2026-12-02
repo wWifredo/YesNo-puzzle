@@ -94,7 +94,7 @@ function enterStep(ctx, J) {
   ctx.changes = [];
   ctx.run(st.run || [], { actor: J.cur });
   const changes = ctx.changes; ctx.changes = null;
-  J.hist.push({ step: st.id, choice: null, changes });
+  J.hist.push({ step: st.id, changes, choice: null, choiceChanges: [] });
   J.phase = st.choices?.length ? 'choose' : 'result';
   ctx.emit('journey.step', { pc: J.cur, route: J.route, step: st.id, changes });
 }
@@ -107,7 +107,7 @@ function resolve(ctx, J, opt, pre = []) {
   if (opt.bonus && ctx.test(opt.bonus.when, extra)) ctx.run(opt.bonus.run, extra);
   const changes = ctx.changes; ctx.changes = null;
   const h = J.hist[J.hist.length - 1];
-  h.choice = opt.id; h.changes = [...h.changes, ...changes];
+  h.choice = opt.id; h.choiceChanges = changes;
   J.phase = 'result';
   ctx.emit('journey.chosen', { pc: J.cur, route: J.route, step: h.step, choice: opt.id, changes });
 }

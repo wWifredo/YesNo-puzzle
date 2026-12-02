@@ -27,13 +27,14 @@ function beat(ev, { story, T, state, who }) {
   const ch = story.chapters.find(c => c.id === (ev.chapter || state.chapter));
   const t = T.chapters[ch?.id] || {};
   const S = T.system;
-  const names = Object.fromEntries(Object.entries(state.party.pcs).map(([id, p]) => [id, p.name]));
+  // 第三章起名字后面带物种（章节文案里写了 species 才带）
+  const names = Object.fromEntries(Object.entries(state.party.pcs).map(([id, p]) => [id, p.name + (t.species?.[id] ? `（${t.species[id]}）` : '')]));
   const fill = s => fillNames(s, names);
   const cardName = id => fill(t.cards?.[id]?.name || '');
   const host = who.role === 'host';
   const { kind, to, ...data } = ev;
   const b = { kind, data };
-  const casts = changes => (changes || []).flatMap(c => castOf(c, S, names, cardName));
+  const casts = changes => (changes || []).flatMap(c => castOf(c, S, names, cardName, T.kit));
 
   switch (kind) {
     case 'stage.enter': {
@@ -77,14 +78,29 @@ function beat(ev, { story, T, state, who }) {
     case 'task.done': return { ...b, cast: [t.tasks[ev.task].done] };
     case 'truth.revealed': return b;
     case 'host.note': return { ...b, cast: [t.hostNotes?.[ev.note] || ev.note] };
+    case 'kit.used': {
+      const it = T.kit.items[ev.item];
+      return { ...b, narr: it.useLine || null, cast: [S.used.replace('{pc}', names[ev.pc]).replace('{item}', it.name), ...casts(ev.changes)] };
+    }
+    case 'journey.step': case 'journey.chosen': return { ...b, cast: casts(ev.changes) };
+    case 'journey.refused': {
+      const c = ch.routes[state.journey.route].steps.flatMap(s => s.choices || []).find(x => x.id === ev.choice);
+      const sk = c?.need?.knows ? T.kit.skills[c.need.knows.skill].name : '';
+      return { ...b, narr: t.lines.needSkill.replace('{skill}', sk) };
+    }
+    case 'journey.done': return { ...b, cast: [S.lineDone.replace('{pc}', names[ev.pc]).replace('{title}', t.routes[ev.route].title)] };
+    case 'journey.all': return { ...b, cast: [S.allDone] };
     default: return b;
   }
 }
 
 const bigOf = (big, fill) => big ? { title: fill(big.title), sub: fill(big.sub) } : null;
 
-function castOf(c, S, names, cardName) {
+function castOf(c, S, names, cardName, kit) {
   const pc = id => names[id] || '';
+  if (c.type === 'learn') return [S.learn.replace('{pc}', pc(c.pc)).replace('{skill}', kit.skills[c.skill].name)];
+  if (c.type === 'item') return [S.item.replace('{pc}', pc(c.pc)).replace('{item}', kit.items[c.item].name)];
+  if (c.type === 'item-gone') return [];
   if (c.type === 'gain') return [S.gain.replace('{card}', cardName(c.card))];
   if (c.type === 'lose') return c.silent ? [] : [S[c.how === 'broken' ? 'broken' : 'gone'].replace('{card}', cardName(c.card))];
   if (c.type === 'hp') return [S.hp.replace('{pc}', pc(c.pc)).replace('{delta}', (c.delta > 0 ? '+' : '−') + Math.abs(c.delta))];

@@ -5,6 +5,9 @@
 //   - 主持人看不到谁藏在哪；玩家看得到队友藏在哪（同在一屋）
 //   - 汤面只给本人；汤底等对应的任务完成 / 宣读之后才给玩家
 //   - 隐藏任务的答案文字，只给主持人和写的人自己
+//   - 个人线选项能得到什么、全部技能图鉴，只给主持人（见 journey-view.js）
+
+import { journeyView, kitView, atlasView } from './journey-view.js';
 
 export function view(story, T, state, who) {
   const ch = story.chapters.find(c => c.id === state.chapter) || null;
@@ -70,7 +73,13 @@ export function view(story, T, state, who) {
   }
   if (st?.module === 'tasks' || ch.tasks) v.tasks = tasksView(ch, t, state, host, me, names);
   if (t.faces) v.faces = host ? fillAll(t.faces, fill) : (me ? { [me]: fill(t.faces[me]) } : {});
+  // 第三章起：名字后面带物种（物种已经公开）；技能道具栏、个人线
+  const nm = id => names[id] + (t.species?.[id] ? `（${t.species[id]}）` : '');
+  const hasKit = Object.values(state.kit?.skills || {}).some(l => l.length) || Object.values(state.kit?.items || {}).some(l => l.length);
+  if (story.kit && (hasKit || st?.module === 'journey')) v.kit = kitView(story, T, t, state, nm);
+  if (st?.module === 'journey') v.journey = journeyView(story, T, t, ch, state, who, nm);
   if (host) v.host = hostView(ch, t, state, names);
+  if (host && st?.module === 'journey') v.host.atlas = atlasView(story, T, t, ch, nm);
   return v;
 }
 
@@ -117,7 +126,7 @@ export function gateOf(t, stageId, who, fill) {
   const host = who.role === 'host';
   let lines = st.all || [];
   if (st.byPc) lines = host ? Object.values(st.byPc).find(l => l.length) || [] : (who.pc ? st.byPc[who.pc] : null) ?? st.all ?? [];
-  return { stage: stageId, title: st.title || null, bg: st.title ? t.titleBg || null : null, lines: lines.map(l => ({ ...l, t: fill(l.t) })), btn: st.btn || '继 续', hostNote: host ? st.host || null : null };
+  return { stage: stageId, title: st.title || null, bg: st.bg ? t.art?.[st.bg] || null : st.title ? t.titleBg || null : null, lines: lines.map(l => ({ ...l, t: fill(l.t) })), btn: st.btn || '继 续', hostNote: host ? st.host || null : null };
 }
 
 export function fillNames(s, names) {
