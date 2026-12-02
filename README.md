@@ -4,9 +4,15 @@
 
 主持人登录代码为1250621975
 
+## 下载
+
+Windows 版最新 exe：[GameTable.exe](https://github.com/wWifredo/running-man/releases/latest/download/GameTable.exe)（历次版本在 [Releases](https://github.com/wWifredo/running-man/releases)）。仓库是私有的，下载前要先登录 GitHub。
+
+main 每次更新，GitHub 会自动跑测试、打包 exe 并发一个新版本（`.github/workflows/exe.yml`）。
+
 ## 直接使用
 
-`npm start` 启动，或 `npm run exe` 打包成 Windows exe。详细步骤见 [使用说明.txt](使用说明.txt)。
+`npm start` 启动，或 `npm run exe` 在本地打包成 Windows exe。详细步骤见 [使用说明.txt](使用说明.txt)。
 
 ## 文件
 
