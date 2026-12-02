@@ -3,9 +3,11 @@
 //   - 能不能点：轮到的人自己和主持人；其余的人看得到全部，但 mine 是 false
 //   - 走过的每一步都从状态里重新拼出来（断线重连、读档后一样）
 
-export function kitView(story, T, t, state, nm) {
+export function kitView(story, T, t0, state, nm) {
   const K = state.kit;
   if (!K) return null;
+  // 配图跟着技能道具走，不跟章节：后面的章节也用第三章登记的图
+  const t = { ...t0, art: Object.assign({}, ...Object.values(T.chapters).map(c => c.art || {}), t0?.art) };
   // 走完个人线的人，技能卡配上路线肖像（原型如此）
   const face = pc => t.routes?.[state.journey?.done?.[pc]]?.portrait;
   return Object.fromEntries(story.pcs.map(p => [p.id, {

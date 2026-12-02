@@ -7,8 +7,10 @@
 //   - 隐藏任务的答案文字，只给主持人和写的人自己
 //   - 个人线选项能得到什么、全部技能图鉴，只给主持人（见 journey-view.js）
 //   - 主持人宣读稿只给主持人
+//   - 对手战：洞里是什么、没亮的答案、没投齐的票，玩家看不到（见 combat-view.js）
 
 import { journeyView, kitView, atlasView } from './journey-view.js';
+import { combatView } from './combat-view.js';
 
 export function view(story, T, state, who) {
   const ch = story.chapters.find(c => c.id === state.chapter) || null;
@@ -26,7 +28,7 @@ export function view(story, T, state, who) {
     chapter: ch?.id || null,
     stage: st ? { id: st.id, type: st.type, module: st.module || null, uses: st.uses || [] } : null,
     // 界面风格和背景音乐跟着章节走；还没开局时用第一章的
-    theme: (t || T.chapters[story.chapters[0].id]).theme || null,
+    theme: t?.themeAt?.[state.stage] || (t || T.chapters[story.chapters[0].id]).theme || null,
     bgm: bgmOf(t, state),
     scene: (t || T.chapters[story.chapters[0].id]).scene || null,
     sfx: T.sfx || null, // 全局音效（例如扣血的闷响）
@@ -80,6 +82,7 @@ export function view(story, T, state, who) {
   const hasKit = Object.values(state.kit?.skills || {}).some(l => l.length) || Object.values(state.kit?.items || {}).some(l => l.length);
   if (story.kit && (hasKit || st?.module === 'journey')) v.kit = kitView(story, T, t, state, nm);
   if (st?.module === 'journey') v.journey = journeyView(story, T, t, ch, state, who, nm);
+  if (st?.module === 'combat') v.combat = combatView(story, T, t, st, state, who, nm);
   if (host) v.host = hostView(ch, t, state, names);
   if (host && st?.module === 'journey') v.host.atlas = atlasView(story, T, t, ch, nm);
   return v;
@@ -125,8 +128,9 @@ function hostView(ch, t, state, names) {
   return h;
 }
 
-// 背景音乐：章节一首；按人分曲的（第三章个人线）放正在走线的人的，两条线之间接着放上一位的
+// 背景音乐：章节一首；按幕换的放这一幕的；按人分曲的（第三章个人线）放正在走线的人的，两条线之间接着放上一位的
 function bgmOf(t, state) {
+  if (t?.bgmAt?.[state.stage]) return t.bgmAt[state.stage]; // 按幕换曲（第四章三场战斗各一首）
   if (!t?.bgmBy) return t?.bgm || null;
   const J = state.journey;
   const pc = J?.cur || Object.keys(J?.done || {}).pop();

@@ -130,3 +130,59 @@ test('第三章个人线：大家都看得到走到哪，只有本人能点；�
   assert.match(s.last('p1').view.bgm, /猫/, '谁在走线就放谁的曲子，大家听同一首');
   assert.ok(h.host.read?.length && !s.last('p0').view.host && !JSON.stringify(s.last('p0')).includes('两年之后密室处集合'), '宣读稿只给主持人');
 });
+
+// 第四章：直接摆到某一场战斗（只看视图）
+async function atFight(stageId, kit = {}) {
+  const s = setup();
+  const { enterStage } = await import('../engine/core/stages.js');
+  const { MODULES } = await import('../engine/core/game.js');
+  const st = structuredClone(s.room.state);
+  const ctx = { state: st, story: E.story, emit() {}, stage: () => E.story.chapters.find(c => c.id === st.chapter)?.stages.find(x => x.id === st.stage), chapter: () => E.story.chapters.find(c => c.id === st.chapter), run() {} };
+  st.phase = 'play';
+  for (const [pc, k] of Object.entries(kit)) Object.assign(st.kit, { skills: { ...st.kit.skills, [pc]: k.skills || [] }, items: { ...st.kit.items, [pc]: k.items || [] } });
+  enterStage(ctx, MODULES, 'ch4', stageId);
+  s.room.state = st; s.room.push([]);
+  return s;
+}
+
+test('第四章挑洞：洞里是什么只有主持人知道；伤害构成只给主持人；画风和曲子跟着这一场', async () => {
+  const s = await atFight('ch4.b1');
+  s.room.apply(s.P(0), { type: 'slots.fighter', args: { pc: 'pc.a' } });
+  const p = s.last('p1').view, h = s.last('host').view;
+  assert.equal(h.combat.host.map.length, 5);
+  assert.ok(!p.combat.host && !JSON.stringify(p).includes('layout'), '玩家拿不到洞的布局');
+  for (const name of ['巧克力酱', '囤货区', '被困的狗狗']) assert.ok(!JSON.stringify(p.combat).includes(name), name);
+  assert.equal(p.combat.slots.mine, false); assert.equal(s.last('p0').view.combat.slots.mine, true);
+  assert.equal(p.theme, 'burrow'); assert.match(p.bgm, /BOSS1/);
+  const king = s.room.state.combat.slots.layout.indexOf('hole.king');
+  s.room.apply(s.P(0), { type: 'slots.hit', args: { slot: king } });
+  assert.ok(s.last('host').view.combat.log.some(x => x.text?.startsWith('伤害构成')));
+  assert.ok(!s.last('p1').view.combat.log.some(x => x.text?.startsWith('伤害构成')));
+  assert.ok(s.last('p1').view.combat.log.some(x => x.kind === 'banner' && x.banner.kind === '天敌克制'));
+});
+
+test('第四章问答：答案亮之前，玩家只看得到自己的；主持人实时看；亮了大家都看得到', async () => {
+  const s = await atFight('ch4.b2');
+  s.room.apply(s.P(0), { type: 'quiz.next' });
+  s.room.apply(s.P(0), { type: 'quiz.answer', args: { opt: 1 } });
+  const mine = s.last('p0').view.combat.quiz.cols, other = s.last('p1').view.combat.quiz.cols, h = s.last('host').view.combat.quiz.cols;
+  assert.equal(mine[0].answer, 1); assert.equal(other[0].answer, null); assert.equal(other[0].state, 'done'); assert.equal(h[0].answer, 1);
+  assert.equal(s.last('p1').view.combat.quiz.cols[1].mine, true);
+  s.room.apply(s.P(1), { type: 'quiz.answer', args: { opt: 0 } });
+  s.room.apply(s.P(2), { type: 'quiz.answer', args: { opt: 1 } });
+  const after = s.last('p1').view.combat;
+  assert.deepEqual(after.quiz.cols.map(c => c.answer), [1, 0, 1]);
+  assert.deepEqual(after.log.filter(x => x.kind === 'banner' && x.banner.kind === '亮出答案').map(x => x.pc), ['pc.a', 'pc.c', 'pc.b']);
+  assert.equal(s.last('p1').view.theme, 'grove');
+});
+
+test('第四章押骰：票没投齐只看得到谁投了；主持人看得到押什么', async () => {
+  const s = await atFight('ch4.b3');
+  s.room.apply(s.P(0), { type: 'wager.vote', args: { choice: 'big', stake: 4 } });
+  assert.equal(s.last('p1').view.combat.wager.seats[0].vote, null);
+  assert.equal(s.last('p1').view.combat.wager.seats[0].voted, true);
+  assert.deepEqual(s.last('host').view.combat.wager.seats[0].vote, { v: 'big', stake: 4 });
+  assert.deepEqual(s.last('p0').view.combat.wager.seats[0].vote, { v: 'big', stake: 4 });
+  assert.equal(s.last('p1').view.combat.wager.head.length, 3);
+  assert.equal(s.last('p1').view.theme, 'temple');
+});
