@@ -185,13 +185,13 @@ let watching = false;
 const quitWhenHostGone = (limit = 8) => { if (watching) return; watching = true; let gone = 0, seen = false;
   setInterval(() => { if (live.apps.size || game?.hostCount()) { seen = true; gone = 0; return; } gone++;
     if ((seen && gone >= limit) || gone >= 90) { console.log("窗口已关闭，退出"); process.exit(0); } }, 1000); };
-const openBrowserApp = (url, handoff, size = "1440,900") => {
+const openBrowserApp = (url, handoff, size = "1680,1040", maximize = false) => {
   const exe = findBrowser();
   if (!exe) { openBrowser(url); if (!handoff) quitWhenHostGone(20); return; }
   const isEdge = /msedge\.exe$/i.test(exe);
   if (isEdge) patchEdgePrefs();
   try {
-    const args = [`--app=${url}`, `--user-data-dir=${path.join(DATA, "window")}`, "--no-first-run", "--no-default-browser-check", "--disable-background-mode", "--disable-extensions", "--disable-sync", `--window-size=${size}`, "--lang=zh-CN"];
+    const args = [`--app=${url}`, `--user-data-dir=${path.join(DATA, "window")}`, "--no-first-run", "--no-default-browser-check", "--disable-background-mode", "--disable-extensions", "--disable-sync", ...(maximize ? ["--start-maximized"] : [`--window-size=${size}`]), "--lang=zh-CN"];
     if (isEdge) args.push(`--disable-features=${EDGE_DISABLE_FEATURES}`);
     const c = spawn(exe, args, { stdio:"ignore", windowsHide:false, detached:!!handoff });
     c.on("error", e => { console.error("[window]", e.message); openBrowser(url); });
@@ -199,12 +199,14 @@ const openBrowserApp = (url, handoff, size = "1440,900") => {
   } catch (e) { console.error("[window]", e.message); openBrowser(url); }
 };
 // handoff：第二次双击时由马上要退出的进程打开窗口，窗口不能跟着它一起被关掉
-const openApp = (url, handoff, size = "1440,900") => {
+const openApp = (url, handoff, size = "3200,1900") => {
+  const isMain = size === "3200,1900";
+  const browserSize = isMain ? "1680,1040" : "1100,740";
   if (process.platform === "win32") {
     const clientExe = syncWinClient();
     if (clientExe) {
       let fellBack = false;
-      const fallback = reason => { if (fellBack) return; fellBack = true; console.error("[client]", reason); openBrowserApp(url, handoff, size); };
+      const fallback = reason => { if (fellBack) return; fellBack = true; console.error("[client]", reason); openBrowserApp(url, handoff, browserSize, isMain); };
       try {
         const c = spawn(clientExe, [url, path.join(DATA, "webview"), size, path.join(CLIENT_DIR, "icon.ico")], { stdio:"ignore", windowsHide:false, detached:!!handoff });
         c.on("error", e => fallback(e.message));
@@ -217,7 +219,7 @@ const openApp = (url, handoff, size = "1440,900") => {
       } catch (e) { fallback(e.message); return; }
     }
   }
-  openBrowserApp(url, handoff, size);
+  openBrowserApp(url, handoff, browserSize, isMain);
 };
 const openBrowser = url => {
   const cmd = process.platform === "win32" ? `cmd /c start "" "${url}"` : process.platform === "darwin" ? `open "${url}"` : `xdg-open "${url}"`;
@@ -366,7 +368,7 @@ server.on("error", async e => {
   console.error("启动失败：", e.message); process.exitCode = 1;
 });
 server.on("listening", () => {
-  if (MODE === "install") { PORT = server.address().port; if (!process.env.JBS_NO_OPEN) openApp(`http://localhost:${PORT}/install`, false, "820,600"); console.log("安装窗口：http://localhost:" + PORT + "/install"); return; }
+  if (MODE === "install") { PORT = server.address().port; if (!process.env.JBS_NO_OPEN) openApp(`http://localhost:${PORT}/install`, false, "1760,1120"); console.log("安装窗口：http://localhost:" + PORT + "/install"); return; }
   const local = `http://localhost:${PORT}/`, l = lan();
   console.log("\n  剧本杀工坊已启动\n");
   console.log("  主持人（这台电脑）：" + local);
