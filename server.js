@@ -735,7 +735,22 @@ function blob(req, res, id){
 
 // 新框架的游戏（server/ 目录，ES 模块）：挂在 /game 下面，主持人登录、局域网、外网穿透都沿用这里的
 let game = null;
-const gameReady = import("./server/index.js").then(m => { game = m.create({ isHost, readBody, json, dataDir:DATA, links: () => ({ lan: lan("/game").urls, wan: cfg.wanAddr ? cfg.wanAddr + "/game" : "" }) }); }).catch(e => console.error("游戏模块加载失败：", e.message));
+// 打包成 exe 时，ES 模块读不到包里的文件：先把游戏文件解到数据目录（文件有变才重解一份），再从那里加载
+function gameEntry(){
+  if (!process.pkg) return "./server/index.js";
+  const dirs = ["server", "engine", "client", "stories"], files = [];
+  const walk = d => { for (const n of fs.readdirSync(d)) { const f = path.join(d, n); if (fs.statSync(f).isDirectory()) walk(f); else files.push(f); } };
+  for (const d of dirs) { const f = path.join(__dirname, d); if (fs.existsSync(f)) walk(f); }
+  const h = crypto.createHash("sha1"); for (const f of files) h.update(path.relative(__dirname, f) + ":" + fs.statSync(f).size + ";");
+  const tag = h.digest("hex").slice(0, 12), root = path.join(DATA, "game-files"), out = path.join(root, tag);
+  if (!fs.existsSync(path.join(out, ".ok"))) {
+    for (const f of files) { const to = path.join(out, path.relative(__dirname, f)); fs.mkdirSync(path.dirname(to), { recursive:true }); fs.writeFileSync(to, path.basename(f) === "package.json" ? '{ "type": "module" }' : fs.readFileSync(f)); } // 打包时 package.json 会被改成 commonjs，这几个目录本来都只写 type: module
+    fs.writeFileSync(path.join(out, ".ok"), "");
+    for (const old of fs.readdirSync(root)) if (old !== tag) fs.rmSync(path.join(root, old), { recursive:true, force:true });
+  }
+  return require("url").pathToFileURL(path.join(out, "server", "index.js")).href;
+}
+const gameReady = import(gameEntry()).then(m => { game = m.create({ isHost, readBody, json, dataDir:DATA, links: () => ({ lan: lan("/game").urls, wan: cfg.wanAddr ? cfg.wanAddr + "/game" : "" }) }); }).catch(e => console.error("游戏模块加载失败：", e.message));
 const handle = async (req, res) => {
   try {
     const url = new URL(req.url, "http://x"), p = url.pathname;

@@ -16,7 +16,14 @@
   },
   "pkg": {
     "assets": [
-      "public/**/*"
+      "public/**/*",
+      "server/**/*",
+      "engine/**/*",
+      "client/**/*",
+      "stories/**/*.js",
+      "stories/**/package.json",
+      "stories/**/source/images/**/*",
+      "stories/**/source/bgm/**/*"
     ]
   }
 }
