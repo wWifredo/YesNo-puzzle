@@ -66,9 +66,13 @@ function faces(v) {
   if (sig === faceSig) return;
   faceSig = sig;
   let delay = 0.6;
-  $('#faces').replaceChildren(...list.map(([pc, text]) => h('div', { class: 'face-wrap face-block', style: { animationDelay: delay + 's' } },
-    list.length > 1 ? h('div', { class: 'face-name' }, nameOf(v, pc)) : '',
-    h('div', { class: 'face-card' }, h('div', { class: 'face-text' }, text.split('\n').map(line => h('div', { class: 'sline', style: { animationDelay: (delay += 0.55) + 's' } }, line)))))));
+  $('#faces').replaceChildren(...list.map(([pc, text]) => {
+    const lines = text.split('\n');
+    const step = lines.length > 6 ? 0.38 : 0.55;
+    return h('div', { class: 'face-wrap face-block', style: { animationDelay: delay + 's' } },
+      list.length > 1 && pc !== 'all' ? h('div', { class: 'face-name' }, nameOf(v, pc)) : '',
+      h('div', { class: 'face-card' }, h('div', { class: 'face-text' }, lines.map(line => h('div', { class: 'sline', style: { animationDelay: (delay += step) + 's' } }, line)))));
+  }));
 }
 
 function soup(v) {

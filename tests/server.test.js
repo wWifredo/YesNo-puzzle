@@ -80,15 +80,17 @@ test('藏匿：主持人看不到谁藏在哪；砸中谁大家都知道', () =>
   assert.ok(s.last('host').beats[0].narr.includes('名0'));
 });
 
-test('第二章：汤面只给本人；汤底等任务完成才给玩家', () => {
+test('第二章：三段汤面合在一起给所有人看同一份（不标人名）；汤底等任务完成才给玩家', () => {
   const s = setup();
   s.room.apply(s.H, { type: 'game.start' });
   s.room.state = { ...structuredClone(s.room.state), chapter: 'ch1', stage: 'ch1.end' };
   s.room.apply(s.H, { type: 'stage.next' }); s.room.apply(s.H, { type: 'stage.next' });
   const a = s.last('p0').view;
-  assert.deepEqual(Object.keys(a.faces), ['pc.a']);
+  assert.deepEqual(Object.keys(a.faces), ['all']);
+  assert.equal(a.faces.all, s.last('p1').view.faces.all);
+  assert.equal(a.faces.all, s.last('host').view.faces.all);
+  assert.ok(a.faces.all.includes('我是被疼醒的') && a.faces.all.includes('那天门没有关严') && a.faces.all.includes('我住在窗边'));
   assert.equal(a.tasks.all, null, '玩家不知道有几个隐藏任务');
-  assert.equal(Object.keys(s.last('host').view.faces).length, 3);
   const before = JSON.stringify(s.box.p0.got);
   assert.ok(!before.includes('狗贩子') && !before.includes('安乐'));
   s.room.apply(s.H, { type: 'task.publish', args: { task: 'task.identity' } });

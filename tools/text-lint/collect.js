@@ -40,7 +40,8 @@ export function collectChapter(chId, T) {
     for (const [i, l] of (s.all || []).entries()) add(`stages.${id}.all.${i}`, l.t);
     for (const [pc, ls] of Object.entries(s.byPc || {})) for (const [i, l] of ls.entries()) add(`stages.${id}.${pc}.${i}`, l.t);
   }
-  for (const [pc, f] of Object.entries(T.faces || {})) add(`faces.${pc}`, f);
+  if (typeof T.faces === 'string') add('faces', T.faces);
+  else for (const [pc, f] of Object.entries(T.faces || {})) add(`faces.${pc}`, f);
   for (const [id, a] of Object.entries(T.answers || {})) add(`answers.${id}`, a, 'cast');
   for (const [id, t] of Object.entries(T.tasks || {})) { add(`tasks.${id}.title`, t.title, 'cast'); add(`tasks.${id}.done`, t.done, 'cast'); add(`tasks.${id}.reveal`, t.reveal, 'cast'); }
   for (const [id, j] of Object.entries(T.judged || {})) add(`judged.${id}`, j, 'cast');

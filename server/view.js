@@ -3,7 +3,7 @@
 // 规则：
 //   - 密码锁的密码从不下发（玩家只知道位数和字符种类）
 //   - 主持人看不到谁藏在哪；玩家看得到队友藏在哪（同在一屋）
-//   - 汤面只给本人；汤底等对应的任务完成 / 宣读之后才给玩家
+//   - 汤面：整段字符串给所有人看同一份，按角色拆分的对象则只给本人；汤底等对应的任务完成 / 宣读之后才给玩家
 //   - 隐藏任务的答案文字，只给主持人和写的人自己
 //   - 个人线选项能得到什么、全部技能图鉴，只给主持人（见 journey-view.js）
 //   - 主持人宣读稿只给主持人
@@ -76,7 +76,11 @@ export function view(story, T, state, who) {
     v.soup = { log: state.soup.log, answers: ch.soup.answers.map(a => ({ id: a, label: t.answers[a] })) };
   }
   if (st?.module === 'tasks' || ch.tasks) v.tasks = tasksView(ch, t, state, host, me, names);
-  if (t.faces) v.faces = host ? fillAll(t.faces, fill) : (me ? { [me]: fill(t.faces[me]) } : {});
+  if (t.faces) {
+    v.faces = typeof t.faces === 'string'
+      ? { all: fill(t.faces) }
+      : host ? fillAll(t.faces, fill) : (me ? { [me]: fill(t.faces[me]) } : {});
+  }
   // 第三章起：名字后面带物种（物种已经公开）；技能道具栏、个人线
   const nm = id => names[id] + (t.species?.[id] ? `（${t.species[id]}）` : '');
   const hasKit = Object.values(state.kit?.skills || {}).some(l => l.length) || Object.values(state.kit?.items || {}).some(l => l.length);
