@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>…</title>
+<link rel="stylesheet" href="/game/c/shared/style/base.css">
+<link rel="stylesheet" id="theme">
+</head>
+<body>
+<script type="module">
+import { checkDevice } from '/game/c/platform/device.js';
+import { start, skeleton } from '/game/c/shared/app.js';
+if (checkDevice().ok) { skeleton(); start({ host: false }); }
+</script>
+</body>
+</html>
