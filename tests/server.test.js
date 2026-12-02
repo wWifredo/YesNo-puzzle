@@ -217,6 +217,7 @@ test('旁观者：大厅可选旁观且不占名额；开局后进入旁观视�
   const spec = { host: false, client: 'spec1', follow: 'pc.a', watch: true, send: m => seen.push(m) };
   s.room.join(spec);
   assert.equal(seen.at(-1).view.me.watching, true);
+  assert.match(seen.at(-1).view.me.watchName, /肥鱼/);
   assert.equal(seen.at(-1).view.spectators, 1);
   assert.equal(s.last('host').view.spectators, 1);
   assert.equal(s.room.apply(s.H, { type: 'game.start' }).ok, true);

@@ -453,7 +453,7 @@ function spec(v) {
   document.body.classList.add('spectating');
   bar.style.display = 'flex';
   const name = v.seats.find(s => s.pc === v.me.pc)?.name || '';
-  bar.replaceChildren(h('span', {}, '旁观 · ', h('b', {}, name), ' 的视角'),
+  bar.replaceChildren(h('span', {}, `${v.me.watchName || '旁观'} · `, h('b', {}, name), ' 的视角'),
     h('span', {}, v.seats.map(s => tap(h('button', { class: 'sv-btn' + (s.pc === v.me.pc ? ' on' : '') }, s.name), () => ctx.follow(s.pc)))));
 }
 

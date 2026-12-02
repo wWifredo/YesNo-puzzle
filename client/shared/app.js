@@ -63,7 +63,7 @@ export function start({ host }) {
   });
   ctx.me = net.me;
   // 在场感只在玩家和旁观者的页面上；主持人的画面不一样，不发也不收
-  const presence = host ? null : setupPresence(net);
+  const presence = host ? null : setupPresence(net, () => V?.me?.role === 'spectator' || !!V?.me?.watching);
 
   async function apply(m) {
     // 换画面前：先等这一幕的节拍和画面自己的动画（例如对手战的记录）播完

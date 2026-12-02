@@ -5,7 +5,7 @@
 // 谁能看到谁、什么时候关掉，由服务器决定（server/presence.js）；这里只负责发和画，不判断游戏规则。
 
 import { h } from './dom.js';
-import { plusOne, party, petals, leaves, confetti, firework } from './fx/burst.js';
+import { plusOne, party, petals, leaves, confetti, firework, fish } from './fx/burst.js';
 
 const COLORS = ['#e0574f', '#3f8fd2', '#3ea562', '#d99a1e', '#9b59b6', '#1fa5a0', '#e26aa8', '#7a6cf0'];
 const EFFECTS = ['party', 'plus', 'confetti', 'firework', 'petals', 'leaves'];
@@ -15,7 +15,7 @@ const PREF = 'game.presence';
 let enabled = true;
 try { enabled = localStorage.getItem(PREF) !== 'off'; } catch {}
 
-export function setupPresence(net) {
+export function setupPresence(net, isSpectator = () => false) {
   const layer = h('div', { id: 'cursors' });
   document.body.append(layer);
   const cursors = new Map();
@@ -38,7 +38,7 @@ export function setupPresence(net) {
   }, { passive: true });
   addEventListener('pointerdown', e => {
     if (!enabled) return;
-    const ef = pickEffect();
+    const ef = isSpectator() ? 'fish' : pickEffect();
     net.fx({ t: 'tap', ...frac(e), ef });
     playEffect(ef, e.clientX, e.clientY, SELF);
   }, { passive: true, capture: true });
@@ -76,7 +76,7 @@ export function setupPresence(net) {
       moveTo(c, m);
       if (m.t === 'tap') {
         c.el.classList.remove('tap'); void c.el.offsetWidth; c.el.classList.add('tap');
-        playEffect(m.ef || pickEffect(), m.x * innerWidth, m.y * innerHeight, c.color);
+        playEffect(m.ef || (m.seat ? pickEffect() : 'fish'), m.x * innerWidth, m.y * innerHeight, c.color);
       }
     },
     // 设置里的开关：关掉以后不看别人，也不把自己发出去
@@ -94,10 +94,11 @@ export function setupPresence(net) {
 
   function playEffect(ef, x, y, color) {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      plusOne(x, y, color, ef === 'party' ? '🎉' : '+1');
+      plusOne(x, y, color, ef === 'fish' ? '🐟' : ef === 'party' ? '🎉' : '+1');
       return;
     }
     switch (ef) {
+      case 'fish': fish(x, y); break;
       case 'party': party(x, y, color); break;
       case 'confetti': confetti(x, y, 22); break;
       case 'firework': firework(x, y); break;

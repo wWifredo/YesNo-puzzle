@@ -23,7 +23,7 @@ export default {
   update(v) {
     const img = root.querySelector('img.bg');
     if (v.scene && !img.src) img.src = ctx.asset(v.scene);
-    const s = JSON.stringify([v.seats, v.spectators || 0, !!v.me?.watching]);
+    const s = JSON.stringify([v.seats, v.spectators || 0, !!v.me?.watching, v.me?.watchName || '']);
     if (s === sig) return;
     sig = s;
     const done = v.seats.filter(x => x.confirmed).length;
@@ -90,7 +90,7 @@ function specCard(v) {
   if (watching) {
     el.classList.add('taken', 'chosen');
     el.append(
-      h('div', { class: 'taken-tag' }, '已选择旁观'),
+      h('div', { class: 'taken-tag' }, v.me?.watchName || '已选择旁观'),
       h('div', { class: 'pbtns' }, tap(h('button', { class: 'pbtn undo press' }, '取消旁观'), () => ctx.watch(false))),
     );
     return el;

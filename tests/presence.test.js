@@ -26,8 +26,10 @@ test('点一下：其他玩家和旁观者都收到，自己和主持人不收�
   assert.equal(s.box.watch.got.length, 0);
   assert.equal(s.box.host.got.length, 0);
   const m = s.box.p0.got.at(-1);
-  assert.equal(m.name, '旁观'); assert.equal(m.seat, false);
+  assert.match(m.name, /肥鱼/); assert.equal(m.seat, false); assert.equal(m.ef, 'fish');
   assert.ok(!JSON.stringify(m).includes('watch'));
+  s.fx.input('watch', { t: 'move', x: 0.4, y: 0.4 });
+  assert.equal(s.box.p0.got.at(-1).name, m.name, '同一旁观者名字保持不变');
   s.fx.input('p1', { t: 'move', x: 2, y: -1 });
   const mv = s.box.p0.got.at(-1);
   assert.equal(mv.name, '名1'); assert.deepEqual([mv.x, mv.y], [1, 0], '越界的坐标夹回窗口里');

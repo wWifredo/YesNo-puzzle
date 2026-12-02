@@ -6,12 +6,20 @@ import { createGame, dispatch } from '../engine/core/game.js';
 import { view } from './view.js';
 import { beatsFor } from './text.js';
 
+const FISH_NAMES = [
+  '摸鱼大肥鱼', '翻身大肥鱼', '圆滚滚大肥鱼', '冒泡大肥鱼', '锦鲤大肥鱼', '吃瓜大肥鱼',
+  '躺平大肥鱼', '清蒸大肥鱼', '红烧大肥鱼', '烤大肥鱼', '糖醋大肥鱼', '水煮大肥鱼',
+  '金鳞大肥鱼', '干饭大肥鱼', '蹦跶大肥鱼', '打盹大肥鱼', '偷看大肥鱼', '晒太阳肥鱼',
+  '吐泡泡肥鱼', '胖嘟嘟肥鱼', '大尾巴肥鱼', '咸鱼大肥鱼', '肥美大肥鱼', '飘过的大肥鱼',
+];
+
 export class Room {
   constructor(entry, { seed = Date.now() % 2147483647, clock = Date } = {}) {
     this.entry = entry;
     this.clock = clock;
     this.conns = new Set();
     this.timers = new Map();
+    this.watchNames = new Map();
     this.reset(seed);
   }
 
@@ -19,6 +27,7 @@ export class Room {
     for (const t of this.timers.values()) clearTimeout(t);
     this.timers.clear();
     this.deadlines = {};
+    this.watchNames = new Map();
     this.state = createGame(this.entry.story, { seed });
     this.onReset?.();
     this.push([]);
@@ -82,12 +91,26 @@ export class Room {
     return seen.size;
   }
 
+  watchName(client) {
+    if (!client) return '大肥鱼';
+    if (this.watchNames.has(client)) return this.watchNames.get(client);
+    const used = new Set(this.watchNames.values());
+    const pool = FISH_NAMES.filter(n => !used.has(n));
+    const list = pool.length ? pool : FISH_NAMES;
+    const base = list[Math.floor(Math.random() * list.length)];
+    let name = base, k = 2;
+    while (used.has(name)) name = `${base}${k++}`;
+    this.watchNames.set(client, name);
+    return name;
+  }
+
   snapshot(conn, events = []) {
     const who = this.who(conn);
     const { story, text } = this.entry;
     const v = view(story, text, this.state, who);
     v.spectators = this.spectatorCount();
     v.me.watching = !conn.host && !!conn.watch && !Object.values(this.state.party.pcs).some(p => p.client === conn.client);
+    if (v.me.watching || who.role === 'spectator') v.me.watchName = this.watchName(conn.client);
     if (v.proposal) v.proposal.deadline = this.deadlines[v.proposal.id] || null;
     v.now = this.clock.now();
     // 只发给发起人的事件（例如够不着），引擎已经把 to 换成了角色 ID 或 client:xxx

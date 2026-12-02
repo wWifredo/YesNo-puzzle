@@ -9,7 +9,7 @@
 
 const QUIET_MODULES = new Set(['hide']);
 const LIMIT = { move: 15, tap: 25 };
-const EFFECTS = new Set(['party', 'plus', 'confetti', 'firework', 'petals', 'leaves']);
+const EFFECTS = new Set(['party', 'plus', 'confetti', 'firework', 'petals', 'leaves', 'fish']);
 
 export function presence(room) {
   const ids = new Map();      // client → 编号（只增不减，断线重连还是同一个颜色）
@@ -36,7 +36,7 @@ export function presence(room) {
     if (!conn) return null;
     const who = room.who(conn);
     const pc = who.role === 'player' || who.role === 'lobby' ? who.pc : null;
-    return { name: (pc && room.state.party.pcs[pc]?.name) || '旁观', seat: !!pc };
+    return { name: (pc && room.state.party.pcs[pc]?.name) || room.watchName(client), seat: !!pc };
   };
   const num = client => { if (!ids.has(client)) ids.set(client, ids.size); return ids.get(client); };
   const fanout = (from, fx, includeHost = false) => {
@@ -74,7 +74,7 @@ export function presence(room) {
       const who = label(client);
       if (!who) return { error: 'not-here' };
       const x = Math.min(1, Math.max(0, Number(m.x) || 0)), y = Math.min(1, Math.max(0, Number(m.y) || 0));
-      const ef = t === 'tap' && EFFECTS.has(m.ef) ? m.ef : null;
+      const ef = t === 'tap' ? (!who.seat ? 'fish' : (EFFECTS.has(m.ef) ? m.ef : null)) : null;
       fanout(client, { t, id: num(client), name: who.name, seat: who.seat, x: +x.toFixed(4), y: +y.toFixed(4), ...(ef ? { ef } : {}) });
       return { ok: true };
     },
