@@ -26,7 +26,7 @@ export function journeyView(story, T, t, ch, state, who, nm) {
 
   const v = {
     phase: J.phase,
-    lines: pick(L, ['pick', 'who', 'pickRoute', 'doing', 'watching', 'done', 'notYet', 'advance']),
+    lines: pick(L, ['pick', 'who', 'pickRoute', 'doing', 'watching', 'done', 'notYet', 'advance', 'confirmPick', 'confirmRoute', 'confirmOpt']),
     people: story.pcs.map(p => ({
       pc: p.id, name: nm(p.id), hp: state.party.pcs[p.id].hp, skills: state.kit.skills[p.id].length,
       title: done[p.id]?.title || null,
@@ -74,7 +74,7 @@ export function journeyView(story, T, t, ch, state, who, nm) {
 
   if (J.phase === 'choose') {
     v.options = stepNow(ch, J).choices.map((c, i) => {
-      const o = { id: c.id, label: `${'ABCDEF'[i]} · ${t.choices[c.id].t}`, need: c.need?.knows ? T.kit.skills[c.need.knows.skill].name : null };
+      const o = { id: c.id, t: t.choices[c.id].t, label: `${'ABCDEF'[i]} · ${t.choices[c.id].t}`, need: c.need?.knows ? T.kit.skills[c.need.knows.skill].name : null };
       const gives = c.run.find(e => e.give)?.give.item;
       if (gives) o.thumb = art(T.kit.items[gives].art);
       if (host) o.rewards = rewardsOf(story, T, t, c, J.route);

@@ -72,6 +72,10 @@ export default {
     notYet: '未 开 始',
     next: '继续',
     back: '回到选择',
+    // 先点选、再点确定（新版原型）
+    confirmPick: '确定 · 走{name}的路',
+    confirmRoute: '确定 · {label}',
+    confirmOpt: '确定 · {t}',
     advance: '两年后 · 重聚', // 三条线都走完，主持人进入重聚
     // 选项要先领悟某个技能，还没领悟时（只给选的人看）
     needSkill: '你还没有领悟「{skill}」。',

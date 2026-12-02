@@ -89,6 +89,7 @@ function zone(v, J) {
   const sig = JSON.stringify([J.phase, J.cur?.pc, J.people.map(p => [p.done, p.mine, p.img, p.title, p.hp]), J.routes?.map(r => r.id), J.cur?.mine]);
   if (sig === zoneSig) return;
   zoneSig = sig;
+  z.classList.remove('busy');
   if (J.phase === 'select') {
     const cards = J.people.map((p, i) => {
       const c = h('div', { class: 'sel-card' + (p.done ? ' done' : p.mine ? '' : ' locked'), style: { animationDelay: 0.22 * (i + 1) + 's' } },
@@ -96,19 +97,19 @@ function zone(v, J) {
         h('div', { class: 'sel-name' }, p.name, p.done && p.title ? h('span', { class: 'sel-title' }, p.title) : ''),
         h('div', { class: 'sel-hp' }, '♥ ' + p.hp),
         h('div', { class: 'sel-stat' }, p.done ? J.lines.done : J.lines.notYet));
-      if (p.mine) tap(c, () => { c.classList.add('chosen'); ctx.send('journey.begin', { pc: p.pc }).then(r => r?.error && c.classList.remove('chosen')); });
+      if (p.mine) pick(z, c, fill(J.lines.confirmPick, { name: p.name }), () => ctx.send('journey.begin', { pc: p.pc }));
       return c;
     });
-    z.replaceChildren(h('div', { class: 'sel-head serif' }, J.lines.pick || ''), h('div', { class: 'sel-wrap' }, cards));
+    z.replaceChildren(h('div', { class: 'sel-head serif' }, J.lines.pick || ''), h('div', { class: 'sel-wrap' }, cards), confirmRow());
     return;
   }
   if (J.phase === 'route') {
     z.replaceChildren(h('div', { class: 'route-wrap' }, (J.routes || []).map((r, i) => {
       const c = h('div', { class: 'route-card' + (J.cur.mine ? '' : ' locked'), style: { animationDelay: 0.22 * i + 's' } },
         h('div', { class: 'r-label serif' }, r.label), r.sub ? h('div', { class: 'r-sub' }, r.sub) : '');
-      if (J.cur.mine) tap(c, () => { c.classList.add('chosen'); ctx.send('journey.route', { route: r.id }).then(x => x?.error && c.classList.remove('chosen')); });
+      if (J.cur.mine) pick(z, c, fill(J.lines.confirmRoute, { label: r.label }), () => ctx.send('journey.route', { route: r.id }));
       return c;
-    })));
+    })), confirmRow());
     return;
   }
   z.replaceChildren();
@@ -178,13 +179,30 @@ function options(J) {
   z.replaceChildren(...J.options.flatMap((o, i) => {
     const b = h('button', { class: 'opt-btn' + (J.cur.mine ? ' press' : ' watch'), style: { animationDelay: base + i * 0.25 + 's' }, disabled: !J.cur.mine },
       o.thumb ? img(o.thumb, 'opt-thumb') : '', h('span', {}, o.label + (o.need ? '（需要：' + o.need + '）' : '')));
-    if (J.cur.mine) tap(b, () => {
-      if (z.classList.contains('busy')) return;
-      z.classList.add('busy');
-      ctx.send('journey.choose', { choice: o.id }).finally(() => z.classList.remove('busy'));
-    });
+    if (J.cur.mine) pick(z, b, fill(J.lines.confirmOpt, { t: o.t }), () => ctx.send('journey.choose', { choice: o.id }));
     return [b, o.rewards ? reward(o.rewards, base + i * 0.25) : ''];
-  }));
+  }), J.cur.mine ? confirmRow() : '');
+}
+
+// 先点选、再点「确定」才算数（原型：第一章以外的选项都这样）
+function confirmRow() {
+  return h('div', { class: 'confirm-row' }, h('button', { class: 'btn big press' }));
+}
+function pick(zone, el, label, send) {
+  tap(el, () => {
+    if (zone.classList.contains('busy')) return;
+    zone.querySelectorAll('.sel').forEach(x => x.classList.remove('sel'));
+    el.classList.add('sel');
+    const row = zone.querySelector('.confirm-row'), b = row.firstChild;
+    b.textContent = label;
+    b.onpointerup = e => {
+      if (e.button > 0 || zone.classList.contains('busy')) return;
+      zone.classList.add('busy');
+      send().finally(() => zone.classList.remove('busy'));
+    };
+    if (!row.classList.contains('show')) { row.classList.add('show'); setTimeout(() => row.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 60); }
+    else replay(b, 'pop');
+  });
 }
 
 function reward(parts, delay) {

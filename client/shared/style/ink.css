@@ -103,7 +103,6 @@ button{ cursor:pointer; }
 .sel-card.locked:hover{ transform:none; border-color:var(--edge); }
 .sel-card.done{ border-color:var(--gold2); cursor:default; box-shadow:0 0 18px rgba(201,147,39,.35); }
 .sel-card.done:hover{ transform:none; }
-.sel-card.chosen{ transform:scale(.94); border-color:var(--verm); }
 .sel-pic{ width:100%; height:170px; object-fit:cover; border-radius:6px; display:block; }
 .sel-miss{ height:170px; display:flex; align-items:center; justify-content:center; font-size:44px; color:#b8a888; border:2px dashed var(--edge); border-radius:6px; }
 .sel-name{ font-size:19px; font-weight:800; color:var(--ink); margin-top:12px; }
@@ -116,7 +115,7 @@ button{ cursor:pointer; }
 .route-card{ background:var(--panel); border:2px solid var(--edge); border-radius:8px; padding:24px 18px; cursor:pointer; text-align:center; box-shadow:0 6px 16px rgba(90,70,30,.14);
   animation:jellyIn .7s var(--soft-out) backwards; transition:transform .35s var(--jelly), border-color .2s; }
 .route-card:hover{ border-color:var(--verm); transform:translateY(-3px); }
-.route-card:active, .route-card.chosen{ transform:scale(.95); border-color:var(--verm); }
+.route-card:active{ transform:scale(.95); border-color:var(--verm); }
 .route-card.locked{ cursor:default; }
 .route-card.locked:hover{ transform:none; border-color:var(--edge); }
 .route-card .r-label{ font-size:23px; color:var(--verm); font-weight:900; }
@@ -151,6 +150,13 @@ button{ cursor:pointer; }
 .opt-btn.watch, .opt-btn:disabled{ cursor:default; color:var(--ink2); }
 .opt-btn.watch:hover{ transform:none; border-color:var(--edge); background:var(--panel); }
 .opts.busy .opt-btn{ pointer-events:none; opacity:.6; }
+/* 先点选、再确定 */
+.opt-btn.sel, .route-card.sel, .sel-card.sel{ border-color:var(--verm) !important; background:#f3e3bb !important; box-shadow:0 0 0 3px rgba(166,43,31,.25); }
+.route-card.sel, .sel-card.sel{ transform:translateY(-3px) scale(1.02); }
+.confirm-row{ display:none; text-align:center; margin-top:16px; }
+.confirm-row.show{ display:block; animation:jellyIn .6s var(--soft-out); }
+.confirm-row .btn.pop{ animation:bump .5s var(--jelly); }
+.busy .confirm-row .btn{ opacity:.5; pointer-events:none; }
 .opt-thumb{ width:36px; height:36px; object-fit:cover; border-radius:6px; margin-right:10px; border:1px solid var(--edge); flex:none; }
 
 /* 主持人：每个选项能得到什么 */
