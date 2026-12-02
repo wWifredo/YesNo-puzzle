@@ -98,6 +98,7 @@ const bigOf = (big, fill) => big ? { title: fill(big.title), sub: fill(big.sub) 
 
 function castOf(c, S, names, cardName, kit) {
   const pc = id => names[id] || '';
+  if (c.type === 'learn' && c.syn && S.synergy) return [S.synergy.replace('{pc}', pc(c.pc)).replace('{skill}', kit.skills[c.skill].name)];
   if (c.type === 'learn') return [S.learn.replace('{pc}', pc(c.pc)).replace('{skill}', kit.skills[c.skill].name)];
   if (c.type === 'item') return [S.item.replace('{pc}', pc(c.pc)).replace('{item}', kit.items[c.item].name)];
   if (c.type === 'item-gone') return [];

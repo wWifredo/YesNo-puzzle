@@ -55,13 +55,15 @@ export default {
   // 个人线的固定句子
   lines: {
     pick: '选 择 先 走 谁 的 路',
-    pickRoute: '请选择提升路线',
+    who: '{name} 的个人线',
+    pickRoute: '另两人旁观 · 请选择提升路线',
     doing: '行动中',
     watching: '旁观',
     done: '已 完 成',
     notYet: '未 开 始',
     next: '继续',
     back: '回到选择',
+    advance: '两年后 · 重聚', // 三条线都走完，主持人进入重聚
     // 选项要先领悟某个技能，还没领悟时（只给选的人看）
     needSkill: '你还没有领悟「{skill}」。',
     // 选项要先拿出道具时

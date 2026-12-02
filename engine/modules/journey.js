@@ -104,7 +104,11 @@ function resolve(ctx, J, opt, pre = []) {
   ctx.changes = [];
   ctx.run(pre, extra);
   ctx.run(opt.run || [], extra);
-  if (opt.bonus && ctx.test(opt.bonus.when, extra)) ctx.run(opt.bonus.run, extra);
+  if (opt.bonus && ctx.test(opt.bonus.when, extra)) {
+    const n = ctx.changes.length;
+    ctx.run(opt.bonus.run, extra);
+    for (const c of ctx.changes.slice(n)) c.syn = true; // 合成得到的：播报和卡片上要标出来
+  }
   const changes = ctx.changes; ctx.changes = null;
   const h = J.hist[J.hist.length - 1];
   h.choice = opt.id; h.choiceChanges = changes;

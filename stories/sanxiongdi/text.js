@@ -21,6 +21,7 @@ export default {
     free: '{pc} 已脱困',
     // 第三章起：技能、道具、个人线（原型的播报原文）
     learn: '{pc} 获得技能「{skill}」',
+    synergy: '合成！{pc} 获得「{skill}」',
     item: '{pc} 获得道具「{item}」',
     used: '{pc} 使用了「{item}」',
     lineDone: '{pc} 成为「{title}」',
@@ -28,6 +29,7 @@ export default {
   },
   // 技能、道具的名字和说明；等级的显示写法
   kit,
-  grades: { skill: '{grade}级', form: '{grade}级形态', item: '{grade}级道具', plain: '道具' },
+  // grade：技能栏里的短写法；badge：卡片上的印章（原型：技能卡写「A级技能」，形态不加）
+  grades: { skill: '{grade}级', form: '{grade}级形态', badge: '{grade}级技能', item: '{grade}级道具', plain: '道具' },
   chapters: { ch1, ch2, ch3 },
 };

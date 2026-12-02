@@ -53,6 +53,8 @@ test('没领悟需要的技能：只告诉选的人；要道具的选项先拿�
   t.do(P['pc.a'], 'journey.give', { item: 'item.key' });
   assert.deepEqual(t.s.kit.items['pc.a'], ['item.food']);
   assert.deepEqual(t.s.kit.skills['pc.a'], ['skill.one', 'skill.combo'], '领悟之后马上合成');
+  const ch = t.last('journey.chosen').changes;
+  assert.deepEqual(ch.filter(c => c.type === 'learn').map(c => !!c.syn), [false, true], '合成得到的标出来');
 });
 
 test('技能和装备的生命加成；能用的道具用掉回血；走完回到选人，全走完主持人才能继续', () => {

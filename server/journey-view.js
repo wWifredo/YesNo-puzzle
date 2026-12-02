@@ -6,8 +6,10 @@
 export function kitView(story, T, t, state, nm) {
   const K = state.kit;
   if (!K) return null;
+  // 走完个人线的人，技能卡配上路线肖像（原型如此）
+  const face = pc => t.routes?.[state.journey?.done?.[pc]]?.portrait;
   return Object.fromEntries(story.pcs.map(p => [p.id, {
-    skills: K.skills[p.id].map(id => skillCard(story, T, t, id)),
+    skills: K.skills[p.id].map(id => skillCard(story, T, t, id, face(p.id))),
     items: K.items[p.id].map(id => itemCard(story, T, t, id)),
   }]));
 }
@@ -24,7 +26,7 @@ export function journeyView(story, T, t, ch, state, who, nm) {
 
   const v = {
     phase: J.phase,
-    lines: pick(L, ['pick', 'pickRoute', 'doing', 'watching', 'done', 'notYet']),
+    lines: pick(L, ['pick', 'who', 'pickRoute', 'doing', 'watching', 'done', 'notYet', 'advance']),
     people: story.pcs.map(p => ({
       pc: p.id, name: nm(p.id), hp: state.party.pcs[p.id].hp, skills: state.kit.skills[p.id].length,
       title: done[p.id]?.title || null,
@@ -47,7 +49,7 @@ export function journeyView(story, T, t, ch, state, who, nm) {
   let lastArt = null;
   const cards = changes => {
     for (const c of changes) {
-      if (c.type === 'learn') log.push({ kind: 'skill', card: skillCard(story, T, t, c.skill, t.routes[J.route].portrait) });
+      if (c.type === 'learn') log.push({ kind: 'skill', syn: !!c.syn, card: skillCard(story, T, t, c.skill, t.routes[J.route].portrait) });
       if (c.type === 'item') log.push({ kind: 'item', card: itemCard(story, T, t, c.item) });
     }
   };
@@ -115,8 +117,8 @@ function rewardsOf(story, T, t, c, rid) {
 
 function skillCard(story, T, t, id, portrait) {
   const d = story.kit.skills[id], x = T.kit.skills[id];
-  const g = T.grades[d.form ? 'form' : 'skill'].replace('{grade}', d.grade);
-  return { id, name: x.name, effect: x.effect, grade: g, art: t?.art?.[x.art || portrait] || null };
+  const g = k => (T.grades[k] || T.grades.skill).replace('{grade}', d.grade);
+  return { id, name: x.name, effect: x.effect, grade: g(d.form ? 'form' : 'skill'), badge: g(d.form ? 'form' : 'badge'), art: t?.art?.[x.art || portrait] || null };
 }
 
 function itemCard(story, T, t, id) {

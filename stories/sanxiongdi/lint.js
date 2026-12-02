@@ -14,6 +14,7 @@ export default {
   },
   // 真名哪里都不出现（只存在密封档案里）——这条由测试扫全部代码，不靠这里
   waivers: [
+    { where: 'story.system.synergy', word: '！', kind: 'fixed', why: '原型第三章合成技能的播报原文：「合成！某某 获得「某技能」」' },
     { where: 'ch1.combos.pool-c.deep.narr', word: '获得', kind: 'fixed', why: '你定稿的原文：「水太深了，凭你似乎无法获得。」' },
     { where: 'ch1.combos.wardrobe-c.narr', word: '按钮', kind: 'fixed', why: '衣柜底下真的有个按钮，是屋里的东西，不是界面' },
     { where: 'ch1.combos.wardrobe-monitor.narr', word: '作者', kind: 'fixed', why: '原型的作者彩蛋，出戏' },
