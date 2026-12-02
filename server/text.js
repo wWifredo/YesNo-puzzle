@@ -44,7 +44,7 @@ function beat(ev, { story, T, state, who }) {
     }
     case 'combo.proposed': return b;
     case 'combo.cancelled': return { ...b, cast: [fill(S[ev.why] || '')] };
-    case 'combo.refused': return { ...b, narr: fill(t.refused?.[ev.why]?.narr) };
+    case 'combo.refused': { const r = t.refused?.[ev.why] || {}; return { ...b, narr: fill(r.narr), cast: r.cast ? [fill(r.cast)] : [] }; }
     case 'combo.result': {
       const x = t.combos?.[ev.combo] || t.combos?.['combo.none'] || {};
       return { ...b, narr: fill(x.narr), cast: [...(x.cast ? [fill(x.cast)] : []), ...casts(ev.changes)], big: bigOf(x.big, fill) };
@@ -61,7 +61,7 @@ function beat(ev, { story, T, state, who }) {
     case 'hide.smash': {
       const L = t.hide.lines, spot = t.hide.spots[ev.spot].name, who2 = ev.victims.map(id => names[id]).join('、');
       const mine = who.pc && ev.victims.includes(who.pc);
-      const narr = mine ? L.hitMe : (ev.victims.length ? L.hit : L.miss).replace('{spot}', spot).replace('{who}', who2);
+      const narr = mine && L.hitMe ? L.hitMe : (ev.victims.length ? L.hit : L.miss).replace('{spot}', spot).replace('{who}', who2);
       const pop = (ev.victims.length ? t.hide.pop.hit : t.hide.pop.miss).replace('{who}', who2);
       return { ...b, narr, pop, cast: casts(ev.changes) };
     }

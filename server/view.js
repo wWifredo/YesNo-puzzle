@@ -3,7 +3,6 @@
 // 规则：
 //   - 密码锁的密码从不下发（玩家只知道位数和字符种类）
 //   - 主持人看不到谁藏在哪；玩家看得到队友藏在哪（同在一屋）
-//   - 被困的人看不到屋里的东西（他不知道自己在哪）
 //   - 汤面只给本人；汤底等对应的任务完成 / 宣读之后才给玩家
 //   - 隐藏任务的答案文字，只给主持人和写的人自己
 
@@ -35,17 +34,16 @@ export function view(story, T, state, who) {
   if (st?.type === 'gate') v.gate = gateOf(t, st.id, who, fill);
   if (t.head) v.head = { t: fill(t.head.t).replace('{title}', T.title), sub: fill(t.head.sub).replace('{title}', T.title) };
 
-  // 卡：被困的人只看得到人
-  const trapped = me && !state.party.pcs[me]?.free && !host;
+  // 卡：被困的人也看得到全部（原型如此），只是点了做不了；做不做得了由引擎判
   const card = id => cardView(ch, t, state, id, fill);
   const pcs = story.pcs.map(p => p.id);
   if (ch.cards) {
     v.cards = {
       pcs: pcs.map(card),
-      items: trapped ? [] : (t.deckOrder || ch.deckOrder || state.cards.order).filter(id => state.cards.held[id]).map(card),
-      clues: trapped ? [] : state.cards.order.filter(id => ch.cards[id]?.kind === 'clue').map(card),
+      items: (t.deckOrder || ch.deckOrder || state.cards.order).filter(id => state.cards.held[id]).map(card),
+      clues: state.cards.order.filter(id => ch.cards[id]?.kind === 'clue').map(card),
       // 密码片段：拿到了哪些、按什么顺序摆、一共几个
-      tokens: trapped ? [] : Object.entries(ch.tokenGroups || {}).map(([group, g]) => ({ group, got: state.cards.tokens[group] || [], size: g.values.length, lock: g.lock })),
+      tokens: Object.entries(ch.tokenGroups || {}).map(([group, g]) => ({ group, got: state.cards.tokens[group] || [], size: g.values.length, lock: g.lock })),
     };
   }
   if (state.combo?.proposal) {
@@ -53,8 +51,8 @@ export function view(story, T, state, who) {
     v.proposal = { id: P.id, a: card(P.a), b: card(P.b), by: P.by, votes: P.votes };
   }
   // 弹出过、还没打开的密码锁
-  if (ch.locks && !trapped) {
-    v.locks = Object.entries(ch.locks).filter(([id]) => state.locks.seen[id] && !state.locks.open[id])
+  if (ch.locks) {
+    v.locks = Object.entries(ch.locks).filter(([id, L]) => !state.locks.open[id] && (state.locks.seen[id] || (L.card && state.cards.held[L.card])))
       .map(([id, L]) => ({ lock: id, card: L.card || null, length: L.code.length, charset: L.charset, title: t.locks[id].title, hint: t.locks[id].hint }));
   }
   if (st?.module === 'hide' && state.hide) {
@@ -85,7 +83,8 @@ function cardView(ch, t, state, id, fill) {
     const got = (state.cards.tokens[c.hint.group] || []).includes(v);
     desc = desc.replace('{hint}', got ? v : '？？？');
   }
-  return { id, kind: c.kind, name: fill(x.name || id), desc: fill(desc), img: x.img || null };
+  const pc = state.party.pcs[id];
+  return { id, kind: c.kind, name: fill(x.name || id), desc: fill(desc), img: x.img || null, ...(pc ? { trapped: !pc.free } : {}) };
 }
 
 function tasksView(ch, t, state, host, me, names) {

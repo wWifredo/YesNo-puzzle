@@ -15,7 +15,7 @@ export function collectChapter(chId, T) {
     add(`combos.${id}.narr`, c.narr); add(`combos.${id}.cast`, c.cast, 'cast');
     if (c.big) { add(`combos.${id}.big.title`, c.big.title, 'big'); add(`combos.${id}.big.sub`, c.big.sub, 'big'); }
   }
-  for (const [id, c] of Object.entries(T.refused || {})) add(`refused.${id}`, c.narr);
+  for (const [id, c] of Object.entries(T.refused || {})) { add(`refused.${id}.narr`, c.narr); add(`refused.${id}.cast`, c.cast, 'cast'); }
   for (const [id, c] of Object.entries(T.locks || {})) {
     if (id === 'fail') { add('locks.fail.narr', c.narr); add('locks.fail.cast', c.cast, 'cast'); continue; }
     add(`locks.${id}.title`, c.title, 'name'); add(`locks.${id}.hint`, c.hint);

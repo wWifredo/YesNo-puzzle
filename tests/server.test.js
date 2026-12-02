@@ -19,16 +19,17 @@ function setup() {
   return { room, box, H, P, combo, last: n => box[n].got.at(-1) };
 }
 
-test('开场：只有自由的人看得到屋里的东西；A、B 的开场是黑的', () => {
+test('开场：三人看同一段大字；被困的人也看得到屋里的东西，只是做不了', () => {
   const s = setup();
   s.room.apply(s.H, { type: 'game.start' });
-  const c = s.last('p2'), a = s.last('p0');
-  assert.ok(c.beats[0].lines.length > 0);
-  assert.equal(a.beats[0].lines.length, 0);
+  assert.deepEqual(s.last('p0').beats[0].lines, s.last('p2').beats[0].lines);
+  assert.ok(s.last('p0').beats[0].lines.length > 0);
   s.room.apply(s.H, { type: 'stage.next' });
-  assert.equal(s.last('p2').view.cards.items.length, 3);
-  assert.equal(s.last('p0').view.cards.items.length, 0);
-  assert.equal(s.last('watch').view.cards.items.length, 0, '旁观者跟着被困的人，也看不到');
+  assert.equal(s.last('p0').view.cards.items.length, 3);
+  assert.equal(s.last('p0').view.cards.pcs.find(c => c.id === 'pc.a').trapped, true);
+  s.room.apply(s.P(0), { type: 'combo.propose', args: { a: 'pc.a', b: 'obj.pool' } });
+  assert.deepEqual(s.last('p0').beats[0].cast, ['被困中，无法行动']);
+  assert.equal(s.last('p2').beats.length, 0, '别人不知道');
 });
 
 test('密码从不下发给任何人', () => {
@@ -63,7 +64,7 @@ test('表决超时由服务器作废', () => {
   } finally { mock.timers.reset(); }
 });
 
-test('藏匿：主持人看不到谁藏在哪；被砸中的人看到自己的那句', () => {
+test('藏匿：主持人看不到谁藏在哪；砸中谁大家都知道', () => {
   const s = setup();
   s.room.apply(s.H, { type: 'game.start' });
   const st = structuredClone(s.room.state);
@@ -75,7 +76,7 @@ test('藏匿：主持人看不到谁藏在哪；被砸中的人看到自己的�
   assert.equal(s.last('p1').view.hide.spot['pc.a'], 'spot.pool');
   pcs.forEach((pc, i) => s.room.apply(s.P(i), { type: 'hide.lock', args: { on: true } }));
   s.room.apply(s.H, { type: 'hide.smash', args: { spot: 'spot.pool' } });
-  assert.ok(s.last('p0').beats[0].narr.startsWith('你听见头顶'));
+  assert.ok(s.last('p0').beats[0].narr.includes('名0') && s.last('p0').beats[0].narr.includes('被砸中了'));
   assert.ok(s.last('host').beats[0].narr.includes('名0'));
 });
 
