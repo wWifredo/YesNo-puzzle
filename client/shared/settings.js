@@ -23,7 +23,7 @@ function fade(a, to, done) {
   const from = a.volume, t0 = performance.now(), ms = 1200;
   const step = now => {
     const k = Math.min(1, (now - t0) / ms);
-    a.volume = from + (to - from) * k;
+    a.volume = Math.min(1, Math.max(0, from + (to - from) * k));
     if (k < 1) requestAnimationFrame(step); else done?.();
   };
   requestAnimationFrame(step);
