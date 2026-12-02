@@ -80,11 +80,6 @@ main > * { min-width: 0; }
 .pick { display: grid; gap: 16px; min-width: 0; padding-bottom: 12px; }
 .pstory { display: grid; gap: 8px; padding: 18px 20px; border-radius: 22px; background: rgba(255,255,255,.86); box-shadow: var(--soft); }
 .pstory[hidden] { display: none; }
-.pvote { display: grid; gap: 10px; margin-top: 6px; } .pvote[hidden] { display: none; }
-.pvote .op { display: grid; gap: 4px; text-align: left; padding: 14px 16px; border: 0; border-radius: 16px; background: #f2f5fa; font: 700 15px/1.5 "Noto Sans SC", sans-serif; color: var(--ink); box-shadow: inset 0 0 0 2px transparent; transition: box-shadow .2s, background .2s, transform .2s; }
-.pvote .op.is-sel { background: #fff; box-shadow: inset 0 0 0 2px var(--violet); } .pvote .op.is-mine { background: linear-gradient(120deg, #efe8ff, #e6f2ff); box-shadow: inset 0 0 0 2px var(--violet); }
-.pvote .op:disabled { cursor: default; } .pvote .vby { display: flex; flex-wrap: wrap; gap: 4px; } .pvote .vby i { font-style: normal; font-size: 12px; padding: 1px 8px; border-radius: 99px; background: rgba(123,91,214,.12); color: var(--violet); }
-.pvote .done { margin: 0; font-weight: 700; color: var(--muted); text-align: center; }
 .pstory__t { font: 900 15px "Noto Sans SC", sans-serif; color: var(--violet); letter-spacing: .06em; }
 .pstory__p { margin: 0; font: 500 16px/1.9 "Noto Sans SC", sans-serif; color: #24302a; white-space: pre-wrap; }
 .pick h1 { margin: 6px 0 0; font: 900 clamp(26px, 4.5vw, 32px) "Noto Sans SC", sans-serif; text-align: center; }
@@ -653,7 +648,7 @@ body.peek .chatb { display: none; }
     <button class="go2" id="ijoin" type="button" hidden>加入游戏</button>
   </section>
   <section id="v-pick" class="pick" hidden>
-    <article class="pstory" id="pstory" hidden><b class="pstory__t"></b><p class="pstory__p"></p><div class="pvote" id="pvote" hidden></div></article>
+    <article class="pstory" id="pstory" hidden><b class="pstory__t"></b><p class="pstory__p"></p></article>
     <h1 class="irid" id="pickh">选择你的角色</h1>
     <div class="vcards" id="vcards"></div>
     <button class="skip" type="button" id="skip">只围观，不选角色</button>
@@ -952,19 +947,10 @@ function vcard(r, opts = {}) { const taker = seats[r.name], mineR = r.name === r
   b.append(bb, el('span', 'nm', r.name), el('span', 'tg', r.tag || ''), el('span', 'st', mineR ? '你的角色' : taker ? `${taker} 已选` : '点开看详情'));
   if (taker && !mineR && !opts.view) b.disabled = true;
   b.setAttribute('aria-label', `${r.name}${r.tag ? '，' + r.tag : ''}，${mineR ? '你的角色' : taker ? taker + ' 已选' : '点开看详情'}`); return b; }
-function renderPickStory() { const st = $('#pstory'), p = [...posts].reverse().find(x => (!x.to || x.to === 'all') && x.kind === 'text' && x.text && (!x.ask || x.ask.open) && !x.check);
-  if (!p) { st.hidden = true; return; } renderPickVote(p); if (st.dataset.id === p.id) return; st.dataset.id = p.id; st.hidden = false;
+function renderPickStory() { const st = $('#pstory'), p = [...posts].reverse().find(x => (!x.to || x.to === 'all') && x.kind === 'text' && x.text && !x.ask && !x.check);
+  if (!p) { st.hidden = true; return; } if (st.dataset.id === p.id) return; st.dataset.id = p.id; st.hidden = false;
   const t = st.querySelector('.pstory__t'), b = st.querySelector('.pstory__p'); t.textContent = p.title || '旁白'; b.textContent = p.text;
   if (!typed.has(p.id)) { typed.add(p.id); typeIn([b], null, p.id); } }
-/* 选角色之前，全场一起投：先去调查哪一边 */
-let pvSel = -1;
-function renderPickVote(p) { const box = $('#pvote'), a = p?.ask; if (!a?.open) { box.hidden = true; box.replaceChildren(); return; } box.hidden = false;
-  const my = mine[a.id], v = votes[a.id], shut = closed.has(a.id);
-  box.replaceChildren(...a.options.map((lab, i) => { const b = el('button', 'op' + (my === i ? ' is-mine' : pvSel === i && my == null ? ' is-sel' : '')); b.type = 'button'; b.append(el('span', '', lab));
-    const who = v?.by?.[i] || []; if (who.length) { const w = el('span', 'vby'); who.forEach(n => w.append(el('i', '', n))); b.append(w); }
-    if (my != null || shut) b.disabled = true; else b.addEventListener('click', () => { pvSel = i; renderPickVote(p); const m = mid(b); burst(m.x, m.y, m.r * .5, 10); }); return b; }));
-  if (my == null && !shut) { const ok = el('button', 'okb', '确定'); ok.type = 'button'; ok.disabled = pvSel < 0; ok.addEventListener('click', async () => { ok.disabled = true; await answer(a.id, pvSel); pvSel = -1; renderPickVote(p); }); box.append(ok); }
-  else box.append(el('p', 'done', shut ? `定了：${posts.find(x => x.t >= p.t && a.options.includes(x.title))?.title || a.options[my] || ''}` : `你选了：${a.options[my]}${v && v.total > v.n ? `　已确定 ${v.n} / ${v.total}` : ''}`)); }
 function renderPick() { renderPickStory();
   const open = table?.pickOpen !== false, was = !$('#vcards').hidden; $('#pickh').hidden = !open; $('#vcards').hidden = !open; $('#skip').hidden = !open;
   $('#pickh').textContent = table?.pickText || '选择你的角色'; if (!open) return; if (!was) setTimeout(() => { animatePickCards(); const m = mid($('#pickh')); burst(m.x, m.y, 30, 18); }, 30);
@@ -1303,12 +1289,12 @@ function connect() {
       if (m.ok) fzAt(innerWidth / 2, innerHeight * .4, 40); refresh(); }
     else if (m.type === 'post' && m.post) { if (view === 'pick') setTimeout(renderPickStory, 0); if (m.post.banner && view === 'room') showBanner(m.post.banner); posts.push(m.post); if (view === 'room') { renderRoom(false, m.post); if (m.post.ask && role) { gsap.fromTo('#choose', { scale: .9, y: -10 }, { scale: 1, y: 0, duration: .9, ease: 'elastic.out(1,.5)' }); navigator.vibrate?.([20, 30, 20]); } } if (m.post.to !== 'all') { toast('收到一条私人消息'); navigator.vibrate?.([30, 40, 30]); } }
     else if (m.type === 'retract') { const ids = new Set(m.ids || []); posts = posts.filter(p => !ids.has(p.id)); if (ids.has(openId)) openId = ''; if (view === 'room') renderRoom(); }
-    else if (m.type === 'myanswer') { if (m.choice == null) delete mine[m.ask]; else mine[m.ask] = m.choice; $('#stage').dataset.id = ''; if (view === 'room') renderRoom(); if (view === 'pick') renderPickStory(); }
+    else if (m.type === 'myanswer') { if (m.choice == null) delete mine[m.ask]; else mine[m.ask] = m.choice; $('#stage').dataset.id = ''; if (view === 'room') renderRoom(); }
     else if (m.type === 'kicked') { es?.close(); const k = $('#kicked'); k.hidden = false; gsap.fromTo(k, { opacity: 0 }, { opacity: 1, duration: .5 }); gsap.fromTo('#kicked b', { scale: 1.6, opacity: 0, filter: 'blur(10px)' }, { scale: 1, opacity: 1, filter: 'blur(0px)', duration: .9, ease: 'expo.out' }); }
     else if (m.type === 'reads') { reads[m.gate] = m; renderReadBar(); }
     else if (m.type === 'rolloff') { rolloff = m.rolloff || null; if (view === 'room') renderRoll(); }
-    else if (m.type === 'votes') { votes[m.ask] = m; if (view === 'room') renderChoose(); if (view === 'pick') renderPickStory(); }
-    else if (m.type === 'closed') { if (m.on) closed.add(m.ask); else closed.delete(m.ask); if (view === 'room') renderRoom(); if (view === 'pick') renderPickStory(); }
+    else if (m.type === 'votes') { votes[m.ask] = m; if (view === 'room') renderChoose(); }
+    else if (m.type === 'closed') { if (m.on) closed.add(m.ask); else closed.delete(m.ask); if (view === 'room') renderRoom(); }
     else if (m.type === 'chat' && m.msg) onChat(m.msg);
     else if (m.type === 'auction') onAuction(m.auction || null);
     else if (m.type === 'reset') { reads = {}; rolloff = null; rollSeen = {}; posts = []; role = ''; skipped = false; prevMe = null; openId = ''; mine = {}; pend = new Set(); chat = []; auction = null; renderChat(); route(); }
@@ -1416,7 +1402,7 @@ async function answer(askId, i) {
     if (r.status === 409) { mine[askId] = j.choice; toast('你已经答过了'); }
     else if (!r.ok) { toast('没提交上'); return; }
     else { mine[askId] = i; toast('已提交'); fzAt(innerWidth / 2, innerHeight * .5, 30); navigator.vibrate?.(20); }
-    $('#stage').dataset.id = ''; if (view === 'room') renderRoom(); } catch (_) { toast('连不上工坊'); } }
+    $('#stage').dataset.id = ''; renderRoom(); } catch (_) { toast('连不上工坊'); } }
 function splitAskText(p) {
   const raw = String(p.text || '').trim(), qRaw = p.ask?.q != null ? String(p.ask.q).trim() : '';
   const stripOpts = s => {
