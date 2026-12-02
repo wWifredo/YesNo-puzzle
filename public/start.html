@@ -170,7 +170,7 @@ for (let i = 0; i < 16; i++) { const b = document.createElement('b'), s = 10 + M
   Object.assign(b.style, { width: s + 'px', height: s + 'px', left: Math.random() * 100 + '%', animationDuration: 14 + Math.random() * 18 + 's', animationDelay: -Math.random() * 30 + 's' });
   b.style.setProperty('--dx', (Math.random() * 120 - 60) + 'px'); fizz.append(b); }
 
-/* 主持人已登录：只留一个「进入」 */
+/* 主持人已登录：只留一个「进入」，进的是游戏的主持人页 /game/host */
 if (BOOT.host) { $('#code').remove(); $('#hostForm .go').classList.add('wide'); }
 const doQuit = async () => { await fetch('/api/quit', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }).catch(() => {}); try { window.chrome?.webview?.postMessage('quit'); } catch (_) {} window.close(); };
 const IS_APP = !!(BOOT.gui || window.chrome?.webview);
@@ -225,24 +225,24 @@ function say(el, t) { el.textContent = t; if (t && window.gsap) gsap.fromTo(el, 
 
 /* 主持人：输入代码登录 */
 $('#hostForm').addEventListener('submit', async e => { e.preventDefault(); const btn = e.submitter || $('#hostForm .go'), inp = $('#code'), msg = $('#hostMsg');
-  if (BOOT.host) return leave(btn, '/');
+  if (BOOT.host) return leave(btn, '/game/host');
   const code = inp.value.trim(); if (!code) { inp.focus(); shake(inp); return; }
   btn.disabled = true;
   try { const r = await fetch('/api/host-login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code }) });
-    if (r.ok) { inp.classList.remove('bad'); say(msg, ''); return leave(btn, '/'); }
+    if (r.ok) { inp.classList.remove('bad'); say(msg, ''); return leave(btn, '/game/host'); }
     inp.classList.add('bad'); inp.select(); shake($('.host')); say(msg, r.status === 429 ? '错得太多了，等一分钟再试' : '代码不对');
   } catch (_) { say(msg, '工坊没在运行'); }
   btn.disabled = false; });
 $('#code')?.addEventListener('input', () => { $('#code').classList.remove('bad'); say($('#hostMsg'), ''); });
 
-/* 玩家：输入房间链接（局域网地址或内网穿透地址都行） */
+/* 玩家：输入房间链接（局域网地址或内网穿透地址都行），进的是游戏的玩家页 /game */
 function roomUrl(raw) { let t = String(raw || '').trim().replace(/\s+/g, '').replace(/[。，、]+$/, ''); if (!t) return null;
   if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(t)) { const h = t.split(/[/:?#]/)[0]; t = (/^(\d{1,3}\.){3}\d{1,3}$/.test(h) || h === 'localhost' ? 'http://' : 'https://') + t; }
   let u; try { u = new URL(t); } catch (_) { return null; } if (!/^https?:$/.test(u.protocol) || !u.hostname.includes('.') && u.hostname !== 'localhost') return null;
-  if (!/^\/p\/?$/.test(u.pathname)) u.pathname = '/p'; return u.toString(); }
-const recent = () => store.get('jbs-rooms', []);
+  if (!/^\/game\/?$/.test(u.pathname)) u.pathname = '/game'; return u.toString(); }
+const recent = () => store.get('jbs-rooms', []).map(u => roomUrl(u)).filter(Boolean).filter((u, i, a) => a.indexOf(u) === i); // 以前存的 /p 地址也换成游戏地址
 function renderRecent() { const box = $('#recent'); box.replaceChildren(...recent().map(u => { const b = document.createElement('button'); b.type = 'button';
-  b.textContent = u.replace(/^https?:\/\//, '').replace(/\/p\/?$/, ''); b.title = u; b.addEventListener('click', () => { $('#link').value = u; join(b, u); }); return b; })); }
+  b.textContent = u.replace(/^https?:\/\//, '').replace(/\/game\/?$/, ''); b.title = u; b.addEventListener('click', () => { $('#link').value = u; join(b, u); }); return b; })); }
 renderRecent();
 let forced = '';
 async function join(btn, url) { const msg = $('#playMsg'), inp = $('#link');

@@ -763,8 +763,8 @@ const handle = async (req, res) => {
       return json(res, 404, { code:"not_found" });
     }
     const go = loc => { res.writeHead(302, { location:loc }); res.end(); };
-    if (p === "/" || p === "/index.html") { if (!isLocal(req)) return go("/p"); return isHost(req) ? serveHome(req, res) : go("/start"); }
-    if (p === "/start") return isLocal(req) ? serveStart(req, res) : go("/p");
+    if (p === "/" || p === "/index.html") { if (!isLocal(req)) return go("/game"); return isHost(req) ? serveHome(req, res) : go("/start"); }
+    if (p === "/start") return isLocal(req) ? serveStart(req, res) : go("/game");
     if (p === "/api/host-login" && req.method === "POST") return hostLogin(req, res);
     if (p === "/api/quit" && req.method === "POST") { if (!isLocal(req)) return json(res, 403, { code:"local_only" }); json(res, 200, { ok:true }); setTimeout(() => process.exit(0), 300); return; }
     if (p === "/api/host-logout" && req.method === "POST") { if (!isLocal(req)) return json(res, 403, { code:"local_only" }); res.writeHead(200, { "content-type":"application/json", "set-cookie":"jbs_host=; Path=/; Max-Age=0; SameSite=Strict; HttpOnly" }); return res.end("{}"); }
