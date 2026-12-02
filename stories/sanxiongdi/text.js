@@ -3,6 +3,7 @@
 import ch1 from './ch1/text.js';
 import ch2 from './ch2/text.js';
 import ch3 from './ch3/text.js';
+import ch4 from './ch4/text.js';
 import kit from './kit-text.js';
 
 export default {
@@ -33,5 +34,5 @@ export default {
   kit,
   // grade：技能栏里的短写法；badge：卡片上的印章（原型：技能卡写「A级技能」，形态不加）
   grades: { skill: '{grade}级', form: '{grade}级形态', badge: '{grade}级技能', item: '{grade}级道具', plain: '道具' },
-  chapters: { ch1, ch2, ch3 },
+  chapters: { ch1, ch2, ch3, ch4 },
 };

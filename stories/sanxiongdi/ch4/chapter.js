@@ -1,0 +1,193 @@
+// 第四章 · 三名领主（三场对手战）。依据：source/html/chapter4-boss1/2/3-game.html（原型，规则以它为准）+ source/docs/chapter4-design-draft.md。
+// 第一关卡 鼠鼠大王：挑洞（一人出战）；第二关卡 百变小鹦：默契问答；最终关卡 三神：押骰。
+// 生命和技能道具从第三章带过来；这一章倒下就是倒下（不用前几章的“同伴凑生命”）。
+// 技能 / 道具在战斗里的效果写成挂接（见 engine/schema/combat.js），按原型的结算顺序排；名字、横幅、句子在 text.js。
+// 原型里标“主持人裁定”的（共战类、全队承伤类在第一关卡、催眠瓦斯）不在这里，写进了主持人备忘。
+
+// 角色：猫 pc.a，狗 pc.b，龟 pc.c
+const SK = {
+  zhishui: 'skill.a.kungfu.1.a', miaohou: 'skill.a.kungfu.1.b', jieli: 'skill.a.kungfu.1.c', taxue: 'skill.a.kungfu.2.a', shuishang: 'skill.a.kungfu.2.b',
+  shulei: 'skill.a.kungfu.2.c', hajimi: 'skill.a.kungfu.3.a', xueshenghui: 'skill.a.zhaocai.1.b', shiren: 'skill.a.zhaocai.1.d', heian: 'skill.a.zhaocai.2.b',
+  poshui: 'skill.a.zhaocai.2.c', yulun: 'skill.a.zhaocai.2.d', kaobei: 'skill.a.zhaocai.3.d',
+  tutian: 'skill.b.dogtaoist.1.b', biluo: 'skill.b.dogtaoist.1.c', wulei: 'skill.b.dogtaoist.2.a', cibei: 'skill.b.dogtaoist.2.b', xiaotian: 'skill.b.dogtaoist.3',
+  baidun: 'skill.b.steel.1.a2', paoche: 'skill.b.steel.1.b1', chaoyin: 'skill.b.steel.1.b2', paotai: 'skill.b.steel.1.c1', jingzhun: 'skill.b.steel.1.c2',
+  yinqing: 'skill.b.steel.2.b', guangshu: 'skill.b.steel.2.c',
+  renfeng: 'skill.c.ninja.1.a', juhe: 'skill.c.ninja.1.b', wulang: 'skill.c.ninja.1.c', guige: 'skill.c.ninja.2.b', zhigao: 'skill.c.ninja.3.d.x',
+  gaoya: 'skill.c.watercannon.1.a', wanfute: 'skill.c.watercannon.1.c', yanjiang: 'skill.c.watercannon.2.a', zhiyu: 'skill.c.watercannon.2.b',
+  haigui: 'skill.c.watercannon.2.c', lizi: 'skill.c.watercannon.3.a', jixie: 'skill.c.watercannon.3.c',
+  shichong: 'skill.c.groom.1.a', duxin: 'skill.c.groom.2.a', nanqiang: 'skill.c.groom.2.b', qizi: 'skill.c.groom.3.a',
+};
+const IT = {
+  huojian: 'item.huojian', chaijie: 'item.chaijie', yiyan: 'item.yiyan', yanwu: 'item.yanwu', xunzhang: 'item.xunzhang',
+  qiubite: 'item.qiubite', zhutiao: 'item.zhutiao', fangda: 'item.fangda', renyimen: 'item.renyimen', linghun: 'item.linghun',
+};
+
+// 一、二关卡共用的救人链（原型顺序：第二引擎 → 忍者勋章 / 至高忍者 → 妻子登场 → 任意门）
+const deathChain = p => [
+  { id: `${p}.yinqing`, by: SK.yinqing, pc: 'pc.b', act: 'revive', chance: 0.5, hp: 20 },
+  { id: `${p}.xunzhang`, by: [IT.xunzhang, SK.zhigao], pc: 'pc.c', act: 'revive', chance: 0.5, hp: 1 },
+  { id: `${p}.qizi`, by: SK.qizi, pc: 'pc.c', act: 'streak', per: 2, die: 6 },
+  { id: `${p}.renyimen`, by: IT.renyimen, pc: 'pc.a', act: 'rescue', hp: 10 },
+];
+
+const boss1 = {
+  mode: 'slots',
+  foe: { hp: 6 },
+  lose: 'ch4.b1.lost',
+  slots: {
+    contents: ['hole.king', 'hole.choco', 'hole.hoard', 'hole.dog', 'hole.mate'],
+    kinds: { 'hole.king': 'foe', 'hole.choco': 'trap', 'hole.hoard': 'cache', 'hole.dog': 'bite', 'hole.mate': 'ally' },
+    trap: { pcs: ['pc.a', 'pc.b'], n: 1 },
+    // 误伤：洞里是没出战的那位猫或龟（手册 E 洞「龟/猫」）
+    ally: { 'pc.a': 'pc.c', '*': 'pc.a' },
+    // 猫：天敌克制 +1；龟：师傅压制减半；狗：多管闲事，猫和龟都倒下才能上
+    fighters: { 'pc.a': { plus: 1 }, 'pc.c': { half: true }, 'pc.b': { bench: ['pc.a', 'pc.c'] } },
+    maxReveal: 3,
+  },
+  start: [{ id: 'b1.kaobei', by: SK.kaobei, pc: 'pc.a', act: 'copyMax' }],
+  reveal: [
+    { id: 'b1.hajimi', by: SK.hajimi, pc: 'pc.a', act: 'reveal', need: 'fighter', unless: SK.shiren },
+    { id: 'b1.shiren', by: SK.shiren, pc: 'pc.a', act: 'reveal', need: 'fighter', prefer: ['hole.dog'] },
+    { id: 'b1.cibei', by: SK.cibei, pc: 'pc.b', act: 'reveal', need: 'alive' },
+    { id: 'b1.duxin', by: SK.duxin, pc: 'pc.c', act: 'reveal', need: 'fighter' },
+    { id: 'b1.huojian', by: IT.huojian, pc: 'pc.c', act: 'reveal', need: 'alive' },
+    { id: 'b1.yiyan', by: IT.yiyan, pc: 'pc.c', act: 'reveal', need: 'alive', prefer: ['hole.choco', 'hole.dog'], only: true },
+  ],
+  picks: [
+    { id: 'b1.gaoya', by: SK.gaoya, pc: 'pc.c', act: 'picks', n: 3, same: true },
+    { id: 'b1.jieli', by: SK.jieli, pc: 'pc.a', act: 'picks', n: 2 },
+    { id: 'b1.xueshenghui', by: SK.xueshenghui, pc: 'pc.a', act: 'picks', n: 2 },
+    { id: 'b1.wanfute', by: SK.wanfute, pc: 'pc.c', act: 'picks', n: 2 },
+  ],
+  attack: [
+    { id: 'b1.juhe', by: SK.juhe, pc: 'pc.c', act: 'kill' },
+    { id: 'b1.yanjiang', by: SK.yanjiang, pc: 'pc.c', act: 'base', n: 2 },
+    { id: 'b1.miaohou', by: SK.miaohou, pc: 'pc.a', act: 'plus', n: 1 },
+    { id: 'b1.shulei', by: SK.shulei, pc: 'pc.a', act: 'plus', n: 1 },
+    { id: 'b1.poshui', by: SK.poshui, pc: 'pc.a', act: 'plus', n: 1 },
+  ],
+  cache: [{ id: 'b1.heian', by: SK.heian, pc: 'pc.a', act: 'spoil', n: 1 }],
+  hurt: [
+    { id: 'b1.chaoyin', by: SK.chaoyin, pc: 'pc.b', act: 'dodge', chance: 5 / 6 },
+    { id: 'b1.biluo', by: SK.biluo, pc: 'pc.b', act: 'redirect', chance: 0.5 },
+    { id: 'b1.zhishui', by: SK.zhishui, pc: 'pc.a', act: 'immune', source: 'trap' },
+    { id: 'b1.renfeng', by: SK.renfeng, pc: 'pc.c', act: 'immune', source: 'ally', from: 'pc.a' },
+    { id: 'b1.qiubite', by: IT.qiubite, pc: 'pc.a', act: 'halve' },
+    { id: 'b1.yulun', by: SK.yulun, pc: 'pc.a', act: 'negate', chance: 0.5, limit: 2 },
+    { id: 'b1.guige', by: [SK.guige, SK.zhigao], pc: 'pc.c', act: 'negate', chance: 0.5 },
+    { id: 'b1.zhutiao', by: IT.zhutiao, pc: 'pc.a', act: 'lethal' },
+  ],
+  after: [
+    { id: 'b1.wulei', by: SK.wulei, pc: 'pc.b', act: 'splash', to: 'others', n: 1, foe: true, once: 'fight' },
+    { id: 'b1.wulang', by: SK.wulang, pc: 'pc.c', act: 'splash', to: ['pc.b'], n: 'same', foe: true, from: 'pc.a' },
+    { id: 'b1.shichong', by: SK.shichong, pc: 'pc.c', act: 'splash', to: 'others', n: 'same', foe: true, once: 'round' },
+    { id: 'b1.zhiyu', by: SK.zhiyu, pc: 'pc.c', act: 'mend', n: 1 },
+  ],
+  death: deathChain('b1'),
+  win: [{ id: 'b1.tutian', by: SK.tutian, pc: 'pc.b', act: 'unscathed', hp: 10 }],
+  gamble: { id: 'b1.haigui', by: SK.haigui, pc: 'pc.c', chance: 0.5 },
+  tools: [{ id: 'b1.fangda', by: IT.fangda, pc: 'pc.a', grow: 5, shrink: 0.2 }],
+};
+
+// 题库：原型 20 题（选项个数）；题目和选项的字在 text.js
+const OPTS = [2, 3, 2, 2, 3, 2, 2, 3, 2, 2, 3, 3, 2, 2, 2, 3, 2, 3, 2, 2];
+const boss2 = {
+  mode: 'quiz',
+  foe: { hp: 4 },
+  lose: 'ch4.b2.lost',
+  quiz: { bank: OPTS.map((opts, i) => ({ id: `q.${String(i + 1).padStart(2, '0')}`, opts })) },
+  sit: [{ id: 'b2.shuishang', by: SK.shuishang, pc: 'pc.a', act: 'sitout' }],
+  agree: [{ id: 'b2.lizi', by: SK.lizi, pc: 'pc.c', act: 'surge', n: 1 }],
+  // 一人扛下全部：龟壳拆卸器 → 男强人 → 百吨大王的守护（原型顺序）
+  bear: [
+    { id: 'b2.chaijie', by: IT.chaijie, pc: 'pc.c', act: 'bear' },
+    { id: 'b2.nanqiang', by: SK.nanqiang, pc: 'pc.c', act: 'bear' },
+    { id: 'b2.baidun', by: SK.baidun, pc: 'pc.b', act: 'bear' },
+  ],
+  hurt: [
+    { id: 'b2.taxue', by: SK.taxue, pc: 'pc.a', act: 'immune', source: 'miss', tag: 'notLeast' },
+    { id: 'b2.yanwu', by: IT.yanwu, pc: 'pc.c', act: 'immune', source: 'miss', tag: 'notLeast' },
+    { id: 'b2.chaoyin', by: SK.chaoyin, pc: 'pc.b', act: 'dodge', chance: 5 / 6 },
+    { id: 'b2.yulun', by: SK.yulun, pc: 'pc.a', act: 'negate', chance: 0.5, limit: 2 },
+    { id: 'b2.guige', by: [SK.guige, SK.zhigao], pc: 'pc.c', act: 'negate', chance: 0.5 },
+    { id: 'b2.qiubite', by: IT.qiubite, pc: 'pc.a', act: 'halve' },
+    { id: 'b2.zhutiao', by: IT.zhutiao, pc: 'pc.a', act: 'lethal' },
+  ],
+  after: [{ id: 'b2.zhiyu', by: SK.zhiyu, pc: 'pc.c', act: 'mend', n: 1 }],
+  death: deathChain('b2'),
+  gamble: { id: 'b2.haigui', by: SK.haigui, pc: 'pc.c', chance: 0.5 },
+};
+
+// 三神：十五种玩法轮流（原型 v5），判定全看所有骰子的合计
+const R = (id, choices, win, extra = {}) => ({ id, dice: 1, choices, win, ...extra });
+const BS = { big: { gte: 11 }, small: { lte: 10 } };
+const VS = { big: { gt: 'last' }, small: { lt: 'last' }, eq: { eq: 'last' } };
+const boss3 = {
+  mode: 'wager',
+  goal: 1000,
+  lose: 'ch4.b3.lost',
+  announceLow: true,
+  wager: {
+    rounds: [
+      R('r.bigsmall', [{ v: 'big', odds: 2 }, { v: 'small', odds: 2 }], BS),
+      R('r.vs', [{ v: 'big', odds: 2 }, { v: 'small', odds: 2 }], VS),
+      R('r.vs5', [{ v: 'big', odds: 2 }, { v: 'small', odds: 2 }, { v: 'eq', odds: 5 }], VS),
+      R('r.vs10', [{ v: 'big', odds: 2 }, { v: 'small', odds: 2 }, { v: 'eq', odds: 10 }], VS),
+      R('r.parity', [{ v: 'odd', odds: 2 }, { v: 'even', odds: 2 }], { odd: { odd: true }, even: { even: true } }),
+      R('r.extreme', [{ v: 'ext', odds: 5 }], { ext: { any: [{ lte: 5 }, { gte: 16 }] } }),
+      R('r.punish', null, null, { event: { odd: -5 } }),
+      R('r.gift', null, null, { event: { odd: 5 } }),
+      R('r.six15', [{ v: 'n', odds: 5 }], { n: { in: [6, 15] } }),
+      R('r.middle', [{ v: 'mid', odds: 2 }], { mid: { between: [9, 12] } }),
+      R('r.curse', [{ v: 'big', odds: 2 }, { v: 'small', odds: 2 }], BS, { curse: { face: 4, mult: 2 } }),
+      R('r.three18', [{ v: 'n', odds: 20 }], { n: { in: [3, 18] } }),
+      { id: 'r.same', dice: 2, choices: [{ v: 'same', odds: 10 }], win: { same: { same: true } } },
+      { id: 'r.vs2', dice: 2, choices: [{ v: 'big', odds: 2 }, { v: 'small', odds: 2 }, { v: 'eq', odds: 10 }], win: VS },
+      R('r.last', [{ v: 't11', odds: 2 }, { v: 't13', odds: 3 }, { v: 't16', odds: 10 }], { t11: { gte: 11 }, t13: { gte: 13 }, t16: { gte: 16 } }),
+    ],
+  },
+  start: [{ id: 'b3.guangshu', by: SK.guangshu, pc: 'pc.b', act: 'goal', delta: -100 }],
+  fix: [{ id: 'b3.paotai', by: SK.paotai, pc: 'pc.b', act: 'fix', at: [2] }],
+  reroll: [{ id: 'b3.jingzhun', by: SK.jingzhun, pc: 'pc.b', act: 'reroll' }],
+  undo: [{ id: 'b3.linghun', by: IT.linghun, pc: 'pc.a', act: 'undo' }],
+  // 原型顺序：机械躯体 → 啸天 → 第二引擎 → 妻子登场 → 任意门；超级跑车在别人被救回来时 +5
+  death: [
+    { id: 'b3.jixie', by: SK.jixie, pc: 'pc.c', act: 'revive', hp: 20, once: true },
+    { id: 'b3.xiaotian', by: SK.xiaotian, pc: 'pc.b', act: 'revive', chance: 0.5, hp: 100, once: true },
+    { id: 'b3.yinqing', by: SK.yinqing, pc: 'pc.b', act: 'revive', chance: 0.5, hp: 20 },
+    { id: 'b3.qizi', by: SK.qizi, pc: 'pc.c', act: 'lucky', plus: 2, die: 6 },
+    { id: 'b3.renyimen', by: IT.renyimen, pc: 'pc.a', act: 'rescue', hp: 10 },
+  ],
+  rescued: [{ id: 'b3.paoche', by: SK.paoche, pc: 'pc.b', act: 'boost', hp: 5 }],
+};
+
+export default {
+  id: 'ch4',
+  maps: [],
+  entry: { trapped: [], cards: [] },
+  exit: { carry: ['party.name', 'party.hp', 'kit'] },
+  revive: null,
+  stages: [
+    { id: 'ch4.title', type: 'gate' },
+    { id: 'ch4.b1.intro', type: 'gate' },
+    { id: 'ch4.b1', type: 'play', module: 'combat', combat: boss1 },
+    { id: 'ch4.b1.won', type: 'gate' },
+    { id: 'ch4.b1.pass', type: 'gate' },
+    { id: 'ch4.b2.title', type: 'gate' },
+    { id: 'ch4.b2.intro', type: 'gate' },
+    { id: 'ch4.b2', type: 'play', module: 'combat', combat: boss2 },
+    { id: 'ch4.b2.won', type: 'gate' },
+    { id: 'ch4.b2.pass', type: 'gate' },
+    { id: 'ch4.b3.intro', type: 'gate' },
+    { id: 'ch4.b3', type: 'play', module: 'combat', combat: boss3 },
+    { id: 'ch4.b3.won', type: 'gate' },
+    { id: 'ch4.end3', type: 'gate', next: '@over' },
+    // 输了的去处（全员倒在前两关的结局走向待定，先照原型收尾）
+    { id: 'ch4.b1.lost', type: 'gate' },
+    { id: 'ch4.b1.fell', type: 'gate', next: '@over' },
+    { id: 'ch4.b2.lost', type: 'gate' },
+    { id: 'ch4.b2.fell', type: 'gate', next: '@over' },
+    { id: 'ch4.b3.lost', type: 'gate' },
+    { id: 'ch4.end2', type: 'gate', next: '@over' },
+  ],
+};

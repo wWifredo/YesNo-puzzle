@@ -53,5 +53,29 @@ export function collectChapter(chId, T) {
     else if (Array.isArray(l)) l.forEach((x, i) => add(`lines.${id}.${i}`, x));
     else for (const [k, x] of Object.entries(l)) add(`lines.${id}.${k}`, x);
   }
+  // 对手战（第四章起）：叙述算叙述；横幅、记录里的系统行、播报、规则说明、题目、按钮算播报 / 名字
+  for (const [sid, c] of Object.entries(T.combat || {})) {
+    const at = `combat.${sid}`;
+    if (c.head) { add(`${at}.head.t`, c.head.t, 'name'); add(`${at}.head.sub`, c.head.sub, 'name'); }
+    if (c.foe) { add(`${at}.foe.name`, c.foe.name, 'name'); add(`${at}.foe.sub`, c.foe.sub, 'name'); }
+    for (const [k, v] of Object.entries(c.say || {})) [].concat(v).forEach((x, i) => add(`${at}.say.${k}${Array.isArray(v) ? '.' + i : ''}`, x));
+    for (const [k, v] of Object.entries(c.sys || {})) add(`${at}.sys.${k}`, v, 'cast');
+    for (const [k, v] of Object.entries(c.cast || {})) add(`${at}.cast.${k}`, v, 'cast');
+    for (const [k, v] of Object.entries(c.labels || {})) add(`${at}.labels.${k}`, v, 'cast'); // 计数、回合、伤害这类界面标签
+    for (const [k, v] of Object.entries(c.parts || {})) add(`${at}.parts.${k}`, v, 'cast');
+    for (const [k, h] of Object.entries(c.hooks || {})) {
+      for (const f of ['kind', 'name', 'note', 'tryNote', 'failNote', 'sys', 'cast']) add(`${at}.hooks.${k}.${f}`, h[f], 'cast');
+      for (const f of ['say', 'fail']) add(`${at}.hooks.${k}.${f}`, h[f]);
+      add(`${at}.hooks.${k}.zero`, h.zero, 'cast');
+      for (const m of ['grow', 'shrink']) if (h[m]) { add(`${at}.hooks.${k}.${m}.say`, h[m].say); add(`${at}.hooks.${k}.${m}.cast`, h[m].cast, 'cast'); }
+    }
+    for (const [k, p] of Object.entries(c.prompts || {})) { add(`${at}.prompts.${k}.line`, p.line); add(`${at}.prompts.${k}.yes`, p.yes, 'cast'); add(`${at}.prompts.${k}.no`, p.no, 'cast'); }
+    for (const [k, q] of Object.entries(c.quiz || {})) { add(`${at}.quiz.${k}.q`, q.q, 'cast'); q.opts.forEach((o, i) => add(`${at}.quiz.${k}.${i}`, o, 'cast')); }
+    for (const [k, r] of Object.entries(c.rounds || {})) {
+      add(`${at}.rounds.${k}.name`, r.name, 'cast'); add(`${at}.rounds.${k}.rule`, r.rule, 'cast'); add(`${at}.rounds.${k}.cond`, r.cond, 'cast');
+      for (const [v, l] of Object.entries(r.choices || {})) add(`${at}.rounds.${k}.${v}`, l, 'cast');
+    }
+    for (const [k, v] of Object.entries(c.choices || {})) add(`${at}.choices.${k}`, v, 'cast');
+  }
   return out;
 }

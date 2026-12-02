@@ -178,7 +178,7 @@ function walkLine(t, pc, route, pick = 0) {
   t.do(P[pc], 'journey.next');
 }
 
-test('第一章到第三章完整打通', () => {
+test('第一章到第三章完整打通，接进第四章', () => {
   const t = playToCh3();
   t.do(HOST, 'stage.next');
   assert.equal(t.s.stage, 'ch3.lines');
@@ -189,7 +189,11 @@ test('第一章到第三章完整打通', () => {
   assert.ok(t.last('journey.all'));
   for (const pc of ['pc.a', 'pc.b', 'pc.c']) assert.equal(t.s.kit.skills[pc].length, 3, pc);
   t.do(HOST, 'stage.next'); t.do(HOST, 'stage.next'); t.do(HOST, 'stage.next');
-  assert.equal(t.s.phase, 'over');
+  assert.equal(t.s.stage, 'ch4.title');
+  const hp = Object.fromEntries(Object.entries(t.s.party.pcs).map(([id, p]) => [id, p.hp]));
+  t.do(HOST, 'stage.next'); t.do(HOST, 'stage.next');
+  assert.equal(t.s.stage, 'ch4.b1');
+  assert.ok(Object.entries(hp).every(([id, n]) => t.s.party.pcs[id].hp >= n), '生命和技能从第三章带进来（拷贝只会往上抬）');
   assert.deepEqual(t.errors.filter(e => !/not-yet|waiting|bad-answer|not-now/.test(e)), []);
 });
 

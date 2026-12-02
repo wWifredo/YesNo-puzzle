@@ -11,6 +11,7 @@ export default {
     ch1: ['猫', '狗', '龟', '宠物', '主人', '死了', '安乐', '贩子'],
     ch2: [],
     ch3: [],
+    ch4: [],
   },
   // 真名哪里都不出现（只存在密封档案里）——这条由测试扫全部代码，不靠这里
   waivers: [
@@ -67,5 +68,13 @@ export default {
     { where: 'ch3.choices.c.groom.2.c.2', word: '！', kind: 'fixed', why: '第三章原型的叙述原文' },
     { where: 'ch3.choices.c.groom.2.c.3', word: '！', kind: 'fixed', why: '第三章原型的叙述原文' },
     { where: 'ch3.choices.b.dogtaoist.2.a.0', word: '任务', kind: 'fixed', why: '第三章原型的叙述原文' },
+    // 第四章：原型原文，以原型为准
+    { where: 'ch4.stages.ch4.b1.intro.all.1', word: '道具', kind: 'fixed', why: '第四章原型转场原文：「每个洞里都有它珍藏的道具与陷阱」' },
+    { where: 'ch4.combat.ch4.b1.say.foe', word: '！', kind: 'fixed', why: '第四章原型的叙述原文' },
+    { where: 'ch4.combat.ch4.b1.say.hole.mate', word: '！', kind: 'fixed', why: '第四章原型的叙述原文' },
+    { where: 'ch4.combat.ch4.b2.quiz.q.08.0', word: 'A', kind: 'fixed', why: '第四章原型题库原文（选择题蒙答案）' },
+    { where: 'ch4.combat.ch4.b2.quiz.q.08.1', word: 'B', kind: 'fixed', why: '第四章原型题库原文（选择题蒙答案）' },
+    { where: 'ch4.combat.ch4.b2.quiz.q.16.q', word: 'MVP', kind: 'fixed', why: '第四章原型题库原文' },
+    { where: 'ch4.combat.ch4.b2.quiz.q.18.1', word: 'B', kind: 'fixed', why: '第四章原型题库原文' },
   ],
 };

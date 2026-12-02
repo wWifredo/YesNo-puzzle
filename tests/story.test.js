@@ -5,6 +5,7 @@ import story from '../stories/sanxiongdi/story.js';
 import T from '../stories/sanxiongdi/text.js';
 import { checkEffect, checkCondition } from '../engine/schema/effects.js';
 import { MODULES } from '../engine/core/game.js';
+import { ACTS, checkHook } from '../engine/schema/combat.js';
 
 const ID = /^[a-z0-9][a-z0-9.\-_]*$/;
 
@@ -85,6 +86,43 @@ for (const ch of story.chapters) {
   test(`${ch.id}：旗标只用本章的`, () => {
     const flags = JSON.stringify([ch.combos, ch.locks]).match(/"flag":"[^"]+"/g) || [];
     for (const f of flags) assert.ok(f.includes(`"${ch.id}.`), f);
+  });
+}
+
+// 对手战：挂接都登记过、挂在对的段上、技能道具和角色都存在；文案（横幅、题库、玩法、洞口）一个不缺
+for (const ch of story.chapters) for (const st of ch.stages.filter(s => s.module === 'combat')) {
+  const cfg = st.combat, t = T.chapters[ch.id], c = t.combat?.[st.id] || {};
+  const phases = [...new Set(Object.values(ACTS).map(a => a.phase))];
+  const hooks = phases.flatMap(p => (cfg[p] || []).map(h => [p, h]));
+  test(`${st.id}：挂接都登记过，技能道具和角色都存在`, () => {
+    const errs = [], pcs = story.pcs.map(p => p.id);
+    for (const [p, h] of hooks) {
+      errs.push(...checkHook(h, p, st.id));
+      for (const id of [].concat(h.by, h.unless || [])) if (!story.kit.skills[id] && !story.kit.items[id]) errs.push(`${h.id} 没有 ${id}`);
+      if (!pcs.includes(h.pc)) errs.push(`${h.id} pc ${h.pc}`);
+    }
+    for (const x of [cfg.gamble, ...(cfg.tools || [])].filter(Boolean)) if (!story.kit.skills[x.by] && !story.kit.items[x.by]) errs.push(`${x.id} 没有 ${x.by}`);
+    const ids = [...hooks.map(([, h]) => h.id), cfg.gamble?.id, ...(cfg.tools || []).map(x => x.id)].filter(Boolean);
+    if (new Set(ids).size !== ids.length) errs.push('挂接 ID 重复');
+    if (!ch.stages.some(s => s.id === cfg.lose)) errs.push(`输了去的 ${cfg.lose} 不存在`);
+    assert.deepEqual(errs, []);
+  });
+  test(`${st.id}：文案齐全`, () => {
+    const miss = [];
+    for (const [, h] of hooks) if (!c.hooks?.[h.id]) miss.push(`hook ${h.id}`);
+    for (const x of [cfg.gamble, ...(cfg.tools || [])].filter(Boolean)) if (!c.hooks?.[x.id]) miss.push(`hook ${x.id}`);
+    for (const k of ['head', 'say', 'labels']) if (!c[k]) miss.push(k);
+    for (const k of Object.values(c.art || {})) if (k && !t.art?.[k]) miss.push(`art ${k}`);
+    if (c.foe?.art && !t.art[c.foe.art]) miss.push(`art ${c.foe.art}`);
+    if (cfg.slots) for (const id of cfg.slots.contents) { if (!c.slots?.[id]) miss.push(`slot ${id}`); if (!(id in (c.art || {}))) miss.push(`art ${id}`); }
+    if (cfg.quiz) for (const q of cfg.quiz.bank) { const x = c.quiz?.[q.id]; if (!x?.q || x.opts?.length !== q.opts) miss.push(`quiz ${q.id}`); }
+    if (cfg.wager) for (const r of cfg.wager.rounds) {
+      if (!c.rounds?.[r.id]?.name) miss.push(`round ${r.id}`);
+      for (const x of r.choices || []) if (!c.rounds?.[r.id]?.choices?.[x.v] && !c.choices?.[x.v]) miss.push(`choice ${r.id}.${x.v}`);
+      if (r.event && !c.hooks?.[`event.${r.id}`]) miss.push(`event ${r.id}`);
+      if (r.choices) for (const x of r.choices) if (!r.win?.[x.v]) miss.push(`win ${r.id}.${x.v}`);
+    }
+    assert.deepEqual(miss, []);
   });
 }
 

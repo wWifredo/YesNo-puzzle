@@ -26,6 +26,14 @@ test('engine / server / client 里没有剧情名词', () => {
     const t = T.chapters[ch.id];
     for (const c of Object.values(t.cards || {})) if (c.name && !c.name.includes('{')) nouns.add(c.name);
     for (const s of Object.values(t.hide?.spots || {})) nouns.add(s.name);
+    // 对手战：洞里内容的 ID、挂接 ID、对手的名字（洞里内容的叫法里有「队友」这种通用词，不算）
+    for (const st of ch.stages.filter(s => s.combat)) {
+      const cfg = st.combat;
+      for (const id of cfg.slots?.contents || []) nouns.add(id);
+      for (const v of Object.values(cfg)) if (Array.isArray(v)) for (const h of v) if (h?.id) nouns.add(h.id);
+      const c = t.combat?.[st.id] || {};
+      if (c.foe?.name) nouns.add(c.foe.name);
+    }
   }
   nouns.add(T.title);
   const bad = [];
