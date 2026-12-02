@@ -154,6 +154,12 @@ button{ cursor:pointer; font-family:inherit; }
 .hole.excluded::after{ content:""; position:absolute; inset:0; background:repeating-linear-gradient(45deg, transparent 0 10px, rgba(0,0,0,.25) 10px 12px); }
 .hole.just-ex{ animation:holeFlash .55s ease, drop .45s ease; }
 .hole.picked{ border-color:var(--gold); }
+.hole-col{ display:flex; flex-direction:column; align-items:center; width:168px; }
+.hole-col .hole{ width:100%; }
+.h-host{ margin-top:8px; width:100%; padding:5px 8px; border-radius:8px; border:1px dashed var(--gold); background:var(--deep); color:var(--gold2); font-size:13.5px; font-weight:700; text-align:center; line-height:1.4; }
+.cb-zone.enter .h-host{ animation:jellyIn .6s var(--soft-out) both; }
+.h-host.out{ opacity:.5; text-decoration:line-through; color:var(--ink2); border-color:var(--edge2); }
+.h-host.picked{ border-style:solid; box-shadow:0 0 0 2px var(--gold-a); }
 .gamble-row{ text-align:center; margin-top:16px; }
 
 /* 题卡和三栏作答 */
@@ -300,4 +306,4 @@ button{ cursor:pointer; font-family:inherit; }
 .hp-hole.out{ opacity:.5; text-decoration:line-through; }
 .hp-hole.picked{ border-color:var(--gold2); color:var(--gold2); }
 
-@media (max-width:1100px){ .ans-board, .seats{ gap:10px; } .hole{ width:150px; } }
+@media (max-width:1100px){ .ans-board, .seats{ gap:10px; } .hole, .hole-col{ width:150px; } }

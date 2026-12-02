@@ -218,6 +218,8 @@ async function banner(e) {
   for (const i of e.slots || []) {
     const el = $(`#cbZone .hole[data-i="${i}"]`);
     if (el) { el.classList.add('excluded'); replay(el, 'just-ex'); }
+    const hl = $(`#cbZone .h-host[data-i="${i}"]`);
+    if (hl) hl.classList.add('out');
     await wait(520);
   }
   if (C?.mode === 'quiz' && e.pc) {
@@ -260,7 +262,7 @@ function render() {
   status();
   foeBar();
   const M = masks();
-  const sig = JSON.stringify([C.mode, C.slots, C.quiz, C.wager, C.out, C.prompt && !playing, C.gamble, C.tools?.map(t => [t.id, t.live]), playing ? 'p' : '', [...M.ex], [...M.shown], [...M.rolls]]);
+  const sig = JSON.stringify([C.mode, C.slots, C.quiz, C.wager, C.out, C.prompt && !playing, C.gamble, C.tools?.map(t => [t.id, t.live]), ctx.host ? C.host?.map : null, playing ? 'p' : '', [...M.ex], [...M.shown], [...M.rolls]]);
   if (sig !== ctlSig) {
     ctlSig = sig;
     const z = $('#cbZone');
@@ -321,6 +323,7 @@ function slots(z, M) {
     return;
   }
   const ex = new Set(S.excluded.filter(i => !M.ex.has(i))), picked = new Set(S.picked);
+  const hostMap = ctx.host ? C.host?.map : null;
   const holes = Array.from({ length: S.count }, (_, i) => {
     const out = ex.has(i);
     const lock = S.same != null ? i !== S.same : picked.has(i);
@@ -330,7 +333,14 @@ function slots(z, M) {
     const el = h('div', { class: 'hole' + (out ? ' excluded' : '') + (picked.has(i) ? ' picked' : '') + (can ? ' press' : ' locked'), 'data-i': i, style: { animationDelay: i * 0.08 + 's' } },
       art, h('div', { class: 'h-no' }, fill(L().slot, { n: i + 1 })));
     if (can) pick(z, el, fill(L().confirmSlot, { n: i + 1 }), () => ctx.send('slots.hit', { slot: i }));
-    return el;
+    const hm = hostMap?.[i];
+    if (!hm) return el;
+    const info = h('div', {
+      class: 'h-host' + (out ? ' out' : '') + (picked.has(i) ? ' picked' : ''),
+      'data-i': i,
+      style: { animationDelay: i * 0.08 + 's' },
+    }, `${hm.name}${out ? C.host.ex : ''}${picked.has(i) ? C.host.pk : ''}`);
+    return h('div', { class: 'hole-col' }, el, info);
   });
   z.replaceChildren(S.hud ? h('div', { class: 'fight-hud' }, S.hud, S.picksLeft > 1 ? h('span', { class: 'hud-n' }, ' ×' + S.picksLeft) : '') : '',
     h('div', { class: 'holes' }, holes), S.mine ? confirmRow() : '', gambleBtn());
@@ -533,18 +543,22 @@ function hostPanel() {
   if (!H) return;
   const sig = JSON.stringify([
     H,
+    C.mode === 'slots' ? [C.slots?.phase, !!C.out] : null,
     C.mode === 'quiz' ? [C.quiz?.cols, C.quiz?.q?.no] : null,
     C.mode === 'wager' ? [C.wager?.seats, C.wager?.choices] : null,
   ]);
   if (sig === hostSig) return;
   hostSig = sig;
   const live = [];
-  if (H.map) live.push(h('div', { class: 'hp-map' }, H.map.map(x => h('span', { class: 'hp-hole' + (x.out ? ' out' : '') + (x.picked ? ' picked' : '') }, `${x.i + 1} · ${x.name}${x.out ? H.ex : ''}${x.picked ? H.pk : ''}`))));
-  else if (C.mode === 'slots') live.push(h('div', { class: 'hp-row' }, H.none || ''));
+  if (H.map) {
+    if (!(C.mode === 'slots' && C.slots?.phase === 'hit' && !C.out)) {
+      live.push(h('div', { class: 'hp-map' }, H.map.map(x => h('span', { class: 'hp-hole' + (x.out ? ' out' : '') + (x.picked ? ' picked' : '') }, `${x.i + 1} · ${x.name}${x.out ? H.ex : ''}${x.picked ? H.pk : ''}`))));
+    }
+  } else if (C.mode === 'slots') live.push(h('div', { class: 'hp-row' }, H.none || ''));
   if (H.deck) live.push(h('div', { class: 'hp-row' }, H.deck));
   if (C.mode === 'quiz') live.push(h('div', { class: 'hp-row' }, C.quiz.cols.map(c => c.name + '：' + (c.answer != null && C.quiz.q ? C.quiz.q.opts[c.answer].key : c.state === 'answer' ? L().wait : c.state === 'done' ? L().live : c.state === 'off' ? L().sitOut : L().down)).join('　')));
   if (C.mode === 'wager') live.push(h('div', { class: 'hp-row' }, C.wager.seats.map(s => s.name + '：' + (s.vote ? (s.vote.ok ? L().okDone : (C.wager.choices?.find(c => c.v === s.vote.v)?.label || '') + ' · ' + s.vote.stake) : s.down ? L().down : '—')).join('　')));
-  $('#cbHost').replaceChildren(h('div', { class: 'hp-title' }, H.title || ''), ...live,
+  $('#cbHost').replaceChildren(live.length ? h('div', { class: 'hp-title' }, H.title || '') : '', ...live,
     H.notes?.length ? h('div', { class: 'hp-title' }, H.judge || '') : '', ...(H.notes || []).map(n => h('div', { class: 'hp-note' }, n)));
 }
 
