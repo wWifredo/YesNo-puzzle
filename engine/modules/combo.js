@@ -1,6 +1,7 @@
 // 卡片组合：有人把两张卡放进卡槽 → 提议 → 其余人同意 → 按剧本的组合表结算。
 // 组合表写在地图包里（chapter.combos）：每条有 pair（两张卡，可以用 * 代表任意卡）、instant（不用表决）、variants（按条件挑一个）。
-// 被困的人：自己不能发起，别人也用不了他这张卡；只有 chapter.reach 里列出的组合例外（够得着的东西）。
+// 被困的人：自己不能发起，只有 chapter.reach 里列出的组合例外（够得着的东西）。
+// 角色卡只能用自己的：别人的角色卡（不管被困还是自由）都不能拿来组合。
 
 export default {
   id: 'combo',
@@ -15,11 +16,12 @@ export default {
       if (![a.a, a.b].every(id => usable(ctx, id))) return { error: 'no-card' };
       const entry = find(ch, a.a, a.b);
       const key = pairKey(a.a, a.b);
-      // 够不着：被困的人参与的组合，只有 reach 里写了的才行
-      const trapped = Object.keys(state.party.pcs).filter(id => !state.party.pcs[id].free);
-      const reach = ch.reach || {};
-      const blockedBy = trapped.find(id => (a.a === id || a.b === id || ctx.pc === id) && !(reach[id] || []).includes(key));
-      if (blockedBy) { ctx.emit('combo.refused', { why: ctx.pc === blockedBy ? 'self-trapped' : 'other-trapped', pc: blockedBy }); return; }
+      const pcs = state.party.pcs;
+      // 被困：什么都做不了，除非 reach 里写了够得着
+      if (!pcs[ctx.pc].free && !(ch.reach?.[ctx.pc] || []).includes(key)) { ctx.emit('combo.refused', { why: 'self-trapped', pc: ctx.pc }); return; }
+      // 只能用自己的角色卡
+      const other = [a.a, a.b].find(id => pcs[id] && id !== ctx.pc);
+      if (other) { ctx.emit('combo.refused', { why: 'not-own', pc: other }); return; }
       if (entry?.instant) return resolve(ctx, a.a, a.b, ctx.pc);
       const votes = {};
       for (const [id, p] of Object.entries(state.party.pcs)) if (p.confirmed) votes[id] = null;

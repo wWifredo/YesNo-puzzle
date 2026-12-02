@@ -1,4 +1,5 @@
-// 密码锁：组合结果可以给发起人弹出一个密码盘；密码只在服务器上，玩家端只知道位数和用什么字符。
+// 密码锁：组合结果可以给发起人弹出一个密码盘；锁写了 card 的，队伍手里有那张卡就能随时去输。
+// 密码只在服务器上，玩家端只知道位数和用什么字符。
 
 export default {
   id: 'lock',
@@ -15,7 +16,7 @@ export default {
   commands: {
     'lock.try'(ctx, a) {
       const L = ctx.chapter()?.locks?.[a.lock], S = ctx.state.locks;
-      if (!L || !S.seen[a.lock] || S.open[a.lock]) return { error: 'no-lock' };
+      if (!L || S.open[a.lock] || !(S.seen[a.lock] || (L.card && ctx.state.cards.held[L.card]))) return { error: 'no-lock' };
       if (!ctx.state.party.pcs[ctx.pc].free) return { error: 'trapped' };
       if (String(a.code).trim().toUpperCase() !== L.code.toUpperCase()) { ctx.emit('lock.fail', { lock: a.lock }); return; }
       S.open[a.lock] = true;

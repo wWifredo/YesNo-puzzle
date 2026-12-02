@@ -6,7 +6,7 @@ export const EVENTS = {
   'stage.enter':     { to: 'all',  doc: '进入一个阶段（转场、玩法、结尾）' },
   'combo.proposed':  { to: 'all',  doc: '有人提议组合两张卡' },
   'combo.cancelled': { to: 'all',  doc: '提议作废：有人拒绝或超时' },
-  'combo.refused':   { to: 'actor', doc: '这个组合现在做不了（被困、够不着）' },
+  'combo.refused':   { to: 'actor', doc: '这个组合现在做不了（被困、用了别人的角色卡）' },
   'combo.result':    { to: 'all',  doc: '组合结算' },
   'tokens.complete': { to: 'all',  doc: '一组密码片段集齐了' },
   'party.revive':    { to: 'all',  doc: '有人倒下，同伴凑生命把他拉回来' },

@@ -23,17 +23,25 @@ test('玩家不能推进阶段，主持人不能替玩家组合', () => {
   assert.equal(t.do(HOST, 'combo.propose', { a: 'pc.c', b: 'obj.pool' }).error, 'not-seated');
 });
 
-test('被困：自己不能发起，只有够得着的组合例外；别人也用不了他', () => {
+test('被困的人什么都做不了；角色卡只能用自己的', () => {
   const t = toEscape();
   t.do(P['pc.b'], 'combo.propose', { a: 'pc.b', b: 'obj.pool' });
   assert.equal(t.last('combo.refused').why, 'self-trapped');
   assert.equal(t.last('combo.refused').to, 'pc.b');
+  t.do(P['pc.a'], 'combo.propose', { a: 'pc.a', b: 'obj.suitcase' });
+  assert.equal(t.last('combo.refused').why, 'self-trapped');
   t.do(P['pc.c'], 'combo.propose', { a: 'pc.a', b: 'obj.pool' });
-  assert.equal(t.last('combo.refused').why, 'other-trapped');
-  t.combo('pc.a', 'pc.a', 'obj.suitcase');
-  assert.equal(t.last('combo.result').combo, 'suitcase-a.tear');
+  assert.equal(t.last('combo.refused').why, 'not-own');
+  assert.equal(t.s.party.pcs['pc.a'].free, false);
+});
+
+test('手里有行李箱就能直接去输密码；被困的人输不了', () => {
+  const t = toEscape();
+  assert.equal(t.do(P['pc.a'], 'lock.try', { lock: 'lock.suitcase', code: '000' }).error, 'trapped');
+  t.do(P['pc.c'], 'lock.try', { lock: 'lock.suitcase', code: '000' });
   assert.equal(t.s.party.pcs['pc.a'].free, true);
   assert.ok(t.s.cards.held['obj.key']);
+  assert.equal(t.do(P['pc.c'], 'lock.try', { lock: 'lock.door', code: 'ECHO' }).error, 'no-lock', '还没发现大门');
 });
 
 test('有人拒绝，提议作废，什么都不结算', () => {
@@ -79,9 +87,9 @@ test('第一章到第二章完整打通', () => {
   const t = toEscape();
   t.combo('pc.c', 'pc.c', 'obj.pool');
   t.combo('pc.c', 'pc.c', 'obj.wardrobe');
-  t.combo('pc.a', 'pc.a', 'obj.suitcase');
+  t.do(P['pc.c'], 'lock.try', { lock: 'lock.suitcase', code: '000' });
+  t.combo('pc.c', 'obj.box', 'obj.cage');
   t.combo('pc.c', 'obj.cage', 'obj.key');
-  t.combo('pc.b', 'pc.b', 'obj.box');
   t.combo('pc.b', 'pc.b', 'obj.pool');
   t.combo('pc.c', 'obj.computer', 'obj.monitor');
   t.combo('pc.a', 'pc.a', 'obj.wardrobe');
