@@ -7,8 +7,18 @@ const SRC = f => `source/images/${f}.jpg`;
 
 export default {
   theme: 'ink', // 宣纸江湖：client/shared/style/ink.css（每章一套自己的风格）
-  bgm: null, // 第三章 BGM 按角色分三段，还在做
+  bgm: null,
+  // 谁在走个人线就放谁的曲子；两条线之间接着放上一位的（原型如此）
+  bgmBy: { 'pc.a': 'source/bgm/第三章-猫·江湖.mp3', 'pc.b': 'source/bgm/第三章-狗·寻仙.mp3', 'pc.c': 'source/bgm/第三章-龟·岁月.mp3' },
   head: { t: '第三章 · 分别', sub: '{title}' },
+  // 主持人宣读稿（手册原文，原型主持人版照抄）：只发给主持人
+  read: {
+    sections: {
+      open: { t: '【分别 · 开场】', p: '你们想起了失去的记忆，但不想被困在这个世界，或者说，你想爸爸妈妈了。你们经过分析，逃出这个世界的办法可能在兜帽男手中，但他看起来很强大，你们可能不是对手，于是你们决定分别，各自提升实力，两年之后密室处集合，再做打算！',
+        note: '接下来为个人剧情，三人依次进行（顺序自定），每人选择一条提升路线，经历三节事件。' },
+    },
+    at: { 'ch3.parting': ['open'], 'ch3.lines': ['open'] },
+  },
   species: { 'pc.a': '猫', 'pc.b': '狗', 'pc.c': '龟' },
   // 选人屏上每个人的基础肖像；走完后换成路线肖像
   base: { 'pc.a': 'basea', 'pc.b': 'baseb', 'pc.c': 'basec' },

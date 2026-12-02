@@ -9,6 +9,15 @@ export default {
   bgm: 'source/bgm/三兄弟大冒险2-第二章BGM.mp3',
   titleBg: IMG('chapter2-title-bg'),
   head: { t: '第二章 · 过往', sub: '{title}' }, // 原型的页眉
+  // 主持人宣读稿（手册原文，原型主持人版照抄）：只发给主持人
+  read: {
+    sections: {
+      open: { t: '【过往 · 开场】', p: '听到兜帽男临走时的话语，你好像想起了什么，一阵莫名的记忆涌入你们三人脑海，请抓取属于你们的记忆：' },
+      rules: { t: '【玩法介绍】', p: 'YES or NO。主持人给你们一些关键信息，玩家进行提问，主持人只可以回答 YES or NO，请通过推理完成 2 个隐藏任务。',
+        note: '隐藏任务由主持人发布：找到死因、找到身份。主持人注意：不同玩家提问时，只可以回答对应玩家视角的答案；若提问的不是其视角的问题，回答：不重要。' },
+    },
+    at: { 'ch2.title': ['open', 'rules'], 'ch2.memory': ['open', 'rules'] },
+  },
   stages: {
     'ch2.title': {
       btn: '继 续',
