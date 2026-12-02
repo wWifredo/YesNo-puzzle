@@ -33,6 +33,18 @@ export const COMMANDS = {
   'journey.choose': { who: 'any', args: { choice: 'id' }, doc: '个人线：在这一节里做选择' },
   'journey.give':   { who: 'any', args: { item: 'id' }, doc: '个人线：这个选项要用道具，把道具拿出来' },
   'journey.next':   { who: 'any', args: {}, doc: '个人线：继续（下一节 / 回到选人）' },
+
+  'combat.prompt':  { who: 'any', args: { yes: 'boolean' }, doc: '战斗：被问到的人拍板（推不推门、要不要重掷、用不用道具）；主持人可以替他点' },
+  'combat.tool':    { who: 'any', args: { tool: 'id', target: 'id' }, doc: '战斗：拿出能用的道具，对一个人（角色 ID）或对手（foe）' },
+  'combat.gamble':  { who: 'any', args: {}, doc: '战斗：发动赌命的技能' },
+  'slots.fighter':  { who: 'any', args: { pc: 'id' }, doc: '挑洞：定谁出战' },
+  'slots.hit':      { who: 'any', args: { slot: 'number' }, doc: '挑洞：出战的人（或主持人）挑一格' },
+  'quiz.next':      { who: 'any', args: {}, doc: '问答：出下一题' },
+  'quiz.sit':       { who: 'any', args: {}, doc: '问答：有这个技能的人选择不参加' },
+  'quiz.answer':    { who: 'seat', args: { opt: 'number' }, doc: '问答：暗中作答（只能自己答）' },
+  'wager.vote':     { who: 'seat', args: { choice: 'id?', stake: 'number?' }, doc: '押骰：投票（押法和注额）；不用押的回合只是确定' },
+  'wager.roll':     { who: 'any', args: { face: 'number?' }, doc: '押骰：轮到的人掷骰（能定点数的写 face）' },
+  'wager.next':     { who: 'any', args: {}, doc: '押骰：下一回合' },
 };
 
 const TYPE = {

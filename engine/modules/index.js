@@ -9,6 +9,7 @@ import soup from './soup.js';
 import tasks from './tasks.js';
 import kit from './kit.js';
 import journey from './journey.js';
+import combat from './combat/index.js';
 
 // flow 放最后：它的 settle 会换阶段，要等其余模块都结算完
-export const MODULES = [party, cards, lock, combo, hide, soup, tasks, kit, journey, flow];
+export const MODULES = [party, cards, lock, combo, hide, soup, tasks, kit, journey, combat, flow];
