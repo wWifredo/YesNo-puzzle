@@ -157,22 +157,23 @@ body.host-on #hostPanel{ display:block; }
 
   body::before{ content:""; position:fixed; inset:0; z-index:-1; background:linear-gradient(rgba(4,18,12,.52), rgba(4,18,12,.74)), var(--scene-bg, none) center/cover no-repeat; }
 
-  #endingScr{ position:fixed; inset:0; z-index:320; display:none; background:#000; }
-  #endingScr.on{ display:block; }
-  #endingScr .endbg{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:.85; filter:brightness(1.06); }
-  #endingScr .endshade{ position:absolute; inset:0; background:linear-gradient(180deg, rgba(3,16,11,.36), rgba(3,16,11,.12) 45%, rgba(3,16,11,.32)); }
-  #endingScr .end-lines{ position:absolute; left:50%; transform:translateX(-50%); top:6%; width:min(880px,92vw); max-height:76vh; }
-  #endingScr .end-line{ font-size:min(25px,4.6vw); line-height:1.75; color:#f4f1de; text-shadow:0 2px 14px rgba(0,0,0,.88), 0 0 3px rgba(0,0,0,.92); margin:0 0 10px; opacity:0; }
-  #endingScr .end-line.head{ color:var(--gold2, #f5c86b); font-size:min(29px,5.4vw); letter-spacing:.14em; }
-  #endingScr .end-line.drop{ animation:elineDrop .8s ease forwards; }
-  @keyframes elineDrop{ from{ opacity:0; transform:translateY(-14px); } to{ opacity:1; transform:translateY(0); } }
-  #endingScr .end-btn{ position:absolute; left:50%; transform:translateX(-50%); }
-  #endingScr .end-final{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; opacity:0; transition:opacity 1s ease; }
-  #endingScr .end-final.show{ opacity:1; }
-  #endingScr .end-title{ font-family:"STZhongsong","Songti SC",serif; font-size:min(56px,10vw); letter-spacing:.16em; color:#f5c86b; text-shadow:0 3px 22px rgba(0,0,0,.82); }
-  #endingScr .end-sub{ font-size:min(22px,4.6vw); color:#f4f1de; letter-spacing:.3em; text-shadow:0 2px 12px rgba(0,0,0,.88); }
 
   .col-done.host-see{ color:var(--gold2, #f5c86b); border:1px dashed rgba(245,200,107,.55); border-radius:10px; padding:8px 6px; }
+
+  #endingScr{ position:fixed; inset:0; z-index:340; display:none; overflow-y:auto; background:#e9e6da; color:#39413c; }
+  #endingScr.on{ display:block; }
+  #endingScr .end-wrap{ max-width:860px; margin:0 auto; padding:28px 16px 80px; }
+  #endingScr .end-art{ animation:endArtIn 1.5s ease both; width:100%; display:block; border-radius:14px; border:2px solid #7c5f14; box-shadow:0 16px 44px rgba(0,0,0,.4); }
+  #endingScr .end-lines{ margin-top:26px; }
+  #endingScr .end-line{ font-size:19.5px; line-height:1.95; margin:0 0 12px; opacity:0; }
+  #endingScr .end-line.head{ font-size:22px; letter-spacing:.14em; color:#7c5f14; margin-top:10px; }
+  #endingScr .end-line.drop{ animation:elineDrop .7s ease forwards; }
+  @keyframes endArtIn{ from{ opacity:0; transform:scale(.985); } to{ opacity:1; transform:scale(1); } }
+  @keyframes elineDrop{ from{ opacity:0; transform:translateY(-12px); } to{ opacity:1; transform:translateY(0); } }
+  #endingScr .end-final{ text-align:center; margin-top:40px; opacity:0; transition:opacity 1.1s ease; }
+  #endingScr .end-final.show{ opacity:1; }
+  #endingScr .end-title{ font-family:"STZhongsong","Songti SC",serif; font-size:min(46px,8.4vw); letter-spacing:.12em; color:#7c5f14; margin-bottom:14px; }
+  #endingScr .end-sub{ font-size:min(21px,4.6vw); line-height:1.8; margin-bottom:30px; }
 </style>
 </head>
 <body>
@@ -835,52 +836,35 @@ const ENDING1 = [
     n:"疯人院里这几天闹耗子，闹得挺凶的，结果这仨精神病今天跟打了鸡血似的，开始疯狂抓起了耗子，没想到这仨人脑子虽然不好使，但是抓耗子配合的却十分默契，不一会就将那只大耗子抓住了，院长很高兴，奖励了他们每人一包小零食，仨人乐得跟朵月季花似的，居然乖乖的跟我回到了病房。看来以后想控制这仨人一包小零食就能解决了。" }
 ];
 function splitSents(text){ return text.split(/(?<=[。！？])/).map(function(x){ return x.trim(); }).filter(Boolean); }
-function buildEnd1Screens(){
-  const screens = [];
-  ENDING1.forEach(function(b){
-    const lines = [{ t: b.h, head: true }]
-      .concat(splitSents("玩家视角：" + b.p).map(function(t){ return { t: t }; }))
-      .concat(splitSents("护士视角：" + b.n).map(function(t){ return { t: t }; }));
-    for (let i = 0; i < lines.length; i += 4) screens.push(lines.slice(i, i + 4));
+
+function runEndingPage(items, finEl){
+  const scr = $("#endingScr");
+  const box = $("#endLines"); box.innerHTML = "";
+  const fin = finEl; fin.classList.remove("show"); fin.style.display = "none";
+  scr.classList.add("on"); scr.scrollTop = 0;
+  let follow = true;
+  scr.onscroll = function(){ follow = (scr.scrollHeight - scr.scrollTop - scr.clientHeight) < 360; };
+  let delay = 1200;
+  items.forEach(function(it){
+    if (it.gap){ delay += 1300; return; }
+    const p = document.createElement("p"); p.className = "end-line" + (it.head ? " head" : ""); p.textContent = it.t; box.appendChild(p);
+    const at = delay; delay += 680;
+    setTimeout(function(){ p.classList.add("drop"); if (follow) p.scrollIntoView({ block:"center", behavior:"smooth" }); }, at);
   });
-  return screens;
+  setTimeout(function(){ fin.style.display = ""; requestAnimationFrame(function(){ fin.classList.add("show"); }); if (follow) fin.scrollIntoView({ block:"center", behavior:"smooth" }); }, delay + 700);
 }
-let end1Screens = [], end1Idx = 0;
 function playEnding1(){
   if (state.over) return; state.over = true;
-  end1Screens = buildEnd1Screens(); end1Idx = 0;
-  $("#endBg1").src = END1_ART;
-  $("#endingScr").classList.add("on");
-  showEnd1Screen(true);
-}
-function showEnd1Screen(first){
-  const box = $("#endLines1"), btn = $("#endBtn1");
-  box.innerHTML = ""; btn.style.display = "none";
-  const lines = end1Screens[end1Idx] || [];
-  const startDelay = first ? 2000 : 250;
-  lines.forEach(function(L, i){
-    const p = document.createElement("p"); p.className = "end-line" + (L.head ? " head" : ""); p.textContent = L.t; box.appendChild(p);
-    setTimeout(function(){ p.classList.add("drop"); }, startDelay + i * 650);
+  $("#endArt").src = END1_ART;
+  const items = [];
+  ENDING1.forEach(function(b, bi){
+    if (bi > 0) items.push({ gap: true });
+    items.push({ t: b.h, head: true });
+    splitSents("玩家视角：" + b.p).forEach(function(t){ items.push({ t: t }); });
+    splitSents("护士视角：" + b.n).forEach(function(t){ items.push({ t: t }); });
   });
-  const total = startDelay + lines.length * 650 + 350;
-  setTimeout(function(){
-    btn.textContent = end1Idx >= end1Screens.length - 1 ? "结 束" : "继 续";
-    let y = 0; box.querySelectorAll(".end-line").forEach(function(el){ y += el.offsetHeight + 10; });
-    btn.style.top = "calc(6% + " + Math.min(y, Math.round(window.innerHeight * 0.76)) + "px)";
-    btn.style.display = "";
-  }, total);
+  runEndingPage(items, $("#endFinal"));
 }
-document.addEventListener("DOMContentLoaded", function(){
-  const b = $("#endBtn1"); if (!b) return;
-  b.addEventListener("click", function(){
-    end1Idx++;
-    if (end1Idx >= end1Screens.length){
-      $("#endLines1").innerHTML = ""; b.style.display = "none";
-      const fin = $("#endFinal1"); fin.style.display = "flex";
-      requestAnimationFrame(function(){ requestAnimationFrame(function(){ fin.classList.add("show"); }); });
-    } else showEnd1Screen(false);
-  });
-});
 
 async function applyMiss(standing){
   let bearer = null, kind = "", bname = "";
@@ -1035,14 +1019,14 @@ function loseFight(){
 <div id="veil"></div>
 
 <div id="endingScr">
-  <img class="endbg" id="endBg1" alt="">
-  <div class="endshade"></div>
-  <div class="end-lines" id="endLines1"></div>
-  <button class="btn end-btn" id="endBtn1" style="display:none;">继 续</button>
-  <div class="end-final" id="endFinal1" style="display:none;">
-    <div class="end-title">疯 人 院</div>
-    <div class="end-sub">结 局 1</div>
-    <button class="btn" onclick="location.reload()">重新开始</button>
+  <div class="end-wrap">
+    <img class="end-art" id="endArt" alt="">
+    <div class="end-lines" id="endLines"></div>
+    <div class="end-final" id="endFinal" style="display:none;">
+      <div class="end-title">疯 人 院</div>
+      <div class="end-sub">结 局 1</div>
+      <button class="btn" onclick="location.reload()">重新开始</button>
+    </div>
   </div>
 </div>
 </body>
