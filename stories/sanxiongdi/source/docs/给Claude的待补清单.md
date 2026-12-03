@@ -82,3 +82,17 @@
 - 出战者三人投票选、题目 / 回合推进全员 ready 制已上线。
 
 优先级建议：先 1、2（玩家会直接撞上空结局），再 3，其余随后。
+
+---
+
+## 完成情况（2026-12-03 收尾核对，Muse 实跑 main 验证）
+
+- 第 1 项 结局正文：**已完成**（仓库提交 626f96b0；text.js 占位清零，四结局正文齐全）。
+- 第 2 项 败局规则：**已完成**（实测探针：BOSS1 / BOSS2 任一人死亡，combat.out = 'lose'，整局结束）。
+- 第 3 项 三神动态重算：**已完成**（wager.js 按 n = 存活人数 × 骰子数重算门槛，比上轮只汇总存活者各自上轮合计，公式与本清单一致）。
+- 第 4 项 结局演出版式：**已完成**（复核确认：实现于 client/shared/screens/gate.js 的 renderEnding + server/view.js gateOf 的 ending 配置 + base.css #endingScr，含图片 1.5 秒淡入。此前 Muse 按文件名误判为未做，特此更正。）
+- 第 5 项 大厅新版式：**已完成**（复核确认：lobby.js 有「邀请玩家」按钮、开始游戏（n/3）计数、柳条卡面（--willowimg + willowSway 摇晃）、第一章 BGM 从大厅起播。此前 Muse 按关键字误判为未做，特此更正。）
+- 第 6 项 锤子透明图：**已完成**（已改引 source/images/hammer.png）。
+- 第 7 项 字母条剧透：**已完成**（Muse 本轮直接修复并推送 main：server/view.js 按 locks.seen 门控 tokens 下发——没打开过对应密码盘时 got 与 size 都不下发；client room.js 字母栏显示条件改为 size > 0。实测三段验证通过，测试 89/89。）
+
+七项全部落地，本清单关闭。
