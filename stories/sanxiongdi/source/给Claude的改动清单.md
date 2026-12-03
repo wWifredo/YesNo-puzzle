@@ -506,3 +506,11 @@
 
 ### 测试（tests/story.test.js）
 - 新增 1 条：校验结局 2/3 每段 art 顺序与对应关系、图键已登记、图片文件存在、gateOf 下发的是解析后的路径。npm test 119/119 全绿。
+
+### 补充（同日）：6 张分段图改以 base64 文本入仓（过渡方案）
+- **结局系统 / 素材**：GitHub 接口传不了二进制图，这 6 张图先以 base64 纯文本（单行、无换行）存放于 `stories/sanxiongdi/source/images-b64/`（`end2-cat.b64` 等 6 个），`source/images/` 里不放这 6 张 JPG。图源仍是 cards/web 的 1280 宽压缩版。
+- **内容数据层**：`ch4/text.js` 的 art 表 6 个键改指向 `source/images-b64/endX-*.b64`（新增 `B64()` 路径函数，注释写明过渡格式与编码方式）。
+- **服务层**：素材白名单（`stories/index.js` 的 assets）加入 `source/images-b64/`；`server/assets.js` 的 `serveFile` 对该目录下的 `.b64` 请求读文本、base64 解码、以 `image/jpeg` 返回（其余路径行为不变，docs 仍密封）。已实测：解码结果与原 JPG 逐字节一致。
+- **框架/打包**：`package.json` 的 `pkg.assets` 增加 `stories/**/source/images-b64/**/*`，exe 打包带上这批文件。
+- **测试**：上一条新增测试同步更新——校验 art 指向 `.b64`、文件存在、能解码出 JPEG 文件头（FF D8）。npm test 119/119 全绿。
+- **将来回迁办法**：等网页上传可用时，把同名 JPG 放进 `source/images/`，把 art 表 6 个键指回 `source/images/endX-*.jpg`，删掉 `source/images-b64/`、assets.js 的解码段与白名单/pkg 里的 images-b64 条目即可。

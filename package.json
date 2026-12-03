@@ -21,6 +21,7 @@
       "stories/**/*.js",
       "stories/**/package.json",
       "stories/**/source/images/**/*",
+      "stories/**/source/images-b64/**/*",
       "stories/**/source/bgm/**/*"
     ]
   }

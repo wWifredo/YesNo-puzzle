@@ -17,8 +17,14 @@ export async function serveFile(res, base, rel, allow = [''], range = null) {
   if (!file.startsWith(root)) return notFound(res);
   try {
     if (!(await stat(file)).isFile()) return notFound(res);
-    const buf = await readFile(file);
-    const ext = extname(file).toLowerCase();
+    let buf = await readFile(file);
+    let ext = extname(file).toLowerCase();
+    // 过渡格式：二进制图片无法直传进仓库时，以 base64 文本存放在 source/images-b64/（.b64，单行无换行），
+    // 这里解码回 JPEG 按图片伺服；将来能直传图片后删掉这段即可。
+    if (ext === '.b64' && clean.split(sep).join('/').startsWith('source/images-b64/')) {
+      buf = Buffer.from(buf.toString('utf8').replace(/\s+/g, ''), 'base64');
+      ext = '.jpg';
+    }
     const cc = ext === '.html' ? 'no-store' : (ext === '.js' || ext === '.css' || ext === '.json') ? 'no-cache' : 'max-age=3600';
     const headers = { 'content-type': MIME[ext] || 'application/octet-stream', 'cache-control': cc, 'accept-ranges': 'bytes' };
     if (range && buf.length > 0) {

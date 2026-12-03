@@ -7,7 +7,7 @@ import { checkEffect, checkCondition } from '../engine/schema/effects.js';
 import { MODULES } from '../engine/core/game.js';
 import { ACTS, checkHook } from '../engine/schema/combat.js';
 import { gateOf } from '../server/view.js';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 const ID = /^[a-z0-9][a-z0-9.\-_]*$/;
 
@@ -148,7 +148,12 @@ test('结局 2/3：每封回响信、每段转世都配了分段图，图键登�
     for (const l of lines) assert.ok(l.head, `${stage} 的分段图挂在段落标题行上`);
     for (const k of keys) {
       assert.ok(t.art[k], `${k} 已登记进 art 表`);
-      assert.ok(existsSync(new URL(`../stories/sanxiongdi/${t.art[k]}`, import.meta.url)), `${t.art[k]} 文件存在`);
+      // 分段图走过渡格式：art 指向 source/images-b64/*.b64，文件须在、且能 base64 解码出 JPEG（文件头 FF D8）
+      assert.ok(t.art[k].startsWith('source/images-b64/') && t.art[k].endsWith('.b64'), `${k} 指向 .b64 过渡文件`);
+      const f = new URL(`../stories/sanxiongdi/${t.art[k]}`, import.meta.url);
+      assert.ok(existsSync(f), `${t.art[k]} 文件存在`);
+      const jpg = Buffer.from(readFileSync(f, 'utf8').replace(/\s+/g, ''), 'base64');
+      assert.ok(jpg.length > 2 && jpg[0] === 0xff && jpg[1] === 0xd8, `${t.art[k]} 解码出 JPEG 文件头`);
     }
     const g = gateOf(t, stage, { role: 'host' }, s => s);
     assert.deepEqual(g.lines.filter(l => l.art).map(l => l.art), keys.map(k => t.art[k]), `${stage} gate 下发解析后的图路径`);

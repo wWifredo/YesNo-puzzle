@@ -8,6 +8,8 @@
 // 名字后面带物种括号（第三章起公开）。
 
 const SRC = f => `source/images/${f}.jpg`;
+// 过渡格式：这 6 张分段图是二进制 JPG，接口传不进仓库，先以 base64 纯文本（单行、无换行）存 source/images-b64/，服务端解码后按图片伺服（见 server/assets.js）
+const B64 = f => `source/images-b64/${f}.b64`;
 const BGM = f => `source/bgm/${f}.mp3`;
 
 // 一、二关卡相同的被动技能句子（原型两份一样的就写一次）
@@ -44,8 +46,8 @@ export default {
     dog: SRC('boss1-dog'), mate: SRC('boss1-mate'), parrot: SRC('boss2-parrot'), throne: SRC('boss2-throne'),
     god: SRC('boss3-god'), table: SRC('boss3-table'), temple: SRC('boss3-temple'),
     ending0: SRC('ending0'), ending1: SRC('ending1'), ending2: SRC('ending2'), ending3: SRC('ending3'),
-    'end2-cat': SRC('end2-cat'), 'end2-dog': SRC('end2-dog'), 'end2-turtle': SRC('end2-turtle'),
-    'end3-cat': SRC('end3-cat'), 'end3-dog': SRC('end3-dog'), 'end3-turtle': SRC('end3-turtle'),
+    'end2-cat': B64('end2-cat'), 'end2-dog': B64('end2-dog'), 'end2-turtle': B64('end2-turtle'),
+    'end3-cat': B64('end3-cat'), 'end3-dog': B64('end3-dog'), 'end3-turtle': B64('end3-turtle'),
   },
   // 主持人宣读稿（原型主持人版照抄，手册原文）：只发给主持人
   read: {

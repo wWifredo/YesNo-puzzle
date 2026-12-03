@@ -5,5 +5,5 @@ import sanxiongdi from './sanxiongdi/story.js';
 import sanxiongdiText from './sanxiongdi/text.js';
 
 export const STORIES = [
-  { story: sanxiongdi, text: sanxiongdiText, dir: new URL('./sanxiongdi/', import.meta.url), assets: ['source/images/', 'source/bgm/'] },
+  { story: sanxiongdi, text: sanxiongdiText, dir: new URL('./sanxiongdi/', import.meta.url), assets: ['source/images/', 'source/images-b64/', 'source/bgm/'] },
 ];
