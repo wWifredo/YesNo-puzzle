@@ -506,8 +506,8 @@ export default {
         down: '{pc} 倒下',
       },
       labels: {
-        first: '第一题', next: '下一题', qNo: '第 {n} 题', answered: '已作答', sitOut: '不参与本关', down: '已倒下',
-        confirm: '确定', confirmOpt: '确定 · {key}', gamble: '海龟汤 · {name}发动', sit: '水上漂', live: '已答', wait: '未答',
+        first: '第一题', next: '下一题', qNo: '第 {n} 题', answered: '已作答', down: '已倒下',
+        confirm: '确定', confirmOpt: '确定 · {key}', gamble: '海龟汤 · {name}发动', live: '已答', wait: '未答',
       },
       host: { live: '实时作答（只有主持人看得到）', deck: '题库进度：第 {n} 题（题库共 {all} 题，抽完自动洗牌重抽）',
         judge: '备忘', notes: [
@@ -519,7 +519,6 @@ export default {
         show: { kind: '亮出答案', name: '{pc}', note: '{key} · {opt}' },
         same: { kind: '默契', name: '答案一致', note: '百变小鹦 生命 −{n}' },
         differ: { kind: '答案不一', name: '全体玩家', note: '生命 −1' },
-        'b2.shuishang': { kind: '被动技能', note: '不参与本关' },
         'b2.lizi': { kind: '技能', note: '生效——无视固定伤害，伤害 +{n}' },
         'b2.chaijie': { kind: '道具', ...BEAR },
         'b2.nanqiang': { kind: '被动技能', ...BEAR },

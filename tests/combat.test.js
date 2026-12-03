@@ -175,17 +175,6 @@ test('百变小鹦：踏雪无痕选的不是最少的那个就不掉；男强�
   assert.deepEqual(['pc.a', 'pc.b', 'pc.c'].map(u.hp), [h0[0], h0[1], h0[2] - 3]);
 });
 
-test('百变小鹦：水上漂只能在两题之间选，选了就不答也不挨打', () => {
-  const t = fight('ch4.b2', { skills: { 'pc.a': ['skill.a.kungfu.2.b'] } });
-  assert.equal(t.do(P['pc.b'], 'quiz.sit').error, 'not-now');
-  t.do(P['pc.a'], 'quiz.sit');
-  t.do(HOST, 'quiz.next');
-  assert.equal(t.do(P['pc.a'], 'quiz.answer', { opt: 0 }).error, 'not-yours');
-  const a0 = t.hp('pc.a');
-  t.do(P['pc.b'], 'quiz.answer', { opt: 0 }); t.do(P['pc.c'], 'quiz.answer', { opt: 1 });
-  assert.equal(t.C().quiz.phase, 'shown');
-  assert.equal(t.hp('pc.a'), a0);
-});
 
 test('三神：押法要过半，注额取中间数；只有轮到的人能掷；赢了加注额 × 赔率', () => {
   const t = fight('ch4.b3', { hp: { 'pc.a': 20, 'pc.b': 20, 'pc.c': 20 } });

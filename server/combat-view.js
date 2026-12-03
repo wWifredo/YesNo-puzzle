@@ -153,7 +153,6 @@ export function combatView(story, T, t, st, state, who, nm) {
     const Q = C.quiz, S = standing({ story, state }, C);
     const q = Q.cur ? c.quiz[Q.cur] : null;
     const shown = Q.phase === 'shown';
-    const sit = (cfg.sit || []).find(h => owns(story, state, h.pc, h.by) && !Q.sitOut[h.pc] && alive(h.pc));
     const ready = Q.ready || {};
     const canNext = (Q.phase === 'intro' || Q.phase === 'shown') && usable;
     const readyCast = pcs.filter(pc => ready[pc]).length;
@@ -161,7 +160,7 @@ export function combatView(story, T, t, st, state, who, nm) {
       phase: Q.phase, round: Q.round,
       q: q && Q.phase !== 'intro' ? { no: fill(c.labels.qNo, { n: Q.round }), text: q.q, opts: q.opts.map((o, i) => ({ i, key: KEYS[i], text: o })) } : null,
       cols: pcs.map(pc => {
-        const st0 = Q.sitOut[pc] ? 'off' : C.down[pc] || !alive(pc) ? 'down' : Q.answers[pc] != null ? 'done' : 'answer';
+        const st0 = C.down[pc] || !alive(pc) ? 'down' : Q.answers[pc] != null ? 'done' : 'answer';
         return { pc, name: nm(pc), state: st0, mine: Q.phase === 'ask' && myPc === pc && st0 === 'answer' && usable,
           // 自己的答案自己看得到；别人的，主持人实时看，玩家等亮
           answer: (host || myPc === pc || shown) && Q.answers[pc] != null ? Q.answers[pc] : null };
@@ -170,7 +169,6 @@ export function combatView(story, T, t, st, state, who, nm) {
       same: shown ? Q.last?.same ?? null : null,
       next: canNext && (host || (!!myPc && !ready[myPc])) ? (Q.phase === 'intro' ? c.labels.first : c.labels.next) : null,
       nextReady: canNext ? { cast: readyCast, total: pcs.length, mine: !!(myPc && ready[myPc]) } : null,
-      sit: sit && can(sit.pc) && Q.phase !== 'ask' && usable ? { label: c.labels.sit, card: card(story, T, t, sit.by) } : null,
     };
   }
 

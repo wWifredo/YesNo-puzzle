@@ -8,7 +8,7 @@ import { roll } from '../../core/rng.js';
 
 export default {
   start(ctx, C) {
-    C.quiz = { deck: [], qi: 0, round: 0, cur: null, answers: {}, sitOut: {}, ready: {}, phase: 'intro' };
+    C.quiz = { deck: [], qi: 0, round: 0, cur: null, answers: {}, ready: {}, phase: 'intro' };
     H.opening(ctx);
     H.log(ctx, { t: 'art', k: 'open' });
     H.log(ctx, { t: 'say', k: 'open' });
@@ -24,15 +24,6 @@ export default {
       Q.ready[ctx.pc] = true;
       const alive = H.pcsOf(ctx).filter(pc => H.alive(ctx, pc));
       if (alive.every(pc => Q.ready[pc])) return advance(ctx, C);
-    },
-    // 选择不参加（有这个技能的人自己，或主持人替他点）：只能在两题之间
-    'quiz.sit'(ctx, C, a, { can }) {
-      const Q = C.quiz;
-      if (Q.phase === 'ask') return { error: 'not-now' };
-      const h = H.hooksOf(ctx, 'sit').find(x => H.owned(ctx, x) && !Q.sitOut[x.pc] && H.alive(ctx, x.pc));
-      if (!h || !can(h.pc)) return { error: 'not-now' };
-      Q.sitOut[h.pc] = true;
-      H.banner(ctx, h, H.owned(ctx, h), 'ok', { pc: h.pc });
     },
     'quiz.answer'(ctx, C, a) {
       const Q = C.quiz, pc = ctx.pc;
@@ -63,8 +54,8 @@ export default {
 };
 
 const cfg = ctx => H.cfgOf(ctx).quiz;
-// 参加这一题的人：还站着、没选择不参加
-export const standing = (ctx, C) => H.pcsOf(ctx).filter(pc => H.alive(ctx, pc) && !C.quiz.sitOut[pc]);
+// 参加这一题的人：还站着的人（不许不参战，人人都要答）
+export const standing = (ctx, C) => H.pcsOf(ctx).filter(pc => H.alive(ctx, pc));
 
 function shuffle(ctx, list) {
   const a = list.slice();

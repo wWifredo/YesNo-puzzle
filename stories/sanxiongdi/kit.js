@@ -10,7 +10,6 @@ export default {
     'skill.a.kungfu.1.c': { grade: 'S' },
     'skill.a.kungfu.1.d': { grade: 'B', hp: 2 },
     'skill.a.kungfu.2.a': { grade: 'A' },
-    'skill.a.kungfu.2.b': { grade: 'S' },
     'skill.a.kungfu.2.c': { grade: 'B' },
     'skill.a.kungfu.2.d': { grade: 'B', hp: 2 },
     'skill.a.kungfu.3.a': { grade: 'A' },

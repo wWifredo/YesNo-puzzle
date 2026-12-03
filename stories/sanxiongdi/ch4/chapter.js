@@ -6,7 +6,7 @@
 
 // 角色：猫 pc.a，狗 pc.b，龟 pc.c
 const SK = {
-  zhishui: 'skill.a.kungfu.1.a', miaohou: 'skill.a.kungfu.1.b', jieli: 'skill.a.kungfu.1.c', taxue: 'skill.a.kungfu.2.a', shuishang: 'skill.a.kungfu.2.b',
+  zhishui: 'skill.a.kungfu.1.a', miaohou: 'skill.a.kungfu.1.b', jieli: 'skill.a.kungfu.1.c', taxue: 'skill.a.kungfu.2.a',
   shulei: 'skill.a.kungfu.2.c', hajimi: 'skill.a.kungfu.3.a', xueshenghui: 'skill.a.zhaocai.1.b', shiren: 'skill.a.zhaocai.1.d', heian: 'skill.a.zhaocai.2.b',
   poshui: 'skill.a.zhaocai.2.c', yulun: 'skill.a.zhaocai.2.d', kaobei: 'skill.a.zhaocai.3.d',
   tutian: 'skill.b.dogtaoist.1.b', biluo: 'skill.b.dogtaoist.1.c', wulei: 'skill.b.dogtaoist.2.a', cibei: 'skill.b.dogtaoist.2.b', xiaotian: 'skill.b.dogtaoist.3',
@@ -98,7 +98,6 @@ const boss2 = {
   foe: { hp: 4 },
   lose: 'ch4.b2.lost',
   quiz: { bank: OPTS.map((opts, i) => ({ id: `q.${String(i + 1).padStart(2, '0')}`, opts })) },
-  sit: [{ id: 'b2.shuishang', by: SK.shuishang, pc: 'pc.a', act: 'sitout' }],
   agree: [{ id: 'b2.lizi', by: SK.lizi, pc: 'pc.c', act: 'surge', n: 1 }],
   // 一人扛下全部：龟壳拆卸器 → 男强人 → 百吨大王的守护（原型顺序）
   bear: [

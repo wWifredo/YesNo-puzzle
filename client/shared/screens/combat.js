@@ -122,7 +122,7 @@ function status() {
   const q = C.quiz?.cols ? Object.fromEntries(C.quiz.cols.map(c => [c.pc, c.state])) : {};
   $('#cbStatus').replaceChildren(...C.people.map(p => {
     const down = p.down || q[p.pc] === 'down';
-    const tag = tags[p.pc] || (q[p.pc] === 'off' ? L().sitOut : down ? L().down : null);
+    const tag = tags[p.pc] || (down ? L().down : null);
     return h('div', { class: 'st' + (down ? ' dead' : '') + (C.slots?.fighter === p.pc || C.wager?.cur === p.pc ? ' on' : '') },
       h('span', { class: 'nm' }, p.name), h('span', { class: 'hp' }, '♥ ', h('b', { 'data-hp': p.pc }, Math.max(0, showHp[p.pc] ?? p.hp))),
       tag ? h('span', { class: 'tag' + (C.slots?.fighter === p.pc && !down ? '' : ' dim') }, tag) : '');
@@ -427,8 +427,7 @@ function quiz(z, M) {
     kids.push(h('div', { class: 'ans-board' }, Q.cols.map(col => {
       const body = h('div', { class: 'col-body' });
       const hide = M.shown.has(col.pc);
-      if (col.state === 'off') body.append(h('div', { class: 'col-off' }, L().sitOut));
-      else if (col.state === 'down') body.append(h('div', { class: 'col-off' }, L().down));
+      if (col.state === 'down') body.append(h('div', { class: 'col-off' }, L().down));
       else if (col.answer != null && !(hide && Q.phase === 'shown')) {
         const o = Q.q.opts[col.answer];
         if (ctx.host && Q.phase !== 'shown') body.append(h('div', { class: 'col-done host-see' }, `${L().answered} · ${o.key} ${o.text}`));
@@ -448,7 +447,6 @@ function quiz(z, M) {
   }
   const row = h('div', { class: 'q-ctl' });
   if (Q.next) row.append(tap(h('button', { class: 'btn big press' }, Q.next), ev => { const b = ev.currentTarget; if (playing || b.disabled) return; b.disabled = true; ctx.send('quiz.next').then(r => { if (r?.error) b.disabled = false; }); }));
-  if (Q.sit) row.append(tap(h('button', { class: 'btn ghost press' }, Q.sit.label), ev => { const b = ev.currentTarget; if (playing || b.disabled) return; b.disabled = true; ctx.send('quiz.sit').then(r => { if (r?.error) b.disabled = false; }); }));
   kids.push(row);
   const nr = Q.nextReady;
   if (nr?.mine) kids.push(h('div', { class: 'vote-stat' }, h('span', {}, `已确认 ${nr.cast} / ${nr.total} `), h('span', { class: 'dots' }, h('i'), h('i'), h('i'))));
@@ -633,7 +631,7 @@ function hostPanel() {
     }
   } else if (C.mode === 'slots') live.push(h('div', { class: 'hp-row' }, H.none || ''));
   if (H.deck) live.push(h('div', { class: 'hp-row' }, H.deck));
-  if (C.mode === 'quiz') live.push(h('div', { class: 'hp-row' }, C.quiz.cols.map(c => c.name + '：' + (c.answer != null && C.quiz.q ? C.quiz.q.opts[c.answer].key : c.state === 'answer' ? L().wait : c.state === 'done' ? L().live : c.state === 'off' ? L().sitOut : L().down)).join('　')));
+  if (C.mode === 'quiz') live.push(h('div', { class: 'hp-row' }, C.quiz.cols.map(c => c.name + '：' + (c.answer != null && C.quiz.q ? C.quiz.q.opts[c.answer].key : c.state === 'answer' ? L().wait : c.state === 'done' ? L().live : L().down)).join('　')));
   if (C.mode === 'wager') live.push(h('div', { class: 'hp-row' }, C.wager.seats.map(s => s.name + '：' + (s.vote ? (s.vote.ok ? L().okDone : (C.wager.choices?.find(c => c.v === s.vote.v)?.label || '') + ' · ' + s.vote.stake) : s.down ? L().down : '—')).join('　')));
   $('#cbHost').replaceChildren(live.length ? h('div', { class: 'hp-title' }, H.title || '') : '', ...live,
     H.notes?.length ? h('div', { class: 'hp-title' }, H.judge || '') : '', ...(H.notes || []).map(n => h('div', { class: 'hp-note' }, n)));

@@ -40,7 +40,6 @@ export const COMMANDS = {
   'slots.fighter':  { who: 'any', args: { pc: 'id' }, doc: '挑洞：定谁出战' },
   'slots.hit':      { who: 'any', args: { slot: 'number' }, doc: '挑洞：出战的人（或主持人）挑一格' },
   'quiz.next':      { who: 'any', args: {}, doc: '问答：出下一题' },
-  'quiz.sit':       { who: 'any', args: {}, doc: '问答：有这个技能的人选择不参加' },
   'quiz.answer':    { who: 'seat', args: { opt: 'number' }, doc: '问答：暗中作答（只能自己答）' },
   'wager.vote':     { who: 'seat', args: { choice: 'id?', stake: 'number?' }, doc: '押骰：投票（押法和注额）；不用押的回合只是确定' },
   'wager.roll':     { who: 'any', args: { face: 'number?' }, doc: '押骰：轮到的人掷骰（能定点数的写 face）' },

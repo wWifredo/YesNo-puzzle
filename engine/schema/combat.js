@@ -39,7 +39,6 @@ export const ACTS = {
   base:     { phase: 'attack', args: { n: 'number' }, doc: '出战时基础伤害变成 n' },
   plus:     { phase: 'attack', args: { n: 'number' }, doc: '出战时伤害 +n（误伤、被咬也算）' },
   spoil:    { phase: 'cache',  args: { n: 'number' }, doc: '出战时挑到补给格：不回血，改成对手 −n' },
-  sitout:   { phase: 'sit',    args: {}, doc: '可以选择不参加这一战（选了就一直不参加，不答题、不挨打）' },
   surge:    { phase: 'agree',  args: { n: 'number' }, doc: '大家答得一样时，对手多掉 n（要他还站着）' },
   bear:     { phase: 'bear',   args: {}, doc: '队伍一起挨打时，这个人一个人扛下全部（伤害 = 挨打人数）' },
   fix:      { phase: 'fix',    args: { at: 'numbers' }, doc: '第几种玩法（从 0 数）轮到他时，不掷，自己定第一颗骰子的点数' },
