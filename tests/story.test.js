@@ -6,6 +6,8 @@ import T from '../stories/sanxiongdi/text.js';
 import { checkEffect, checkCondition } from '../engine/schema/effects.js';
 import { MODULES } from '../engine/core/game.js';
 import { ACTS, checkHook } from '../engine/schema/combat.js';
+import { gateOf } from '../server/view.js';
+import { existsSync } from 'node:fs';
 
 const ID = /^[a-z0-9][a-z0-9.\-_]*$/;
 
@@ -132,4 +134,23 @@ test('技能和道具：每个都有名字和说明，配图都登记过', () =>
   for (const id of Object.keys(story.kit.items)) { const x = T.kit.items[id]; if (!x?.name || !x?.desc) miss.push(id); if (x?.art && !arts[x.art]) miss.push(`art ${x.art}`); }
   for (const id of [...Object.keys(T.kit.skills), ...Object.keys(T.kit.items)]) if (!story.kit.skills[id] && !story.kit.items[id]) miss.push(`多余的 ${id}`);
   assert.deepEqual(miss, []);
+});
+
+test('结局 2/3：每封回响信、每段转世都配了分段图，图键登记过、文件在，gate 下发的是解析后的路径', () => {
+  const t = T.chapters.ch4;
+  const want = {
+    'ch4.end2': ['end2-cat', 'end2-dog', 'end2-turtle'],
+    'ch4.end3': ['end3-cat', 'end3-dog', 'end3-turtle'],
+  };
+  for (const [stage, keys] of Object.entries(want)) {
+    const lines = (t.stages[stage].all || []).filter(l => l.art);
+    assert.deepEqual(lines.map(l => l.art), keys, `${stage} 分段图顺序`);
+    for (const l of lines) assert.ok(l.head, `${stage} 的分段图挂在段落标题行上`);
+    for (const k of keys) {
+      assert.ok(t.art[k], `${k} 已登记进 art 表`);
+      assert.ok(existsSync(new URL(`../stories/sanxiongdi/${t.art[k]}`, import.meta.url)), `${t.art[k]} 文件存在`);
+    }
+    const g = gateOf(t, stage, { role: 'host' }, s => s);
+    assert.deepEqual(g.lines.filter(l => l.art).map(l => l.art), keys.map(k => t.art[k]), `${stage} gate 下发解析后的图路径`);
+  }
 });

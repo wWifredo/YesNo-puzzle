@@ -54,9 +54,7 @@ button, .tap{ min-height:44px; min-width:44px; }
 #hostMenu .hm-cur{ font-size:12px; letter-spacing:1px; flex:none; }
 #hostMenu .hm-empty{ font-size:14px; opacity:.6; padding:6px 2px; }
 #hostMenu .hm-btn{ width:100%; margin-top:10px; padding:12px 16px; border-radius:12px; border:1.5px solid var(--set-edge, rgba(138,103,66,.5)); background:transparent; color:inherit; font-size:15px; cursor:pointer; }
-#hostMenu .hm-btn:hover{ background:rgba(138,103,66,.12); }
 #hostMenu .hm-btn.danger{ border-color:rgba(160,50,40,.65); color:#8e2f24; }
-#hostMenu .hm-btn.danger.armed{ background:rgba(160,50,40,.14); border-color:#c23a2c; font-weight:700; }
 #hostMenu .keys{ font-size:12.5px; line-height:1.9; opacity:.75; margin-top:14px; border-top:1px dashed currentColor; padding-top:8px; }
 #hostMenu .keys b{ display:inline-block; min-width:44px; }
 #settings .row{ display:flex; align-items:center; gap:10px; margin:8px 0; font-size:14px; }
@@ -109,6 +107,8 @@ button, .tap{ min-height:44px; min-width:44px; }
 #endingScr.on{ display:block; }
 #endingScr .end-wrap{ max-width:860px; margin:0 auto; padding:28px 16px 80px; }
 #endingScr .end-art{ animation:endArtIn 1.5s ease both; width:100%; display:block; border-radius:14px; border:2px solid var(--end-accent, #f0c75e); box-shadow:0 16px 44px rgba(0,0,0,.4); }
+#endingScr .end-pic{ width:100%; display:block; border-radius:14px; border:2px solid var(--end-accent, #f0c75e); box-shadow:0 16px 44px rgba(0,0,0,.4); opacity:0; margin:22px 0 2px; }
+#endingScr .end-pic.drop{ animation:endArtIn 1.2s ease forwards; }
 #endingScr .end-lines{ margin-top:26px; }
 #endingScr .end-line{ font-size:19.5px; line-height:1.95; margin:0 0 12px; opacity:0; }
 #endingScr .end-line.head{ font-size:22px; letter-spacing:.14em; color:var(--end-accent, #f0c75e); margin-top:10px; }

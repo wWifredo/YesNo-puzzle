@@ -76,6 +76,12 @@ export function gateScreen({ over = false } = {}) {
         delay += 1300;
         continue;
       }
+      if (item.art) {
+        const pic = h('img', { class: 'end-pic', src: ctx.asset(item.art), alt: '' });
+        linesBox.append(pic);
+        after(delay, () => { pic.classList.add('drop'); snap(pic); });
+        delay += 900;
+      }
       const p = h('div', { class: 'end-line' + (item.head ? ' head' : '') }, item.t);
       linesBox.append(p);
       after(delay, () => { p.classList.add('drop'); snap(p); });

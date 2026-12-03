@@ -168,7 +168,7 @@ export function gateOf(t, stageId, who, fill, victim = null) {
     stage: stageId,
     title: st.title || null,
     bg: st.bg ? t.art?.[st.bg] || null : st.title ? t.titleBg || null : null,
-    lines: lines.map(l => (l.gap ? { gap: true } : { ...l, t: fill(l.t) })),
+    lines: lines.map(l => (l.gap ? { gap: true } : { ...l, t: fill(l.t), art: l.art ? t.art?.[l.art] || null : l.art })),
     btn: st.btn || '继 续',
     hostNote: host ? st.host || null : null,
     ending,

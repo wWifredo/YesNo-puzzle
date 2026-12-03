@@ -485,3 +485,24 @@
 ### 未改动
 - ending0-gemini.md：与游戏 ch4/text.js 的 b1.fell 正文逐字一致，无冲突，未改。
 - chapter1-final.md 文末「主持人手册摘录」附录：是手册原文摘录（已标注来源），保留原样未改。
+
+## 2026-12-03 结局2/3 分段配图接入（Muse 直接改）
+
+### 结局系统
+- 结局 2《我也永远爱你》三封回响信、结局 3《再一次奔向你》三段转世，各配一张分段图，在该段标题行处随文字浮现节奏淡入（同款金边相框、页面可滚动），用户已批准这 6 张图并要求上传 main。
+- 图与段落对应：结局 2——end2-cat →「{pc.a} 的回响」（猫→铲屎官）、end2-dog →「{pc.b} 的回响」（狗→爸爸妈妈）、end2-turtle →「{pc.c} 的回响」（龟→小主人）；结局 3——end3-cat →「{pc.a} 的转世」（猫·披萨）、end3-dog →「{pc.b} 的转世」（狗·毛蛋）、end3-turtle →「{pc.c} 的转世」（龟·木头）。
+- 素材用 1280 宽压缩版（cards/web，约 130–280KB/张），不用 4MB 原图：新增 `stories/sanxiongdi/source/images/end2-cat.jpg`、`end2-dog.jpg`、`end2-turtle.jpg`、`end3-cat.jpg`、`end3-dog.jpg`、`end3-turtle.jpg`。
+
+### 内容数据层（stories/sanxiongdi/ch4/text.js）
+- art 表新增 6 个键：`end2-cat / end2-dog / end2-turtle / end3-cat / end3-dog / end3-turtle`，指向上面 6 个文件。
+- `ch4.end2`、`ch4.end3` 的每段标题行加 `art` 字段（挂在 head 行上）；正文文字一字未改，无新增文字。
+
+### 服务层（server/view.js）
+- `gateOf` 组装转场/结局行时，把行上的 `art` 键按 art 表解析成图片路径再下发（与 ending 主图、bg 同一条解析口径）；没有 art 的行不受影响。
+
+### 客户端层（client/shared/screens/gate.js、client/shared/style/base.css）
+- 结局渲染 `renderEnding`：行带 art 时，先在该行上方插入一张 `.end-pic` 相框图卡，按浮现节奏到点淡入（endArtIn 1.2s，与顶部结局图同款式），随后该段文字逐行出现；滚动跟随逻辑不变。
+- base.css 新增 `#endingScr .end-pic` 两条规则（相框样式与 `.end-art` 一致，初始 opacity 0、`.drop` 后淡入）。
+
+### 测试（tests/story.test.js）
+- 新增 1 条：校验结局 2/3 每段 art 顺序与对应关系、图键已登记、图片文件存在、gateOf 下发的是解析后的路径。npm test 119/119 全绿。
