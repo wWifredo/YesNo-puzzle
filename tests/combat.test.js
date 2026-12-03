@@ -419,3 +419,79 @@ test('三神：粒子光束炮带行动前 fx；人数减少时按存活者缩�
   assert.equal(d.length, 2);
   assert.equal(t.hp('pc.a') > 19, d[0] === d[1]);
 });
+
+test('三神：主持人复活倒下的人——给 1 点生命，本回合不插队，下一回合正常参与；活人不能复活', () => {
+  const t = fight('ch4.b3', { hp: { 'pc.a': 20, 'pc.b': 20, 'pc.c': 20 } });
+  // 摆状态：甲这一回合倒下了（连不能救的标记一起摆上）
+  t.s.party.pcs['pc.a'].hp = 0; t.C().down['pc.a'] = true; t.C().noRevive['pc.a'] = true;
+  assert.equal(t.do(HOST, 'combat.hostRevive', { pc: 'pc.b' }).error, 'not-down');
+  assert.equal(t.do(HOST, 'combat.hostRevive', { pc: 'pc.a' }).error, undefined);
+  assert.equal(t.hp('pc.a'), 1);
+  assert.equal(t.C().down['pc.a'], undefined);
+  assert.equal(t.C().noRevive['pc.a'], undefined);
+  // 本回合甲不插队：投不了票；乙丙两人投完就锁定、投掷
+  assert.equal(t.do(P['pc.a'], 'wager.vote', { choice: 'big', stake: 1 }).error, 'not-yours');
+  t.do(P['pc.b'], 'wager.vote', { choice: 'big', stake: 2 });
+  t.do(P['pc.c'], 'wager.vote', { choice: 'big', stake: 2 });
+  assert.equal(t.C().wager.phase, 'roll');
+  assert.equal(t.C().wager.cur, 'pc.b');
+  t.do(P['pc.b'], 'wager.roll', {});
+  t.do(P['pc.c'], 'wager.roll', {});
+  assert.equal(t.C().wager.phase, 'done');
+  assert.equal(t.C().out, null, '有人被唤回，战斗没有误判负');
+  // 下一回合：甲正常投票参与
+  t.do(HOST, 'wager.next');
+  assert.equal(t.C().wager.round, 2);
+  assert.equal(t.do(P['pc.a'], 'wager.vote', { choice: 'big', stake: 1 }).error, undefined);
+  assert.ok(t.C().wager.votes['pc.a']);
+});
+
+test('三神：复活不限次数——同一个人倒下两次、复活两次都行', () => {
+  const t = fight('ch4.b3');
+  for (let i = 0; i < 2; i++) {
+    t.s.party.pcs['pc.c'].hp = 0; t.C().down['pc.c'] = true;
+    assert.equal(t.do(HOST, 'combat.hostRevive', { pc: 'pc.c' }).error, undefined);
+    assert.equal(t.hp('pc.c'), 1);
+    assert.equal(t.C().down['pc.c'], undefined);
+  }
+});
+
+test('三神：主持人回溯——生命、倒下、已用记录、投票都回到回合开始，之后能重新走完这一回合', () => {
+  const t = fight('ch4.b3', { hp: { 'pc.a': 20, 'pc.b': 20, 'pc.c': 20 } });
+  assert.equal(t.C().wager.round, 1);
+  assert.ok(t.C().snap, '回合开始时存了快照');
+  for (const [pc, stake] of [['pc.a', 3], ['pc.b', 5], ['pc.c', 9]]) t.do(P[pc], 'wager.vote', { choice: 'big', stake });
+  assert.equal(t.C().wager.phase, 'roll');
+  // 半路出事：甲倒下、乙生命被改、还多了一条已用记录
+  t.s.party.pcs['pc.a'].hp = 0; t.C().down['pc.a'] = true;
+  t.s.party.pcs['pc.b'].hp = 7;
+  t.C().used['b3.test'] = 1;
+  assert.equal(t.do(HOST, 'combat.hostRewind').error, undefined);
+  assert.equal(t.C().wager.round, 1);
+  assert.equal(t.C().wager.phase, 'vote');
+  assert.deepEqual(t.C().wager.votes, {});
+  assert.equal(t.C().wager.bet, null);
+  assert.deepEqual(t.C().used, {});
+  assert.equal(t.hp('pc.a'), 20); assert.equal(t.hp('pc.b'), 20); assert.equal(t.hp('pc.c'), 20);
+  assert.equal(t.C().down['pc.a'], undefined);
+  // 记录换了一幕，只剩回溯这一条（这一回合已播的不会再重复进历史）
+  assert.equal(t.C().log.length, 1);
+  assert.equal(t.C().log[0].k, 'rewind');
+  // 重新走完这一回合
+  for (const pc of ['pc.a', 'pc.b', 'pc.c']) t.do(P[pc], 'wager.vote', { choice: 'small', stake: 1 });
+  assert.equal(t.C().wager.phase, 'roll');
+  for (const pc of ['pc.a', 'pc.b', 'pc.c']) t.do(P[pc], 'wager.roll', {});
+  assert.equal(t.C().wager.phase, 'done');
+});
+
+test('三神：复活和回溯只有主持人能用；别的关卡用不了', () => {
+  const t = fight('ch4.b3');
+  t.s.party.pcs['pc.a'].hp = 0; t.C().down['pc.a'] = true;
+  assert.equal(t.do(P['pc.b'], 'combat.hostRevive', { pc: 'pc.a' }).error, 'forbidden');
+  assert.equal(t.do(P['pc.b'], 'combat.hostRewind').error, 'forbidden');
+  assert.equal(t.hp('pc.a'), 0);
+  assert.equal(t.C().down['pc.a'], true);
+  const u = fight('ch4.b1');
+  assert.equal(u.do(HOST, 'combat.hostRewind').error, 'not-now');
+  assert.equal(u.do(HOST, 'combat.hostRevive', { pc: 'pc.a' }).error, 'not-now');
+});

@@ -107,6 +107,10 @@ button{ cursor:pointer; font-family:inherit; }
 }
 .rh-bet{ position:absolute; top:12px; right:14px; background:rgba(10,7,24,.72); border:1px solid var(--gold); border-radius:999px; padding:5px 14px; font-size:14.5px; color:var(--ink2); animation:slinein .6s ease both; }
 .rh-bet b{ color:var(--gold2); font-size:16.5px; }
+/* 主持人工具行（押骰：复活 / 回溯），只在主持人端出现 */
+.host-tools{ max-width:860px; margin:16px auto 0; display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap; padding:12px 16px; background:var(--deep); border:1.5px dashed var(--gold); border-radius:12px; animation:slinein .6s ease both; }
+.host-tools .ht-title{ color:var(--gold2); letter-spacing:2px; font-weight:700; font-size:14.5px; }
+.host-tools .btn{ padding:7px 18px; font-size:14.5px; letter-spacing:.1em; }
 .stake-min{ text-align:center; font-size:13.5px; letter-spacing:2px; color:var(--gold2); margin-top:8px; }
 .stake-allin{ text-align:center; font-size:15px; font-weight:700; letter-spacing:2px; color:var(--gold2); margin-top:10px; }
 #cbRound:empty{ display:none; }

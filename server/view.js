@@ -92,6 +92,13 @@ export function view(story, T, state, who) {
   if (story.kit && (hasKit || st?.module === 'journey')) v.kit = kitView(story, T, t, state, nm);
   if (st?.module === 'journey') v.journey = journeyView(story, T, t, ch, state, who, nm);
   if (st?.module === 'combat') v.combat = combatView(story, T, t, st, state, who, nm);
+  // 段落存档点：只给主持人（设置菜单里的章节选择用，玩家视图不下发）；
+  // 当前段落 = 已记录的存档点里排在最后的一个（记录顺序与推进顺序一致，跳回时后面的已被丢弃）
+  if (host && story.checkpoints?.length) {
+    const cps = state.checkpoints || {};
+    const list = story.checkpoints.filter(c => cps[c.stage]).map(c => ({ id: c.stage, label: cps[c.stage].label, current: false }));
+    if (list.length) { list[list.length - 1].current = true; v.checkpoints = list; }
+  }
   if (host) v.host = hostView(ch, t, state, names);
   if (host && st?.module === 'journey') v.host.atlas = atlasView(story, T, t, ch, nm);
   return v;

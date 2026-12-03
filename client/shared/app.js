@@ -27,6 +27,7 @@ const ERR = {
   'not-yet': '还没到时候', locked: '已经锁定了，先取消', 'no-spot': '先选一个地方', 'bad-spot': '那里已经没了',
   waiting: '上一个问题还没回答', submitted: '已经交了', empty: '还没填', trapped: '被困中，无法行动', 'not-yours': '现在轮到别人', done: '这条线已经走完了', 'no-route': '没有这条路', 'no-choice': '没有这个选项', 'wrong-item': '不是这件道具', 'no-item': '没有这件道具', 'not-usable': '这件道具不能直接用', 'no-lock': '现在还不行', offline: '连不上主机',
   'bad-slot': '这一格挑不了', 'bad-stake': '注额不对', 'bad-face': '先定一个点数', down: '已经倒下了', 'not-seated': '先坐下',
+  'no-checkpoint': '这个存档点还没有',
 };
 
 export function start({ host }) {

@@ -20,5 +20,15 @@ export default {
   revive: { cost: 2, hp: 1, floor: 1 },
   // 技能和道具（第三章起有，跟着人走；第四章的三场战斗用）
   kit,
+  // 段落存档点：进入这些阶段时自动存一份整局状态，主持人可在设置里跳回重开这一段
+  checkpoints: [
+    { stage: 'ch1.intro', label: '第一章 · 密室' },
+    { stage: 'ch1.intruder', label: '第一章 · 藏匿' },
+    { stage: 'ch2.title', label: '第二章 · 海龟汤' },
+    { stage: 'ch3.parting', label: '第三章 · 分别' },
+    { stage: 'ch4.b1', label: '终章 · 鼠鼠大王' },
+    { stage: 'ch4.b2', label: '终章 · 百变小鹦' },
+    { stage: 'ch4.b3', label: '终章 · 三神' },
+  ],
   chapters: [ch1, ch2, ch3, ch4],
 };

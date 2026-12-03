@@ -228,6 +228,11 @@ export function combatView(story, T, t, st, state, who, nm) {
       cur: W.cur,
       mineRoll: W.phase === 'roll' && !!W.cur && can(W.cur) && usable,
       fix: W.phase === 'roll' && W.cur && fixHook({ story, state, stage: () => st }, C, W.cur) ? true : false,
+      // 主持人工具（复活 / 回溯）：只给主持人看，玩家视图里没有这一项
+      hostTools: host ? {
+        revive: !C.out ? pcs.filter(pc => C.down[pc]).map(pc => ({ pc, name: nm(pc) })) : [],
+        canRewind: !!C.snap && !C.out,
+      } : null,
       next: W.phase === 'done' && usable && (host || (!!myPc && !W.ready?.[myPc])),
       nextReady: W.phase === 'done' && usable ? { cast: tc.alive.filter(pc => W.ready?.[pc]).length, total: tc.aliveCount, mine: !!(myPc && W.ready?.[myPc]) } : null,
     };

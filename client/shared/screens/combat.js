@@ -52,7 +52,10 @@ export default {
     V = v; C = v.combat;
     if (!C) return;
     const k = v.stage?.id || '';
-    if (k !== stageKey) { stageKey = k; seen = 0; scene = -1; primed = false; queue = []; ctlSig = ''; zoneKey = ''; itemSig = ''; skillSig = ''; hostSig = ''; propSig = ''; propToolSeen = ''; showGoal = null; bet = { choice: null, stake: null, round: -1 }; }
+    const maxN = C.log.reduce((m, e) => Math.max(m, e.n), 0);
+    // 跳章 / 读档把战斗状态整份换掉时，记录序号反而会变小：同样当作刚进场重新摆台面，
+    // 不然旧的已播序号会把换回来的新记录全挡在外面，画面卡在旧演出上
+    if (k !== stageKey || (primed && (C.scene < scene || maxN < seen))) { stageKey = k; seen = 0; scene = -1; primed = false; queue = []; ctlSig = ''; zoneKey = ''; itemSig = ''; skillSig = ''; hostSig = ''; propSig = ''; propToolSeen = ''; showGoal = null; bet = { choice: null, stake: null, round: -1 }; }
     head();
     if (!primed) {
       // 刚进来（或重连、读档）：直接摆好这一幕，不重放；若有开局行动前结算 FX 则在首次进场时播放
@@ -483,7 +486,23 @@ function wager(z, M) {
       h('div', { class: 'seat-name' }, s.name), h('div', { class: 'seat-hp' }, '♥ ', h('b', { 'data-hp': s.pc }, Math.max(0, showHp[s.pc] ?? s.hp))),
       dice, ctl, h('div', { class: 'seat-line' }, line));
   });
-  z.replaceChildren(h('div', { class: 'table-wrap' }, h('div', { class: 'seats' }, seats)));
+  const kids = [h('div', { class: 'table-wrap' }, h('div', { class: 'seats' }, seats))];
+  // 主持人工具行（复活 / 回溯）：只有主持人视图里有 hostTools，玩家端根本看不到
+  const HT = ctx.host && W.hostTools;
+  if (HT && (HT.revive.length || HT.canRewind)) {
+    const send = (type, args, b) => { if (playing || b.disabled) return; b.disabled = true; ctx.send(type, args).then(r => { if (r?.error) b.disabled = false; }); };
+    const row = h('div', { class: 'host-tools' }, h('span', { class: 'ht-title' }, L().hostTools || '主持人工具'));
+    for (const r of HT.revive) {
+      const b = h('button', { class: 'btn ghost press' }, `${L().revive || '复活'} ${r.name}`);
+      row.append(tap(b, () => send('combat.hostRevive', { pc: r.pc }, b)));
+    }
+    if (HT.canRewind) {
+      const b = h('button', { class: 'btn ghost press' }, L().rewind || '回溯本回合');
+      row.append(tap(b, () => send('combat.hostRewind', {}, b)));
+    }
+    kids.push(row);
+  }
+  z.replaceChildren(...kids);
 }
 
 function seatVote(ctl, W, s) {

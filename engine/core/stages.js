@@ -18,7 +18,22 @@ export function enterStage(ctx, modules, chapterId, stageId) {
   state.stage = st.id;
   state.phase = 'play';
   for (const m of modules) if (m.id === st.module) m.onEnter?.(ctx, st);
+  recordCheckpoint(ctx);
   ctx.emit('stage.enter', { chapter: ch.id, stage: st.id, type: st.type });
+}
+
+// 段落存档点：剧本在 story.checkpoints 里声明（哪个阶段是段落入口、标签叫什么）。
+// 进入段落时把整份状态深拷贝一份存进 state.checkpoints（跟着存档走），主持人之后可以整份跳回
+// （见 flow 的 host.gotoChapter）。快照里不带 checkpoints 本身：跳回时留哪些存档点，
+// 由跳回那一刻的时间线决定，不由快照决定。
+function recordCheckpoint(ctx) {
+  const { state, story } = ctx;
+  const def = (story.checkpoints || []).find(c => c.stage === state.stage);
+  if (!def) return;
+  if (!state.checkpoints) state.checkpoints = {};
+  const snap = structuredClone(state);
+  delete snap.checkpoints;
+  state.checkpoints[def.stage] = { label: def.label, snap };
 }
 
 export function advance(ctx, modules) {

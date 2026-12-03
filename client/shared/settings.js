@@ -128,14 +128,58 @@ export function setupSettings(ctx, extra = []) {
   setupMusic();
 
   const keys = ctx.host
-    ? [['Enter', '继续 / 确认'], ['Esc', '关上弹出的东西']]
+    ? [['Enter', '继续 / 确认'], ['Esc', '打开设置 / 关上弹出的东西']]
     : [['Enter', '组合 / 确认'], ['Y / N', '同意 / 拒绝'], ['1 / 2', '翻开卡组'], ['Esc', '关上弹出的东西']];
+  // 主持人设置菜单：选择章节（跳回段落存档点重开）+ 回到主菜单。挂在应用壳层、只注册一次，
+  // 与各画面自己的渲染无关——转场、战斗、结局演出期间都在，齿轮按钮和 Esc 都能呼出
+  // （别的弹窗开着时 Esc 先归它关窗，见下面的判断）。
+  let hostMenu = null;
+  if (ctx.host) {
+    const list = h('div', { class: 'hm-list' });
+    const homeBtn = h('button', { class: 'hm-btn danger' }, '回到主菜单（结束本局）');
+    const closeBtn = h('button', { class: 'hm-btn' }, '关闭');
+    const overlay = h('div', { id: 'hostMenu' },
+      h('div', { class: 'hm-card' },
+        h('div', { class: 'hm-title' }, '设置'),
+        h('div', { class: 'hm-sec' }, '选择章节 · 从存档点重开这一段'),
+        list,
+        homeBtn,
+        closeBtn,
+        h('div', { class: 'keys' }, keys.map(([k, d]) => h('div', {}, h('b', {}, k), d))),
+      ),
+    );
+    const close = () => overlay.classList.remove('show');
+    const open = () => { renderList(); overlay.classList.add('show'); };
+    function renderList() {
+      const cps = ctx.view?.checkpoints || [];
+      list.replaceChildren(...(cps.length ? cps.map(c => {
+        const b = h('button', { class: 'hm-ch' + (c.current ? ' cur' : '') },
+          c.label, ...(c.current ? [h('span', { class: 'hm-cur' }, '当前段落')] : []));
+        if (c.current) b.disabled = true;
+        else tap(b, async () => { close(); await ctx.send('host.gotoChapter', { id: c.id }); });
+        return b;
+      }) : [h('div', { class: 'hm-empty' }, '还没有存档点')]));
+    }
+    tap(closeBtn, close);
+    // 回到主菜单 = 主持人重开一局的现成通道（/api/reset）：整局状态连同存档点清掉，回到开局大厅
+    tap(homeBtn, async () => { close(); await ctx.reset(); });
+    overlay.addEventListener('pointerdown', e => { if (e.target === overlay) close(); });
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return;
+      if (overlay.classList.contains('show')) { close(); return; }
+      if (e.target?.closest?.('input, textarea')) return;
+      if (document.querySelector('#cbModal.show')) return; // 战斗的技能 / 道具窗开着时，Esc 先归它关窗
+      open();
+    });
+    document.body.append(overlay);
+    hostMenu = { open };
+  }
   const panel = h('div', { id: 'settings' },
     ...extra,
     h('div', { class: 'keys' }, keys.map(([k, d]) => h('div', {}, h('b', {}, k), d))),
   );
   const btn = h('button', { id: 'settingsBtn', 'aria-label': '设置' }, '⚙');
-  tap(btn, () => panel.classList.toggle('show'));
+  tap(btn, () => { if (hostMenu) hostMenu.open(); else panel.classList.toggle('show'); });
   document.addEventListener('pointerdown', e => { if (!panel.contains(e.target) && e.target !== btn) panel.classList.remove('show'); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') panel.classList.remove('show'); });
   document.body.append(btn, panel);

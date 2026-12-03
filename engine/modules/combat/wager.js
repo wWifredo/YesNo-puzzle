@@ -13,7 +13,7 @@ import * as H from './harm.js';
 export default {
   start(ctx, C, cfg) {
     C.goal = cfg.goal;
-    C.wager = { round: 0, idx: 0, phase: 'vote', votes: {}, ready: {}, bet: null, queue: [], cur: null, dice: {}, sums: {}, last: {}, prevSums: {}, start: {}, total: null, min: 0, allin: false };
+    C.wager = { round: 0, idx: 0, phase: 'vote', votes: {}, ready: {}, bet: null, queue: [], cur: null, dice: {}, sums: {}, last: {}, prevSums: {}, start: {}, total: null, min: 0, allin: false, sidelined: {} };
     H.opening(ctx);
     H.log(ctx, { t: 'art', k: 'open' });
     H.log(ctx, { t: 'say', k: 'open' });
@@ -23,7 +23,7 @@ export default {
     'wager.vote'(ctx, C, a) {
       const W = C.wager, pc = ctx.pc, R = rnd(ctx, C);
       if (W.phase !== 'vote') return { error: 'not-now' };
-      if (!pc || !H.alive(ctx, pc)) return { error: 'not-yours' };
+      if (!pc || !H.alive(ctx, pc) || W.sidelined?.[pc]) return { error: 'not-yours' };
       if (W.votes[pc]) return { error: 'submitted' };
       if (R.choices) {
         if (!R.choices.some(c => c.v === a.choice)) return { error: 'no-choice' };
@@ -33,7 +33,7 @@ export default {
           W.votes[pc] = { v: a.choice, stake: a.stake };
         }
       } else W.votes[pc] = { ok: true };
-      const voters = living(ctx);
+      const voters = standing(ctx, C);
       if (!voters.every(p => W.votes[p])) return;
       if (!R.choices) return openRolls(ctx, C);
       const tally = {};
@@ -69,7 +69,7 @@ export default {
       if (!W.ready) W.ready = {};
       if (W.ready[ctx.pc]) return { error: 'submitted' };
       W.ready[ctx.pc] = true;
-      if (living(ctx).every(pc => W.ready[pc])) return newRound(ctx, C);
+      if (standing(ctx, C).every(pc => W.ready[pc])) return newRound(ctx, C);
     },
   },
   mayGamble: () => false,
@@ -98,11 +98,13 @@ export default {
 const cfg = ctx => H.cfgOf(ctx).wager;
 export const rnd = (ctx, C) => cfg(ctx).rounds[C.wager.idx];
 export const living = ctx => H.pcsOf(ctx).filter(pc => !ctx.state.combat.down[pc]);
+// 本回合算数的人：还站着、且不是主持人这一回合中途唤回的（唤回的人下一回合才参与投票 / 投掷 / 判定）
+export const standing = (ctx, C) => living(ctx).filter(pc => !C.wager.sidelined?.[pc]);
 
 // 任务系统按当前存活人数实时缩放的判定上下文（与玩家状态严格分开）
 export function taskCtx(ctx, C, R) {
   const W = C.wager;
-  const alive = living(ctx), aliveCount = alive.length;
+  const alive = standing(ctx, C), aliveCount = alive.length;
   const diceEach = R.dice || 1, n = aliveCount * diceEach;
   const prev = W.prevSums?.[diceEach] || null;
   const last = prev ? alive.reduce((s, pc) => s + (prev[pc] || 0), 0)
@@ -130,7 +132,7 @@ function newRound(ctx, C, first) {
   W.idx = (W.round - 1) % cfg(ctx).rounds.length;
   if (!first) H.scene(ctx);
   W.start = Object.fromEntries(H.pcsOf(ctx).map(pc => [pc, H.hpOf(ctx, pc)]));
-  Object.assign(W, { phase: 'vote', votes: {}, ready: {}, bet: null, queue: [], cur: null, dice: {}, sums: {}, total: null, min: 0, allin: false });
+  Object.assign(W, { phase: 'vote', votes: {}, ready: {}, bet: null, queue: [], cur: null, dice: {}, sums: {}, total: null, min: 0, allin: false, sidelined: {} });
   // 最低押注只约束有注可下的回合；跨入新档位的回合先全屏播报一次
   const R = rnd(ctx, C);
   if (R.choices) {
@@ -141,13 +143,43 @@ function newRound(ctx, C, first) {
       else if (W.round === 5 || W.round === 10 || W.round === 15) H.banner(ctx, { id: 'b3.minup' }, null, 'ok', { n: W.min });
     }
   }
+  takeSnap(ctx, C);
+}
+
+// 回合起点快照：回合设定完成、投票开放之前把整桌状态存一份，主持人回溯时整份还原（存进战斗状态，跟着存档走）
+function takeSnap(ctx, C) {
+  C.snap = {
+    round: C.wager.round,
+    hp: Object.fromEntries(H.pcsOf(ctx).map(pc => [pc, H.hpOf(ctx, pc)])),
+    down: structuredClone(C.down), noRevive: structuredClone(C.noRevive),
+    hurt: structuredClone(C.hurt), low: structuredClone(C.low),
+    used: structuredClone(C.used), roundUsed: structuredClone(C.roundUsed),
+    victim: C.victim ?? null, goal: C.goal,
+    wager: structuredClone(C.wager),
+    logLen: C.log.length, seq: C.seq,
+  };
+}
+
+// 主持人回溯：生命、倒下、已用记录、押骰状态整份回到本回合开始时；进行中的提案和等人拍板一并清掉
+export function hostRewind(ctx, C) {
+  const S = C.snap; if (!S) return;
+  for (const pc of H.pcsOf(ctx)) { const d = S.hp[pc] - H.hpOf(ctx, pc); if (d) ctx.run([{ hp: { pc, delta: d } }]); }
+  C.down = structuredClone(S.down); C.noRevive = structuredClone(S.noRevive);
+  C.hurt = structuredClone(S.hurt); C.low = structuredClone(S.low);
+  C.used = structuredClone(S.used); C.roundUsed = structuredClone(S.roundUsed);
+  C.victim = S.victim; C.goal = S.goal;
+  C.wager = structuredClone(S.wager);
+  C.prompt = null; C.prop = null; C.propTool = null;
+  // 换一幕而不是倒退记录序号：序号只进不退，客户端靠它认新旧；换幕会让客户端清掉这一回合已播的记录，台面按回溯后的状态重摆
+  H.scene(ctx);
+  H.log(ctx, { t: 'say', k: 'rewind' });
 }
 
 function openRolls(ctx, C) {
   const W = C.wager;
   H.log(ctx, { t: 'say', k: 'rollStart' });
   W.phase = 'roll';
-  W.queue = living(ctx);
+  W.queue = standing(ctx, C);
   return nextRoller(ctx, C);
 }
 

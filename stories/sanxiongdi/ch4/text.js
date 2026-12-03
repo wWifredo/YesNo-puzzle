@@ -582,16 +582,19 @@ export default {
         miss: '合计 {n}——押「{v}」，没中。',
         low: '{pc} 的生命见底了。',
         down: '{pc} 倒下了。',
+        hostRevive: '{pc} 在光里重新睁开了眼睛。',
+        rewind: '时间被拨了回去。这一轮，重新来过。',
       },
       sys: {
         gain: '{pc} 生命 +{n}（{hp}）',
         loss: '{pc} 生命 −{n}（{hp}）',
         cursed: '{pc} 的骰子里有 4——押注双倍没收。生命 −{n}（{hp}）',
       },
-      cast: { down: null },
+      cast: { down: null, hostRevive: '{pc} 被主持人唤回，生命 {n}' },
       labels: {
         round: '回合', total: '合计生命', goal: '目标', head: '【第 {n} 回合 · {name}】', last: '（上一回合合计 {n}）', lastAlive: '（上一回合按存活者计，合计 {n}）', odds: '赔率：{list}',
         vote: '投票', voted: '已投票', ok: '确定', okDone: '已确定', roll: '投 掷', fix: '定骰', watching: '看着 {pc} 投', next: '下一回合',
+        revive: '复活', rewind: '回溯本回合', hostTools: '主持人工具',
         all: '全部', down: '倒下了', votes: '{label} {n} 票',
         bet: '赌注', minBet: '最低押注 {n}', allin: '这一注，押上全部',
         teamAll: '三人', teamAlive: '存活 {n} 人', thAt: '合计 ≥ {n}', pairChoice: '押 {a} 或 {b}', sameOne: '胜利条件：你投出的两颗骰子点数相同',
@@ -608,6 +611,7 @@ export default {
         '③ 精准打击在狗投完后当场决定，用了就重投他的全部骰子；',
         '④ 救人顺序：机械躯体 → 啸天 → 第二引擎 → 妻子登场 → 任意门；超级跑车在别人被救成功时额外 +5；',
         '⑤ 海龟汤本关不启用。',
+        '⑥ 主持人工具（座位区下方）：有人倒下可随时复活（1 点生命，下一回合再参与，不限次数）；这一回合打坏了可用回溯，整回合回到还没开始选择时重来。',
       ] },
       // 十五种玩法（原型 v5）
       rounds: {

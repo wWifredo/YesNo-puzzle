@@ -14,7 +14,7 @@
 import * as H from './harm.js';
 import slots from './slots.js';
 import quiz from './quiz.js';
-import wager from './wager.js';
+import wager, { hostRewind } from './wager.js';
 
 const MODES = { slots, quiz, wager };
 
@@ -92,6 +92,28 @@ export default {
       }
       C.propTool = null;
       return done(ctx, 'settle');
+    },
+    // 主持人工具（只有押骰，指令表里 who 是 host）：把一个倒下的人唤回，给 1 点生命；不限次数、没消耗。
+    // 唤回的人这一回合先旁观（sidelined），下一回合起再参与投票 / 投掷，免得半路插队把这一注算乱
+    'combat.hostRevive'(ctx, a) {
+      const C = live(ctx); if (!C || C.mode !== 'wager') return { error: 'not-now' };
+      const pc = a.pc;
+      if (!H.pcsOf(ctx).includes(pc)) return { error: 'no-player' };
+      if (!C.down[pc] && H.hpOf(ctx, pc) > 0) return { error: 'not-down' };
+      delete C.down[pc];
+      delete C.noRevive[pc];
+      H.addHp(ctx, pc, 1 - H.hpOf(ctx, pc));
+      if (!C.wager.sidelined) C.wager.sidelined = {};
+      C.wager.sidelined[pc] = true;
+      H.log(ctx, { t: 'say', k: 'hostRevive', a: { pc } });
+      H.log(ctx, { t: 'cast', k: 'hostRevive', a: { pc, n: 1 } });
+      ctx.emit('combat.step', { scene: C.scene, seq: C.seq });
+    },
+    // 主持人工具（只有押骰）：整份回到本回合还没开始选择时，这一回合重来
+    'combat.hostRewind'(ctx) {
+      const C = live(ctx); if (!C || C.mode !== 'wager' || !C.snap) return { error: 'not-now' };
+      hostRewind(ctx, C);
+      ctx.emit('combat.step', { scene: C.scene, seq: C.seq });
     },
     ...Object.fromEntries(Object.entries(MODES).flatMap(([id, m]) => Object.entries(m.commands).map(([k, fn]) => [k, (ctx, a) => {
       const C = live(ctx);
