@@ -118,11 +118,13 @@ body.host-on #hostPanel{ display:block;}
 .hbtn:hover{ border-color:var(--blood);}
 .hbtn:disabled{ opacity:.35; pointer-events:none;}
 .hbtn.done{ border-color:var(--ok); color:#bfe3a8;}
-.judge-item{ border:1px solid #4a2c24; border-radius:11px; padding:10px 14px; margin-bottom:9px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; font-size:15px; color:#e8c4b8;}
-.judge-item .ans{ font-weight:800; color:#ffd9cf;}
-.judge-item .jbtn{ border-radius:8px; padding:5px 16px; font-weight:800; border:2px solid #6e3a2e; background:#1d100d; color:#f0c0b2;}
-.judge-item .jbtn.right{ border-color:var(--ok); color:#bfe3a8;}
-.judge-item .jbtn.wrong{ border-color:var(--blood); color:#ff9d8d;}
+/* 主持人判定按钮（隐藏任务判对错、海龟汤答是否）：贴第二章血色风，不许用浏览器默认白按钮 */
+#memoryMain .jbtn{ font-family:"STZhongsong","Songti SC",serif; border-radius:8px; padding:7px 18px; font-size:15px; font-weight:800; letter-spacing:.12em; cursor:pointer; border:1.5px solid #6e3a2e; background:linear-gradient(180deg,#2a130e,#180a07); color:#f0c0b2; box-shadow:inset 0 1px 0 rgba(255,180,150,.14), 0 3px 8px rgba(0,0,0,.45); transition:all .15s;}
+#memoryMain .jbtn:hover{ filter:brightness(1.25); border-color:#a5573f;}
+#memoryMain .jbtn.right{ border-color:#5f7a45; color:#cfe3b0;}
+#memoryMain .jbtn.right:hover{ border-color:#86a860;}
+#memoryMain .jbtn.wrong{ border-color:var(--blood); color:#ff9d8d;}
+#memoryMain .jbtn.wrong:hover{ border-color:#d43a2f;}
 .judge-none{ font-size:14px; color:var(--faint);}
 #truthTable{ font-size:14px; line-height:2; color:#c9a08f; white-space:pre-wrap; border-top:1px solid #3a2019; padding-top:12px;}
 
