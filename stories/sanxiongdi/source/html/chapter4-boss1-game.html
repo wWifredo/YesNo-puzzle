@@ -793,7 +793,7 @@ function newRound(){
   playRoundStart();
 }
 async function playRoundStart(){
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  setTimeout(function(){ const z = $("#optsZone"); if (z) z.scrollIntoView({ block: "center", behavior: "smooth" }); }, 450);
   state.busy = true;
   const steps = exclusionPlan();
   for (const st of steps){
