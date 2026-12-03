@@ -172,7 +172,7 @@ export const hide = {
   },
   hammer: 'source/images/hammer.png',
   lines: {
-    start: '他们屏住呼吸，各自找地方藏起来。',
+    start: '你们屏住呼吸，各自找地方藏起来。',
     ready: '都藏好了。他举起了手里的东西。',
     sweep: '他的目光扫过屋子……',
     hit: '{spot}被砸得粉碎——{who}被砸中了。',
