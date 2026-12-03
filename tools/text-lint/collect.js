@@ -75,7 +75,11 @@ export function collectChapter(chId, T) {
       for (const m of ['grow', 'shrink']) if (h[m]) { add(`${at}.hooks.${k}.${m}.say`, h[m].say); add(`${at}.hooks.${k}.${m}.cast`, h[m].cast, 'cast'); }
     }
     for (const [k, p] of Object.entries(c.prompts || {})) { add(`${at}.prompts.${k}.line`, p.line); add(`${at}.prompts.${k}.yes`, p.yes, 'cast'); add(`${at}.prompts.${k}.no`, p.no, 'cast'); }
-    for (const [k, q] of Object.entries(c.quiz || {})) { add(`${at}.quiz.${k}.q`, q.q, 'cast'); q.opts.forEach((o, i) => add(`${at}.quiz.${k}.${i}`, o, 'cast')); }
+    for (const [k, q] of Object.entries(c.quiz || {})) {
+      add(`${at}.quiz.${k}.q`, q.q, 'cast'); q.opts.forEach((o, i) => add(`${at}.quiz.${k}.${i}`, o, 'cast'));
+      // 百科卡正文与出处也是播报给玩家看的文字，一并过检（知识播报，kind 同题面）
+      if (q.baike) { add(`${at}.quiz.${k}.baike`, q.baike, 'cast'); add(`${at}.quiz.${k}.baikeSrc`, q.baikeSrc, 'cast'); }
+    }
     for (const [k, r] of Object.entries(c.rounds || {})) {
       add(`${at}.rounds.${k}.name`, r.name, 'cast'); add(`${at}.rounds.${k}.rule`, r.rule, 'cast'); add(`${at}.rounds.${k}.cond`, r.cond, 'cast');
       for (const [v, l] of Object.entries(r.choices || {})) add(`${at}.rounds.${k}.${v}`, l, 'cast');

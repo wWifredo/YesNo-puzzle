@@ -426,16 +426,21 @@ function slots(z, M) {
 function quiz(z, M) {
   const Q = C.quiz;
   const kids = [];
+  const revealed = Q.phase === 'shown' || Q.phase === 'baike'; // 百科卡阶段：答案已亮完
   if (Q.q) kids.push(h('div', { class: 'q-card' }, h('div', { class: 'q-no' }, Q.q.no), h('div', { class: 'q-text' }, Q.q.text)));
+  // 主持人先看：小知识题的正确答案与百科，只在主持人这份视图里有
+  if (Q.hostKnow) kids.push(h('div', { class: 'host-know' },
+    h('span', { class: 'hk-tag' }, L().peek), h('b', {}, `${L().answer} ${Q.hostKnow.key} · ${Q.hostKnow.text}`),
+    h('span', { class: 'hk-body' }, Q.hostKnow.body), h('span', { class: 'hk-src' }, Q.hostKnow.src)));
   if (Q.q) {
     kids.push(h('div', { class: 'ans-board' }, Q.cols.map(col => {
       const body = h('div', { class: 'col-body' });
       const hide = M.shown.has(col.pc);
       if (col.state === 'down') body.append(h('div', { class: 'col-off' }, L().down));
-      else if (col.answer != null && !(hide && Q.phase === 'shown')) {
+      else if (col.answer != null && !(hide && revealed)) {
         const o = Q.q.opts[col.answer];
-        if (ctx.host && Q.phase !== 'shown') body.append(h('div', { class: 'col-done host-see' }, `${L().answered} · ${o.key} ${o.text}`));
-        else body.append(h('div', { class: 'ans-chip' + (Q.phase === 'shown' ? '' : ' mine') }, o.key + ' · ' + o.text));
+        if (ctx.host && !revealed) body.append(h('div', { class: 'col-done host-see' }, `${L().answered} · ${o.key} ${o.text}`));
+        else body.append(h('div', { class: 'ans-chip' + (revealed ? '' : ' mine') }, o.key + ' · ' + o.text));
       } else if (col.mine) {
         const opts = Q.q.opts.map(o => {
           const b = h('button', { class: 'opt-btn press' }, h('b', {}, o.key), ' ', o.text);
@@ -449,6 +454,10 @@ function quiz(z, M) {
         h('div', { class: 'col-name' }, col.name), body);
     })));
   }
+  // 百科卡：小知识题结算后浮现，停留到主持人点下一题
+  if (Q.baike) kids.push(h('div', { class: 'baike-card' },
+    h('div', { class: 'baike-head' }, h('span', { class: 'baike-ans' }, `${L().answer} ${Q.baike.key} · ${Q.baike.text}`), h('span', { class: 'baike-src' }, Q.baike.src)),
+    h('div', { class: 'baike-body' }, Q.baike.body)));
   const row = h('div', { class: 'q-ctl' });
   if (Q.next) row.append(tap(h('button', { class: 'btn big press' }, Q.next), ev => { const b = ev.currentTarget; if (playing || b.disabled) return; b.disabled = true; ctx.send('quiz.next').then(r => { if (r?.error) b.disabled = false; }); }));
   kids.push(row);

@@ -229,6 +229,17 @@ button{ cursor:pointer; font-family:inherit; }
 .ans-chip{ text-align:center; font-size:19px; font-weight:800; padding:16px 8px; border-radius:10px; background:var(--panel2); border:1.5px solid var(--gold); color:var(--gold2); }
 .ans-chip.mine{ border-style:dashed; color:var(--ink); }
 .ans-chip.flip{ animation:flipIn .6s var(--jelly) both; }
+/* 百科卡：羊皮纸底、金边；标题行左正确答案、右出处 */
+.baike-card{ margin-top:14px; background:linear-gradient(180deg, #f9f1dc, #efe1bd); border:2px solid var(--gold); border-radius:14px; padding:14px 18px 16px; color:#3a2f16; text-align:left; box-shadow:0 10px 26px rgba(0,0,0,.35); }
+.cb-zone.enter .baike-card{ animation:cardPop .8s var(--soft-out) both; }
+.baike-head{ display:flex; justify-content:space-between; align-items:baseline; gap:12px; border-bottom:1.5px dashed var(--gold); padding-bottom:8px; margin-bottom:9px; }
+.baike-ans{ font-size:18px; font-weight:800; }
+.baike-src{ font-size:13px; opacity:.7; white-space:nowrap; }
+.baike-body{ font-size:15px; line-height:1.8; }
+/* 主持人先看：小知识答案预览条（只有主持人看得到） */
+.host-know{ margin-top:12px; border:1.5px dashed var(--gold); border-radius:10px; background:var(--panel2); padding:9px 13px; font-size:14px; line-height:1.7; display:flex; gap:10px; flex-wrap:wrap; align-items:baseline; text-align:left; }
+.host-know .hk-tag{ color:var(--accent); font-weight:700; white-space:nowrap; }
+.host-know .hk-src{ opacity:.7; font-size:13px; }
 .q-ctl{ display:flex; gap:12px; justify-content:center; margin-top:16px; flex-wrap:wrap; }
 .cb-zone.enter .q-ctl .btn{ animation:jellyIn .7s var(--soft-out) both; }
 

@@ -171,10 +171,13 @@ export function combatView(story, T, t, st, state, who, nm) {
   function quizView() {
     const Q = C.quiz, S = standing({ story, state }, C);
     const q = Q.cur ? c.quiz[Q.cur] : null;
-    const shown = Q.phase === 'shown';
+    const qb = Q.cur ? cfg.quiz.bank.find(x => x.id === Q.cur) : null;
+    const shown = Q.phase === 'shown' || Q.phase === 'baike'; // 百科卡阶段答案早已亮完
     const ready = Q.ready || {};
-    const canNext = (Q.phase === 'intro' || Q.phase === 'shown') && usable;
+    const canNext = (Q.phase === 'intro' || shown) && usable;
     const readyCast = pcs.filter(pc => ready[pc]).length;
+    // 小知识的正确答案与百科：揭晓前只有主持人这份视图里有（备课、念解答用），玩家视图绝不下发
+    const knowCard = q && qb?.cat === 'know' ? { key: KEYS[qb.answer], text: q.opts[qb.answer], body: q.baike, src: q.baikeSrc } : null;
     return {
       phase: Q.phase, round: Q.round,
       q: q && Q.phase !== 'intro' ? { no: fill(c.labels.qNo, { n: Q.round }), text: q.q, opts: q.opts.map((o, i) => ({ i, key: KEYS[i], text: o })) } : null,
@@ -186,8 +189,12 @@ export function combatView(story, T, t, st, state, who, nm) {
       }),
       standing: S,
       same: shown ? Q.last?.same ?? null : null,
-      next: canNext && (host || (!!myPc && !ready[myPc])) ? (Q.phase === 'intro' ? c.labels.first : c.labels.next) : null,
-      nextReady: canNext ? { cast: readyCast, total: pcs.length, mine: !!(myPc && ready[myPc]) } : null,
+      // 百科卡：结算后全员可见，停留到主持人翻页
+      baike: Q.phase === 'baike' ? knowCard : null,
+      // 主持人预览：小知识题一出题就带上正确答案与百科（仅主持人）
+      hostKnow: host && Q.phase !== 'intro' ? knowCard : null,
+      next: canNext && (host || (Q.phase !== 'baike' && !!myPc && !ready[myPc])) ? (Q.phase === 'intro' ? c.labels.first : c.labels.next) : null,
+      nextReady: canNext && Q.phase !== 'baike' ? { cast: readyCast, total: pcs.length, mine: !!(myPc && ready[myPc]) } : null,
     };
   }
 
@@ -247,7 +254,7 @@ export function combatView(story, T, t, st, state, who, nm) {
       const S = C.slots;
       return { title: c.host.live, map: S.layout.length ? S.layout.map((id, i) => ({ i, name: c.slots[id], out: !!S.excluded[i], picked: !!S.picked[i] })) : null, none: c.host.none, ex: c.host.excluded, pk: c.host.picked };
     }
-    if (C.mode === 'quiz') return { title: c.host.live, deck: c.host.deck.replace('{n}', C.quiz.round).replace('{all}', cfg.quiz.bank.length) };
+    if (C.mode === 'quiz') return { title: c.host.live, deck: c.host.deck.replace('{n}', C.quiz.round).replace('{all}', cfg.quiz.bank.length).replace('{wild}', cfg.quiz.wildMax).replace('{know}', cfg.quiz.knowMax) };
     if (C.mode === 'wager') return { title: fill(c.host.live).replace('{round}', C.wager.round).replace('{total}', pcs.reduce((s, pc) => s + Math.max(0, hpOf(pc)), 0)).replace('{goal}', C.goal) };
     return {};
   }

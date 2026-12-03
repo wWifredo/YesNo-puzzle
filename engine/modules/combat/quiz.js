@@ -1,6 +1,11 @@
 // 默契问答：对手出一道题，参加的人各自暗中作答（别人只看到“已作答”），都答完一起亮。
 // 全一样：对手掉血；有一个不一样：参加的人一起挨打（有人能一个人扛下全部）。参加的人都倒下就输。
-// 题库写在剧本 stage.combat.quiz.bank：[{ id, opts: 选项个数 }]，题目和选项的字在文案里。抽完重新洗。
+// 题库写在剧本 stage.combat.quiz.bank：[{ id, opts: 选项个数, cat: 分类, wild?: 带无厘头选项, answer?: 小知识正确选项 }]，
+// 题目和选项的字在文案里。抽题分两类：普通题（日常 / 脑洞 / 真心话里没无厘头的）加权随机——日常权重 3、其余 1；
+// 带无厘头选项的题和小知识是「穿插题」，不进普通池：第一题必是普通题，出满 2 道普通题后的下一题是穿插位，
+// 到穿插位时在两类里随机选一类出题。无厘头每场最多 wildMax 道、小知识（cat: 'know'）每场最多 knowMax 道，
+// 两条上限互相独立；一类满额只穿插另一类，两类都满额后全程只出普通题。一局内不重复。
+// 小知识题结算后先进 baike 阶段（全员看百科卡），只有主持人能从这一阶段点下一题。
 // 亮答案的顺序：有两个一样的，先亮那两个，不一样的最后亮（原型）。
 
 import * as H from './harm.js';
@@ -8,7 +13,7 @@ import { roll } from '../../core/rng.js';
 
 export default {
   start(ctx, C) {
-    C.quiz = { deck: [], qi: 0, round: 0, cur: null, answers: {}, ready: {}, phase: 'intro' };
+    C.quiz = { used: [], wild: 0, know: 0, gap: 0, round: 0, cur: null, answers: {}, ready: {}, phase: 'intro' };
     H.opening(ctx);
     H.log(ctx, { t: 'art', k: 'open' });
     H.log(ctx, { t: 'say', k: 'open' });
@@ -16,6 +21,11 @@ export default {
   commands: {
     'quiz.next'(ctx, C) {
       const Q = C.quiz;
+      // 百科卡阶段：只有主持人能翻页，玩家点不动
+      if (Q.phase === 'baike') {
+        if (ctx.actor.role !== 'host') return { error: 'not-now' };
+        return advance(ctx, C);
+      }
       if (Q.phase !== 'intro' && Q.phase !== 'shown') return { error: 'not-now' };
       if (ctx.actor.role === 'host') return advance(ctx, C);
       if (!ctx.pc) return { error: 'not-seated' };
@@ -46,10 +56,13 @@ export default {
     if (Q.phase === 'ask' && S.every(pc => Q.answers[pc] != null)) {
       reveal(ctx, C, S);
       if (C.foe.hp <= 0) return H.end(ctx, 'win');
-      if (!H.deaths(ctx)) return;
-      if (H.cfgOf(ctx).anyDeathLose && Object.keys(C.down).length > 0) return H.end(ctx, 'lose');
-      if (!standing(ctx, C).length) return H.end(ctx, 'lose');
+      if (H.deaths(ctx)) {
+        if (H.cfgOf(ctx).anyDeathLose && Object.keys(C.down).length > 0) return H.end(ctx, 'lose');
+        if (!standing(ctx, C).length) return H.end(ctx, 'lose');
+      } else return; // 救人链还没走完（等推门的人回答），结算没完，先不进百科卡
     }
+    // 结算完了、战斗没结束：小知识题亮完答案先过百科卡，停在那里等主持人翻页
+    if (Q.phase === 'shown' && !C.out && !C.prompt && cfg(ctx).bank.find(x => x.id === Q.cur)?.cat === 'know') Q.phase = 'baike';
   },
 };
 
@@ -57,20 +70,50 @@ const cfg = ctx => H.cfgOf(ctx).quiz;
 // 参加这一题的人：还站着的人（不许不参战，人人都要答）
 export const standing = (ctx, C) => H.pcsOf(ctx).filter(pc => H.alive(ctx, pc));
 
-function shuffle(ctx, list) {
-  const a = list.slice();
-  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(roll(ctx.state) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
-  return a;
-}
-
+// 抽题：Q.gap 记自上道穿插题以来出的普通题数（开局为 0，所以第一题必是普通题）。
+// 穿插位 = gap 满 2 且穿插池还有没满额的题；普通题抽空时穿插题先顶（不出重复的），
+// 两池都空才重新洗一轮——上限计数和 gap 都不清零，满额的类别这一场不再出。
 function advance(ctx, C) {
-  const Q = C.quiz, bank = cfg(ctx).bank;
+  const Q = C.quiz, conf = cfg(ctx), bank = conf.bank;
   H.scene(ctx);
-  if (Q.qi >= Q.deck.length) {
-    if (Q.deck.length) H.log(ctx, { t: 'sys', k: 'reshuffle' });
-    Q.deck = shuffle(ctx, bank.map(q => q.id)); Q.qi = 0;
+  if (Q.gap == null) Q.gap = 0; // 老存档没有这个字段
+  const capped = q => (q.wild && Q.wild >= (conf.wildMax ?? Infinity)) || (q.cat === 'know' && Q.know >= (conf.knowMax ?? Infinity));
+  const isInter = q => q.wild || q.cat === 'know';
+  const pickInter = inter => {
+    const kinds = [];
+    if (inter.some(x => x.wild)) kinds.push('wild');
+    if (inter.some(x => x.cat === 'know')) kinds.push('know');
+    const kind = kinds.length === 2 ? kinds[Math.floor(roll(ctx.state) * 2)] : kinds[0];
+    const pool = inter.filter(x => kind === 'wild' ? x.wild : x.cat === 'know');
+    Q.gap = 0;
+    return pool[Math.floor(roll(ctx.state) * pool.length)];
+  };
+  const pick = () => {
+    const ordinary = bank.filter(q => !isInter(q) && !Q.used.includes(q.id));
+    const inter = bank.filter(q => isInter(q) && !capped(q) && !Q.used.includes(q.id));
+    if (Q.gap >= 2 && inter.length) return pickInter(inter);
+    if (ordinary.length) {
+      // 普通题加权抽：日常权重 3，其余普通题权重 1
+      const weight = x => (x.cat === 'daily' ? 3 : 1);
+      let r = roll(ctx.state) * ordinary.reduce((s, x) => s + weight(x), 0);
+      let q = ordinary[ordinary.length - 1];
+      for (const x of ordinary) { r -= weight(x); if (r < 0) { q = x; break; } }
+      Q.gap++;
+      return q;
+    }
+    if (inter.length) return pickInter(inter); // 普通题抽空：穿插题先顶，不出重复题
+    return null;
+  };
+  let q = pick();
+  if (!q) {
+    H.log(ctx, { t: 'sys', k: 'reshuffle' });
+    Q.used = [];
+    q = pick() || bank[Math.floor(roll(ctx.state) * bank.length)];
   }
-  Q.cur = Q.deck[Q.qi++]; Q.round++; Q.answers = {}; Q.ready = {}; Q.phase = 'ask';
+  Q.used.push(q.id);
+  if (q.wild) Q.wild++;
+  if (q.cat === 'know') Q.know++;
+  Q.cur = q.id; Q.round++; Q.answers = {}; Q.ready = {}; Q.phase = 'ask';
   H.log(ctx, { t: 'art', k: 'ask' });
   H.log(ctx, { t: 'say', k: 'ask', a: { n: Q.round } });
 }
