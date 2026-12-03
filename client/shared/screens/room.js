@@ -415,7 +415,7 @@ function hp(v) {
 
 function letters(v) {
   const bar = $('#lettersBar'), T = v.cards?.tokens?.[0];
-  const show = T && (T.got.length || v.locks?.some(l => l.lock === T.lock));
+  const show = T && T.size > 0;
   bar.style.display = show ? 'flex' : 'none';
   if (!show) return;
   const box = $('#ltiles'), before = $$('.ltile.got', box).map(e => e.dataset.l);
