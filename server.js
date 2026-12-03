@@ -6,7 +6,14 @@ const http = require("http"), fs = require("fs"), path = require("path"), os = r
 const { exec, spawn } = require("child_process");
 
 const PUB = path.join(__dirname, "apps", "desktop", "pages"), WIN = path.join(__dirname, "apps", "desktop", "win");
-const DATA = process.env.JBS_DATA || path.join(os.homedir(), ".jubensha-workshop");
+// 数据目录（存档、配置、窗口资料、解包文件）一律放在程序自己旁边，禁止默认写到系统盘（C 盘）：
+// 打包成 exe 时放在 exe 同目录的 GameTable-data 里，源码运行时放在 server.js 同目录的 .data 里；
+// 只有程序旁边实在写不进去时才退回用户目录。JBS_DATA 环境变量可另行指定。
+function defaultDataDir() {
+  const dir = process.pkg ? path.join(path.dirname(process.execPath), "GameTable-data") : path.join(__dirname, ".data");
+  try { fs.mkdirSync(dir, { recursive: true }); return dir; } catch { return path.join(os.homedir(), ".jubensha-workshop"); }
+}
+const DATA = process.env.JBS_DATA || defaultDataDir();
 fs.mkdirSync(DATA, { recursive: true });
 const CFG_F = path.join(DATA, "config.json");
 const readJSON = (f, d) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return d; } };
@@ -45,7 +52,9 @@ if (IS_GUI) {
 // ---------- Windows 安装：双击下载的 exe 弹出安装窗口（选安装位置、快捷方式），装好后从桌面打开 ----------
 // 双击新版本 → 弹出「更新」；双击旧版本或同版本 → 直接打开装好的那个。可以在「设置 → 应用」里卸载。
 const LOCAL = process.env.LOCALAPPDATA || path.join(os.homedir(), "AppData", "Local");
-const DEF_DIR = path.join(LOCAL, "剧本杀工坊"), PTR = path.join(DEF_DIR, "install.json"), EXE_NAME = "剧本杀工坊.exe";
+// 默认就装在当前 exe 所在的文件夹（便携安装），不往系统盘（C 盘）的 AppData 里装；
+// 安装窗口里仍然可以自己改到别的盘。安装指针也跟着放在默认安装目录里，不在 C 盘留记录。
+const DEF_DIR = process.pkg ? path.dirname(process.execPath) : path.join(__dirname, "剧本杀工坊"), PTR = path.join(DEF_DIR, "install.json"), EXE_NAME = "剧本杀工坊.exe";
 const UNINST = "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\JBSWorkshop";
 let installedNote = process.env.JBS_INSTALLED || "", MODE = "app", installHow = "";
 const installDir = () => { const d = readJSON(PTR, {}).dir; if (d && fs.existsSync(path.join(d, EXE_NAME))) return d; return fs.existsSync(path.join(DEF_DIR, EXE_NAME)) ? DEF_DIR : ""; };
@@ -87,7 +96,7 @@ async function launcher() {
   const dir = installDir();
   if (dir && path.resolve(dir, EXE_NAME).toLowerCase() === path.resolve(process.execPath).toLowerCase()) return "app";
   if (BUILD_TIME && verOf(path.dirname(process.execPath)) === BUILD_TIME) return "app";
-  if (dir && BUILD_TIME && verOf(dir) >= BUILD_TIME) { spawn(path.join(dir, EXE_NAME), [], { detached:true, stdio:"ignore", cwd:dir }).unref(); return "exit"; }
+  if (dir && BUILD_TIME && verOf(dir) > BUILD_TIME) { spawn(path.join(dir, EXE_NAME), [], { detached:true, stdio:"ignore", cwd:dir }).unref(); return "exit"; }
   return "install";
 }
 async function doInstall(dir, desktop, menu) {
