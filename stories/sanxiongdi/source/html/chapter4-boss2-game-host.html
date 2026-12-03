@@ -149,6 +149,11 @@ body.host-on #hostPanel{ display:block; }
 #itemBar{ background:#2b2008; border:1px dashed #b98a2f; border-radius:12px; padding:10px 12px; }
 #itemBar .ib-label{ color:#e8c87a; font-size:13.5px; letter-spacing:.3em; margin-bottom:8px; }
 .food-btn{ background:#4a3510; border:1px solid #b98a2f; color:#ffe9b0; }
+
+  #veil{ position:fixed; inset:0; background:#050505; opacity:0; pointer-events:none; transition:opacity .3s ease; z-index:390; }
+  #veil.on{ opacity:1; }
+  #transScr{ transition:opacity .45s ease; opacity:0; }
+  #transScr.vis{ opacity:1; }
 </style>
 </head>
 <body>
@@ -298,7 +303,14 @@ function shuffle(a){ const r = a.slice(); for (let i = r.length - 1; i > 0; i--)
 function wait(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
 
 /* ================= 呈现系统 ================= */
-function showScr(id){ document.querySelectorAll(".scr").forEach(function(s){ s.classList.remove("on"); }); $("#" + id).classList.add("on"); }
+function showScr(id){
+  const cur = [...document.querySelectorAll(".scr")].find(s => s.classList.contains("on"));
+  const apply = () => { document.querySelectorAll(".scr").forEach(s => s.classList.toggle("on", s.id === id)); window.scrollTo(0, 0); };
+  if (!cur || cur.id === id){ apply(); return; }
+  const veil = $("#veil");
+  veil.classList.add("on");
+  setTimeout(() => { apply(); veil.classList.remove("on"); }, 300);
+}
 function say(html, delay, sys){
   const d = document.createElement("div");
   d.className = "say" + (sys ? " sys" : "");
@@ -322,12 +334,26 @@ function broadcast(text){
   b.textContent = text; b.classList.add("on");
   clearTimeout(bcTimer); bcTimer = setTimeout(function(){ b.classList.remove("on"); }, 3400);
 }
+function flyBannerToLog(el){
+  return new Promise(function(res){
+    const log = $("#storyLog");
+    if (!log){ el.classList.remove("show"); res(); return; }
+    const r1 = el.getBoundingClientRect();
+    const r2 = log.getBoundingClientRect();
+    const dx = (r2.left + r2.width / 2) - (r1.left + r1.width / 2);
+    const dy = (r2.top + 26) - (r1.top + r1.height / 2);
+    el.style.transition = "transform .55s ease, opacity .55s ease";
+    el.style.transform = "translate(calc(-50% + " + dx + "px), calc(-50% + " + dy + "px)) scale(.22)";
+    el.style.opacity = "0.12";
+    setTimeout(function(){ el.classList.remove("show"); el.style.transition = ""; el.style.transform = ""; el.style.opacity = ""; res(); }, 580);
+  });
+}
 function stageBanner(kind, name, note){
   return new Promise(function(res){
     const el = $("#stageBanner");
     el.innerHTML = "<div class=\"sb-kind\">" + kind + "</div><div class=\"sb-name\">" + name + "</div>" + (note ? "<div class=\"sb-note\">" + note + "</div>" : "");
     el.classList.add("show");
-    setTimeout(function(){ el.classList.remove("show"); setTimeout(res, 200); }, 1250);
+    setTimeout(function(){ flyBannerToLog(el).then(function(){ setTimeout(res, 120); }); }, 1250);
   });
 }
 function seqIn(els, step){
@@ -362,8 +388,9 @@ function showTrans(lines, btnText, cb, bgKey, scriptId){
   const btn = $("#transBtn");
   btn.textContent = btnText; btn.style.opacity = "0"; btn.style.pointerEvents = "none";
   setTimeout(function(){ btn.style.opacity = "1"; btn.style.pointerEvents = "auto"; }, 200 + lines.length * 420);
-  btn.onclick = function(){ scr.classList.remove("on"); if (cb) cb(); };
+  btn.onclick = function(){ scr.classList.remove("vis"); setTimeout(function(){ scr.classList.remove("on"); if (cb) cb(); }, 420); };
   scr.classList.add("on");
+  requestAnimationFrame(function(){ requestAnimationFrame(function(){ scr.classList.add("vis"); }); });
 }
 function renderStatus(){
   $("#bossPips").textContent = "♥".repeat(Math.max(0, state.bossHp));
@@ -595,6 +622,7 @@ function colHtml(ch){
   return h;
 }
 function renderBoard(){
+  window.scrollTo({ top: 0, behavior: "smooth" });
   const z = $("#optsZone");
   let h = questionCardHtml() + "<div class=\"ans-board\">";
   CHS.forEach(function(ch){
@@ -912,5 +940,6 @@ function loseFight(){
   renderStatus();
 })();
 </script>
+<div id="veil"></div>
 </body>
 </html>
