@@ -51,7 +51,11 @@ export function view(story, T, state, who) {
       items: (t.deckOrder || ch.deckOrder || state.cards.order).filter(id => state.cards.held[id]).map(card),
       clues: state.cards.order.filter(id => ch.cards[id]?.kind === 'clue').map(card),
       // 密码片段：拿到了哪些、按什么顺序摆、一共几个
-      tokens: Object.entries(ch.tokenGroups || {}).map(([group, g]) => ({ group, got: state.cards.tokens[group] || [], size: g.values.length, lock: g.lock })),
+      // 字母栏：亲手打开过对应密码盘之后才出现；没打开过连总数和已得字母都不下发（防剧透，服务端兜底）
+      tokens: Object.entries(ch.tokenGroups || {}).map(([group, g]) => {
+        const seen = !!state.locks?.seen?.[g.lock];
+        return { group, got: seen ? (state.cards.tokens[group] || []) : [], size: seen ? g.values.length : 0, lock: g.lock };
+      }),
     };
   }
   if (state.combo?.proposal) {
