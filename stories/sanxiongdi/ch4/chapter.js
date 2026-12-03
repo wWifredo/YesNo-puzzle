@@ -121,7 +121,7 @@ const boss2 = {
   death: deathChain('b2'),
 };
 
-// 三神：十五种玩法轮流（原型 v5），判定全看所有骰子的合计
+// 三神：十种玩法（前四回合只在大小 / 比上轮 / 奇偶里轮换，第五回合起加权随机抽），判定全看骰子合计
 const R = (id, choices, win, extra = {}) => ({ id, dice: 1, choices, win, ...extra });
 const BS = { big: { gte: 'bigAt' }, small: { lte: 'bigMax' } };
 const VS = { big: { gt: 'last' }, small: { lt: 'last' }, eq: { eq: 'last' } };
@@ -133,24 +133,23 @@ const boss3 = {
   wager: {
     rounds: [
       R('r.bigsmall', [{ v: 'big', odds: 2 }, { v: 'small', odds: 2 }], BS),
-      R('r.vs', [{ v: 'big', odds: 2 }, { v: 'small', odds: 2 }], VS),
       R('r.vs5', [{ v: 'big', odds: 2 }, { v: 'small', odds: 2 }, { v: 'eq', odds: 5 }], VS),
-      R('r.vs10', [{ v: 'big', odds: 2 }, { v: 'small', odds: 2 }, { v: 'eq', odds: 10 }], VS),
       R('r.parity', [{ v: 'odd', odds: 2 }, { v: 'even', odds: 2 }], { odd: { odd: true }, even: { even: true } }),
-      R('r.extreme', [{ v: 'ext', odds: 5 }], { ext: { any: [{ lte: 'extLo' }, { gte: 'extHi' }] } }),
-      R('r.punish', null, null, { event: { odd: -5 } }),
-      R('r.gift', null, null, { event: { odd: 5 } }),
-      R('r.six15', [{ v: 'n', odds: 5 }], { n: { in: 'six15' } }),
-      R('r.middle', [{ v: 'mid', odds: 2 }], { mid: { between: 'mid' } }),
-      R('r.curse', [{ v: 'big', odds: 2 }, { v: 'small', odds: 2 }], BS, { curse: { face: 4, mult: 2 } }),
-      R('r.three18', [{ v: 'n', odds: 20 }], { n: { in: 'three18' } }),
-      { id: 'r.same', dice: 2, choices: [{ v: 'same', odds: 10 }], win: { same: { same: true } } },
-      { id: 'r.vs2', dice: 2, choices: [{ v: 'big', odds: 2 }, { v: 'small', odds: 2 }, { v: 'eq', odds: 10 }], win: VS },
+      R('r.extreme', [{ v: 'lo', odds: 20 }, { v: 'hi', odds: 20 }, { v: 'ext', odds: 10 }],
+        { lo: { lte: 'extLo' }, hi: { gte: 'extHi' }, ext: { any: [{ lte: 'extLo' }, { gte: 'extHi' }] } }),
+      R('r.six15', [{ v: 'lo', odds: 20 }, { v: 'hi', odds: 20 }, { v: 'both', odds: 10 }],
+        { lo: { in: 'six15Lo' }, hi: { in: 'six15Hi' }, both: { in: 'six15' } }),
+      R('r.middle', [{ v: 'lo', odds: 4 }, { v: 'hi', odds: 4 }, { v: 'mid', odds: 2 }],
+        { lo: { between: 'midLo' }, hi: { between: 'midHi' }, mid: { between: 'mid' } }),
+      R('r.three18', [{ v: 'lo', odds: 20 }, { v: 'hi', odds: 20 }, { v: 'both', odds: 10 }],
+        { lo: { in: 'three18Lo' }, hi: { in: 'three18Hi' }, both: { in: 'three18' } }),
+      { id: 'r.same', dice: 2, choices: [{ v: 'none', odds: 2 }, { v: 'pair', odds: 5 }, { v: 'all', odds: 20 }], win: { none: { sameKind: 'none' }, pair: { sameKind: 'pair' }, all: { sameKind: 'all' } } },
+      { id: 'r.vs2', dice: 2, twoPhase: true, choices: [{ v: 'big', odds: 2 }, { v: 'small', odds: 2 }, { v: 'eq', odds: 10 }], win: VS },
       R('r.last', [{ v: 't11', odds: 2 }, { v: 't13', odds: 3 }, { v: 't16', odds: 10 }], { t11: { gte: 't11' }, t13: { gte: 't13' }, t16: { gte: 't16' } }),
     ],
   },
   start: [{ id: 'b3.guangshu', by: SK.guangshu, pc: 'pc.b', act: 'goal', delta: -100 }],
-  fix: [{ id: 'b3.paotai', by: SK.paotai, pc: 'pc.b', act: 'fix', at: [2] }],
+  fix: [{ id: 'b3.paotai', by: SK.paotai, pc: 'pc.b', act: 'fix', round: 'r.vs5' }],
   reroll: [{ id: 'b3.jingzhun', by: SK.jingzhun, pc: 'pc.b', act: 'reroll' }],
   undo: [{ id: 'b3.linghun', by: IT.linghun, pc: 'pc.a', act: 'undo' }],
   // 原型顺序：机械躯体 → 啸天 → 第二引擎 → 妻子登场 → 任意门；超级跑车在别人被救回来时 +5

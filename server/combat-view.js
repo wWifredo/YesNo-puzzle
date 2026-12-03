@@ -41,8 +41,12 @@ export function combatView(story, T, t, st, state, who, nm) {
   const tc0 = C.wager && R0 ? taskCtx({ story, state, stage: () => st }, C, R0) : null;
   const choiceLabel = v => {
     if (tc0 && R0?.id === 'r.last' && tc0.th[v] != null && c.labels.thAt) return c.labels.thAt.replace('{n}', tc0.th[v]);
-    if (tc0 && R0?.id === 'r.six15' && v === 'n' && c.labels.pairChoice) return c.labels.pairChoice.replace('{a}', tc0.six15[0]).replace('{b}', tc0.six15[1]);
-    if (tc0 && R0?.id === 'r.three18' && v === 'n' && c.labels.pairChoice) return c.labels.pairChoice.replace('{a}', tc0.three18[0]).replace('{b}', tc0.three18[1]);
+    if (tc0 && (R0?.id === 'r.six15' || R0?.id === 'r.three18')) {
+      const pair = R0.id === 'r.six15' ? tc0.six15 : tc0.three18;
+      if (v === 'lo' && c.labels.oneChoice) return c.labels.oneChoice.replace('{n}', pair[0]);
+      if (v === 'hi' && c.labels.oneChoice) return c.labels.oneChoice.replace('{n}', pair[1]);
+      if (v === 'both' && c.labels.pairChoice) return c.labels.pairChoice.replace('{a}', pair[0]).replace('{b}', pair[1]);
+    }
     return c.rounds?.[R0?.id]?.choices?.[v] || c.choices?.[v] || v;
   };
   const tally = x => Object.entries(x).map(([v, n]) => fill(c.labels.votes, { n }).replace('{label}', choiceLabel(v))).join(' · ');
@@ -202,10 +206,10 @@ export function combatView(story, T, t, st, state, who, nm) {
     else if (R.id === 'r.extreme' && c.labels.condExtreme) condText = c.labels.condExtreme.replace('{who}', whoText).replace('{lo}', tc.extLo).replace('{hi}', tc.extHi);
     else if (R.id === 'r.six15' && c.labels.condPair) condText = c.labels.condPair.replace('{who}', whoText).replace('{a}', tc.six15[0]).replace('{b}', tc.six15[1]);
     else if (R.id === 'r.middle' && c.labels.condMiddle) condText = c.labels.condMiddle.replace('{who}', whoText).replace('{lo}', tc.mid[0]).replace('{hi}', tc.mid[1]);
-    else if (R.id === 'r.curse' && c.labels.condCurse) condText = c.labels.condCurse.replace('{n}', tc.n);
     else if (R.id === 'r.three18' && c.labels.condPair) condText = c.labels.condPair.replace('{who}', whoText).replace('{a}', tc.three18[0]).replace('{b}', tc.three18[1]);
     else if (R.id === 'r.same' && tc.aliveCount === 1 && c.labels.sameOne) condText = c.labels.sameOne;
     else if (R.id === 'r.vs2' && c.labels.condVs2) condText = c.labels.condVs2.replace('{n}', tc.n);
+    if (R.id === 'r.vs2' && W.firstSum != null && c.labels.condVs2First) condText += fill(c.labels.condVs2First, { n: W.firstSum });
     const lastTpl = tc.aliveCount < totalPcs ? (c.labels.lastAlive || c.labels.last) : c.labels.last;
     const head = [fill(c.labels.head, { n: W.round }).replace('{name}', rt.name) + ruleText, condText + (rt.last && tc.last != null ? fill(lastTpl, { n: tc.last }) : '')];
     if (R.choices) head.push(c.labels.odds.replace('{list}', R.choices.map(x => `${choiceLabel(x.v)} ${x.odds}`).join(' · ')));

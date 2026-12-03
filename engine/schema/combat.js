@@ -41,7 +41,7 @@ export const ACTS = {
   spoil:    { phase: 'cache',  args: { n: 'number' }, doc: '出战时挑到补给格：不回血，改成对手 −n' },
   surge:    { phase: 'agree',  args: { n: 'number' }, doc: '大家答得一样时，对手多掉 n（要他还站着）' },
   bear:     { phase: 'bear',   args: {}, doc: '队伍一起挨打时，这个人一个人扛下全部（伤害 = 挨打人数）' },
-  fix:      { phase: 'fix',    args: { at: 'numbers' }, doc: '第几种玩法（从 0 数）轮到他时，不掷，自己定第一颗骰子的点数' },
+  fix:      { phase: 'fix',    args: { round: 'id' }, doc: '当前回合是指定的玩法时，不掷，自己定第一颗骰子的点数' },
   reroll:   { phase: 'reroll', args: {}, doc: '自己掷完后可以重掷一次（这一战一次），掷完当场决定' },
   undo:     { phase: 'undo',   args: {}, doc: '这一轮输了时可以让他的生命回到这一轮开始（用掉这件道具）' },
 };
@@ -57,6 +57,7 @@ const ARG = {
   'fighter|alive': v => v === 'fighter' || v === 'alive',
   'ids?': v => v == null || (Array.isArray(v) && v.every(x => typeof x === 'string')),
   numbers: v => Array.isArray(v) && v.every(isNum),
+  id: v => typeof v === 'string' && v.length > 0,
 };
 const COMMON = ['id', 'by', 'pc', 'act', 'unless', 'source', 'from', 'tag'];
 

@@ -1,19 +1,22 @@
-// 押骰：没有对手血条，三个人拿自己的生命下注。每一回合一种玩法（剧本写好的表，轮完从头再来）。
+// 押骰：没有对手血条，三个人拿自己的生命下注。每一回合一种玩法：
+//   前四回合只在老三样（大小 → 比上轮 → 奇偶 → 大小）里轮换；第五回合起从剧本的玩法表里加权随机抽（老三样权重 1，其余权重 3）。
 // 一注由大家投票定：押法要过半（没过半重投）；注额各自下注，赌注是存活者注额之和；然后一个人一个人掷，其余的人看着。
 // 判定一律看所有骰子的合计；赢了每人加“自己的注额 × 赔率”，输了扣自己的注额（不够就扣光）。生命合计超过目标线就赢，全倒下就输。
 // 最低押注随回合递增（第 5 回合起 10、第 10 回合起 20、第 15 回合起 50）：注额之和不够就不锁定、重投；
 // 存活者生命合计低于最低值时强制全押（注额自动等于各自全部生命，只投押法）。
-// 玩法表 stage.combat.wager.rounds：[{ id, dice: 每人几颗, choices?: [{ v, odds }], win?: { v: 条件 }, event?: { odd?, even? }, curse?: { face, mult } }]
-//   条件：{ gte } { lte } { gt: 'last' } { lt: 'last' } { eq: 'last' } { odd } { even } { between: [a, b] } { in: [..] } { any: [条件..] } { same: true }
-//   last：上一回合同样颗数时的合计；same：每个人自己的合计都一样
-//   event：不用押，合计单数 / 双数时每人生命加减；curse：谁的骰子里有 face，谁的注额乘 mult 没收；所有骰子都是 face，全员归零
+// 玩法表 stage.combat.wager.rounds：[{ id, dice: 每人几颗, choices?: [{ v, odds }], win?: { v: 条件 }, event?: { odd?, even? }, twoPhase?: true }]
+//   条件：{ gte } { lte } { gt: 'last' } { lt: 'last' } { eq: 'last' } { odd } { even } { between: [a, b] } { in: [..] } { any: [条件..] } { sameKind: 'none' | 'pair' | 'all' }
+//   last：上一回合同样颗数时的合计（两段投掷的回合改用本回合第一轮的合计）；sameKind：每个人自己的合计是什么形态（全不同 / 恰好两人相同 / 全同）
+//   event：不用押，合计单数 / 双数时每人生命加减
+//   twoPhase：两段投掷——先投第一轮记下合计，再开放投票，然后投第二轮，按第二轮合计 vs 第一轮合计判定
 
 import * as H from './harm.js';
+import { roll } from '../../core/rng.js';
 
 export default {
   start(ctx, C, cfg) {
     C.goal = cfg.goal;
-    C.wager = { round: 0, idx: 0, phase: 'vote', votes: {}, ready: {}, bet: null, queue: [], cur: null, dice: {}, sums: {}, last: {}, prevSums: {}, start: {}, total: null, min: 0, allin: false, sidelined: {} };
+    C.wager = { round: 0, idx: 0, phase: 'vote', votes: {}, ready: {}, bet: null, queue: [], cur: null, dice: {}, sums: {}, last: {}, prevSums: {}, start: {}, total: null, min: 0, allin: false, sidelined: {}, leg: 0, firstSum: null };
     H.opening(ctx);
     H.log(ctx, { t: 'art', k: 'open' });
     H.log(ctx, { t: 'say', k: 'open' });
@@ -115,24 +118,38 @@ export function taskCtx(ctx, C, R) {
     extLo: Math.floor(5 * n / 3),
     extHi: Math.ceil(16 * n / 3),
     six15: [2 * n, 5 * n],
+    six15Lo: [2 * n], six15Hi: [5 * n],
     mid: [3 * n, 4 * n],
+    midLo: [3 * n, Math.floor(3.5 * n)], midHi: [Math.floor(3.5 * n) + 1, 4 * n],
     three18: [n, 6 * n],
+    three18Lo: [n], three18Hi: [6 * n],
     th: { t11: Math.ceil(11 * n / 3), t13: Math.ceil(13 * n / 3), t16: Math.ceil(16 * n / 3) },
   };
 }
-// 这一回合轮到他时能不能自己定点数
-export const fixHook = (ctx, C, pc) => H.hooksOf(ctx, 'fix').find(h => h.pc === pc && h.at.includes(C.wager.idx) && H.owned(ctx, h)) || null;
+// 这一回合的玩法是他能定点数的那一种时，能不能自己定点数（按玩法 ID 认，不按回合序号）
+export const fixHook = (ctx, C, pc) => H.hooksOf(ctx, 'fix').find(h => h.pc === pc && h.round === rnd(ctx, C).id && H.owned(ctx, h)) || null;
 
 // 最低押注（约束赌注 = 存活者注额之和）：第 5 回合起 10、第 10 回合起 20、第 15 回合起 50，之后保持 50
 export const minBetFor = round => (round >= 15 ? 50 : round >= 10 ? 20 : round >= 5 ? 10 : 0);
 
+// 这一回合玩哪一种：前四回合只在老三样里按序轮换；第五回合起全池加权随机（老三样权重 1，其余权重 3，老三样明显更少出现）
+const STARTERS = ['r.bigsmall', 'r.vs5', 'r.parity'];
+function pickRound(ctx, C) {
+  const rounds = cfg(ctx).rounds;
+  if (C.wager.round <= 4) return rounds.findIndex(r => r.id === STARTERS[(C.wager.round - 1) % STARTERS.length]);
+  const ws = rounds.map(r => (STARTERS.includes(r.id) ? 1 : 3));
+  let x = roll(ctx.state) * ws.reduce((s, w) => s + w, 0);
+  for (let i = 0; i < ws.length; i++) { x -= ws[i]; if (x < 0) return i; }
+  return ws.length - 1;
+}
+
 function newRound(ctx, C, first) {
   const W = C.wager;
   W.round++;
-  W.idx = (W.round - 1) % cfg(ctx).rounds.length;
+  W.idx = pickRound(ctx, C);
   if (!first) H.scene(ctx);
   W.start = Object.fromEntries(H.pcsOf(ctx).map(pc => [pc, H.hpOf(ctx, pc)]));
-  Object.assign(W, { phase: 'vote', votes: {}, ready: {}, bet: null, queue: [], cur: null, dice: {}, sums: {}, total: null, min: 0, allin: false, sidelined: {} });
+  Object.assign(W, { phase: 'vote', votes: {}, ready: {}, bet: null, queue: [], cur: null, dice: {}, sums: {}, total: null, min: 0, allin: false, sidelined: {}, leg: 0, firstSum: null });
   // 最低押注只约束有注可下的回合；跨入新档位的回合先全屏播报一次
   const R = rnd(ctx, C);
   if (R.choices) {
@@ -142,6 +159,13 @@ function newRound(ctx, C, first) {
       if (aliveTotal < W.min) { W.allin = true; H.banner(ctx, { id: 'b3.allin' }, null, 'ok', {}); }
       else if (W.round === 5 || W.round === 10 || W.round === 15) H.banner(ctx, { id: 'b3.minup' }, null, 'ok', { n: W.min });
     }
+  }
+  // 两段投掷的回合：回合一开始先投第一轮（记下合计给全桌看），投完才开放投票
+  if (R.twoPhase) {
+    W.leg = 1; W.phase = 'roll';
+    W.queue = standing(ctx, C);
+    W.cur = W.queue.shift() || null;
+    H.log(ctx, { t: 'say', k: 'firstRoll' });
   }
   takeSnap(ctx, C);
 }
@@ -195,6 +219,14 @@ function nextRoller(ctx, C) {
   const W = C.wager;
   W.cur = W.queue.shift() || null;
   if (W.cur) return;
+  const R = rnd(ctx, C);
+  if (R.twoPhase && W.leg === 1) {
+    // 第一轮投完：合计记进本回合状态并亮出来，然后才开放投票（押第二轮比第一轮大 / 小 / 等于）
+    W.firstSum = Object.keys(W.dice).reduce((s, pc) => s + W.sums[pc], 0);
+    W.leg = 2; W.phase = 'vote'; W.votes = {}; W.bet = null;
+    H.log(ctx, { t: 'say', k: 'firstRolled', a: { n: W.firstSum } });
+    return;
+  }
   return settleRound(ctx, C);
 }
 
@@ -224,12 +256,18 @@ function test(p, c) {
     const arr = Array.isArray(p.in) ? p.in : c[p.in];
     if (!arr.includes(c.T)) return false;
   }
-  if (p.same) {
-    const vals = Object.values(c.sums);
+  if (p.sameKind) {
+    // 每个人自己的合计是什么形态：全不同 / 恰好两人相同 / 全同；只剩一人时看他两颗骰子是否同点（同点算全同）
+    let kind;
     if (c.rolled.length === 1) {
       const d = c.dice[c.rolled[0]] || [];
-      if (!(d.length === 2 && d[0] === d[1])) return false;
-    } else if (new Set(vals).size !== 1) return false;
+      kind = d.length === 2 && d[0] === d[1] ? 'all' : 'none';
+    } else {
+      const vals = c.rolled.map(pc => c.sums[pc]);
+      const distinct = new Set(vals).size;
+      kind = distinct === 1 ? 'all' : distinct === vals.length ? 'none' : 'pair';
+    }
+    if (kind !== p.sameKind) return false;
   }
   return true;
 }
@@ -237,6 +275,7 @@ function test(p, c) {
 function settleRound(ctx, C) {
   const W = C.wager, R = rnd(ctx, C), rolled = Object.keys(W.dice);
   const tc = taskCtx(ctx, C, R);
+  if (R.twoPhase) tc.last = W.firstSum; // 两段投掷：判定基线是本回合第一轮的合计，不是上一回合的
   const T = rolled.reduce((s, pc) => s + W.sums[pc], 0);
   W.total = T; W.phase = 'settle';
   H.log(ctx, { t: 'say', k: 'rolled', a: { dice: W.dice, n: T } });
@@ -251,25 +290,17 @@ function settleRound(ctx, C) {
     return 'settle';
   }
   const lost = {};
-  if (R.curse && rolled.every(pc => W.dice[pc].every(v => v === R.curse.face))) {
-    H.log(ctx, { t: 'banner', h: 'curseAll', v: 'ok' });
-    for (const pc of rolled) H.addHp(ctx, pc, -H.hpOf(ctx, pc)); // 全员归零：手镯也救不了（原型）
-  } else {
-    const B = W.bet, won = test(R.win[B.v], { ...tc, T, sums: W.sums, dice: W.dice, rolled });
-    H.log(ctx, { t: 'banner', h: won ? 'verdictWin' : 'verdictLose', v: 'ok', a: { n: T, v: B.v } });
-    H.log(ctx, { t: 'say', k: won ? 'hit' : 'miss', a: { n: T, v: B.v } });
-    for (const pc of rolled) {
-      const paid = Math.min(B.stakes[pc] ?? 0, H.hpOf(ctx, pc));
-      if (R.curse && W.dice[pc].includes(R.curse.face)) {
-        lost[pc] = paid * R.curse.mult; H.addHp(ctx, pc, -lost[pc]);
-        H.log(ctx, { t: 'sys', k: 'cursed', a: { pc, n: lost[pc], hp: Math.max(0, H.hpOf(ctx, pc)) } });
-      } else if (won) {
-        H.addHp(ctx, pc, paid * B.odds);
-        H.log(ctx, { t: 'sys', k: 'gain', a: { pc, n: paid * B.odds, hp: H.hpOf(ctx, pc) } });
-      } else {
-        lost[pc] = paid; H.addHp(ctx, pc, -paid);
-        H.log(ctx, { t: 'sys', k: 'loss', a: { pc, n: paid, hp: Math.max(0, H.hpOf(ctx, pc)) } });
-      }
+  const B = W.bet, won = test(R.win[B.v], { ...tc, T, sums: W.sums, dice: W.dice, rolled });
+  H.log(ctx, { t: 'banner', h: won ? 'verdictWin' : 'verdictLose', v: 'ok', a: { n: T, v: B.v } });
+  H.log(ctx, { t: 'say', k: won ? 'hit' : 'miss', a: { n: T, v: B.v } });
+  for (const pc of rolled) {
+    const paid = Math.min(B.stakes[pc] ?? 0, H.hpOf(ctx, pc));
+    if (won) {
+      H.addHp(ctx, pc, paid * B.odds);
+      H.log(ctx, { t: 'sys', k: 'gain', a: { pc, n: paid * B.odds, hp: H.hpOf(ctx, pc) } });
+    } else {
+      lost[pc] = paid; H.addHp(ctx, pc, -paid);
+      H.log(ctx, { t: 'sys', k: 'loss', a: { pc, n: paid, hp: Math.max(0, H.hpOf(ctx, pc)) } });
     }
   }
   // 输了的人身上有“让失败不曾发生”的道具：问他用不用

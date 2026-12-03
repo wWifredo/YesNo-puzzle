@@ -2,7 +2,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import story from '../stories/sanxiongdi/story.js';
+import ch4 from '../stories/sanxiongdi/ch4/chapter.js';
+import { next, seedOf } from '../engine/core/rng.js';
 import { HOST, P, seated } from './helpers.js';
+
+const B3ROUNDS = ch4.stages.find(s => s.id === 'ch4.b3').combat.wager.rounds;
+const RID = id => B3ROUNDS.findIndex(r => r.id === id);
+// 钉死骰子点数：给 state.rng 换一个种子，使接下来的一次掷骰（或一连两次）正好出想要的点数
+const seedForFace = f => { for (let s = 1; ; s++) { const sd = seedOf(s); if (1 + Math.floor(next(sd).value * 6) === f) return sd; } };
+const seedForPair = (a, b) => {
+  for (let s = 1; ; s++) {
+    const sd = seedOf(s), r1 = next(sd);
+    if (1 + Math.floor(r1.value * 6) !== a) continue;
+    if (1 + Math.floor(next(r1.seed).value * 6) === b) return sd;
+  }
+};
+const rollDie = (t, pc, face) => { t.s.rng = seedForFace(face); t.do(P[pc], 'wager.roll', {}); };
+const rollPair = (t, pc, a, b) => { t.s.rng = seedForPair(a, b); t.do(P[pc], 'wager.roll', {}); };
 
 const BEFORE = { 'ch4.b1': 'ch4.b1.intro', 'ch4.b2': 'ch4.b2.intro', 'ch4.b3': 'ch4.b3.intro' };
 
@@ -21,6 +37,13 @@ function fight(stage, { skills = {}, items = {}, hp = {}, seed = 7 } = {}) {
   return t;
 }
 const slotOf = (t, id) => t.C().slots.layout.indexOf(id);
+// 三神：把当前回合摆成指定的玩法（三人各 20 点生命），三人同押一法各 1 点
+const atRound = id => {
+  const t = fight('ch4.b3', { hp: { 'pc.a': 20, 'pc.b': 20, 'pc.c': 20 } });
+  t.C().wager.idx = RID(id);
+  return t;
+};
+const voteAll = (t, choice, stake = 1) => { for (const pc of ['pc.a', 'pc.b', 'pc.c']) t.do(P[pc], 'wager.vote', { choice, stake }); };
 const free = (t, id) => { const S = t.C().slots; return S.layout.findIndex((c, i) => c === id && !S.excluded[i]); };
 
 test('鼠鼠大王：狗在猫和龟倒下之前上不了场；选出战者需全员投票按票多生效；只有出战的人（或主持人）能挑洞', () => {
@@ -307,7 +330,10 @@ test('三神：第 5 回合起最低押注 10——跨档先播报；注额之�
   assert.equal(t.C().wager.round, 5);
   assert.equal(t.C().wager.min, 10);
   assert.ok(t.C().log.some(e => e.h === 'b3.minup'), '跨入新档位先全屏播报');
-  // 第 5 回合是奇偶轮：每人押 1 点，总注额 3 < 10 → 不锁定
+  // 第 5 回合的玩法是随机抽的；把状态摆成奇偶轮再测注额（最低押注本身与玩法无关）
+  t.C().wager.idx = RID('r.parity');
+  if (t.C().wager.phase !== 'vote') { t.C().wager.phase = 'vote'; t.C().wager.queue = []; t.C().wager.cur = null; t.C().wager.leg = 0; t.C().wager.firstSum = null; }
+  // 奇偶轮：每人押 1 点，总注额 3 < 10 → 不锁定
   for (const pc of ['pc.a', 'pc.b', 'pc.c']) t.do(P[pc], 'wager.vote', { choice: 'odd', stake: 1 });
   assert.equal(t.C().wager.phase, 'vote');
   assert.equal(t.C().wager.bet, null);
@@ -327,16 +353,19 @@ test('三神：存活者生命合计低于最低押注时强制全押——只�
   t.do(HOST, 'wager.next'); // 第 5 回合最低 10 > 9
   assert.equal(t.C().wager.allin, true);
   assert.ok(t.C().log.some(e => e.h === 'b3.allin'), '强制全押有播报');
+  // 第 5 回合的玩法是随机抽的；摆成奇偶轮再投票（全押口径与玩法无关）
+  t.C().wager.idx = RID('r.parity');
+  if (t.C().wager.phase !== 'vote') { t.C().wager.phase = 'vote'; t.C().wager.queue = []; t.C().wager.cur = null; t.C().wager.leg = 0; t.C().wager.firstSum = null; }
   for (const pc of ['pc.a', 'pc.b', 'pc.c']) t.do(P[pc], 'wager.vote', { choice: 'odd' }); // 不带注额
   assert.deepEqual(t.C().wager.bet.stakes, { 'pc.a': 3, 'pc.b': 3, 'pc.c': 3 });
   assert.equal(t.C().wager.bet.total, 9);
   assert.equal(t.C().wager.phase, 'roll');
 });
 
-test('三神：没过半重投；粒子光束炮把目标线降到 900；巨型炮台第三回合自己定点数', () => {
+test('三神：没过半重投；粒子光束炮把目标线降到 900；巨型炮台在「比上轮（等于 5）」那一局自己定点数', () => {
   const t = fight('ch4.b3', { skills: { 'pc.b': ['skill.b.steel.2.c', 'skill.b.steel.1.c1'] } });
   assert.equal(t.C().goal, 900);
-  t.C().wager.idx = 2; t.C().wager.round = 3;
+  t.C().wager.idx = RID('r.vs5'); t.C().wager.round = 3; // 炮台按玩法认，不按第几回合
   t.do(P['pc.a'], 'wager.vote', { choice: 'big', stake: 1 });
   t.do(P['pc.b'], 'wager.vote', { choice: 'small', stake: 1 });
   t.do(P['pc.c'], 'wager.vote', { choice: 'eq', stake: 1 });
@@ -359,6 +388,8 @@ test('三神：输了的猫可以用灵魂互换手镯让这一轮不算；生�
     t.do(HOST, 'wager.next');
     t.C().wager.idx = 0;
     t.C().wager.min = 0; // 这条只测手镯：不让第 5 回合起的最低押注把小额注卡住（最低押注有专测）
+    // 抽到两段投掷的回合会停在第一轮投掷阶段：摆回投票阶段，按大小轮继续测
+    if (t.C().wager.phase === 'roll') { const W = t.C().wager; W.phase = 'vote'; W.queue = []; W.cur = null; W.leg = 0; W.firstSum = null; }
   }
   assert.equal(t.C().prompt.kind, 'undo');
   const start = t.C().wager.start['pc.a'];
@@ -372,14 +403,20 @@ test('三神：输了的猫可以用灵魂互换手镯让这一轮不算；生�
 });
 
 test('三神：生命见底先过救人链（机械躯体），全倒下就输', () => {
-  const t = fight('ch4.b3', { skills: { 'pc.c': ['skill.c.watercannon.3.c'] }, hp: { 'pc.a': 1, 'pc.b': 1, 'pc.c': 1 } });
-  t.C().wager.idx = 6; // 天罚：合计单数每人 −5
-  for (let i = 0; i < 20 && !t.C().out; i++) {
-    for (const pc of ['pc.a', 'pc.b', 'pc.c']) if (!t.C().down[pc]) t.do(P[pc], 'wager.vote', {});
-    for (const pc of ['pc.a', 'pc.b', 'pc.c']) if (!t.C().down[pc]) t.do(P[pc], 'wager.roll', {});
-    if (!t.C().out) { t.do(HOST, 'wager.next'); t.C().wager.idx = 6; }
+  const t = fight('ch4.b3', { skills: { 'pc.c': ['skill.c.watercannon.3.c'] }, hp: { 'pc.a': 5, 'pc.b': 5, 'pc.c': 5 } });
+  // 每回合全员全押（注额 = 全部生命，押该回合第一个选项）：输了就全倒下，靠种子把这一串回合打到输为止
+  const alive = () => ['pc.a', 'pc.b', 'pc.c'].filter(pc => !t.C().down[pc]);
+  for (let i = 0; i < 100 && !t.C().out; i++) {
+    const W = t.C().wager;
+    if (W.phase === 'roll') for (const pc of alive()) t.do(P[pc], 'wager.roll', {}); // 两段投掷的第一轮
+    if (t.C().wager.phase === 'vote') {
+      const choice = B3ROUNDS[t.C().wager.idx].choices[0].v;
+      for (const pc of alive()) t.do(P[pc], 'wager.vote', { choice, stake: t.hp(pc) });
+    }
+    if (t.C().wager.phase === 'roll') for (const pc of alive()) t.do(P[pc], 'wager.roll', {});
+    if (!t.C().out && t.C().wager.phase === 'done') t.do(HOST, 'wager.next');
   }
-  assert.ok(t.C().log.some(e => e.h === 'b3.jixie') || t.C().used['b3.jixie']);
+  assert.ok(t.C().log.some(e => e.h === 'b3.jixie') || t.C().used['b3.jixie'], '机械躯体救过一次');
   assert.equal(t.C().out, 'lose');
   t.do(HOST, 'stage.next'); assert.equal(t.s.stage, 'ch4.b3.lost');
   t.do(HOST, 'stage.next'); assert.equal(t.s.stage, 'ch4.end2');
@@ -397,7 +434,7 @@ test('百变小鹦：任一人最终倒下即判负进入结局一', () => {
   t.do(HOST, 'stage.next'); assert.equal(t.s.stage, 'ch4.b2.fell');
 });
 
-test('三神：粒子光束炮带行动前 fx；人数减少时按存活者缩放门槛、算上轮基准，剩 1 人时同数判两颗骰子相等', () => {
+test('三神：粒子光束炮带行动前 fx；人数减少时按存活者缩放门槛、算上轮基准，剩 1 人时同数按两颗骰子同点判全同', () => {
   const t = fight('ch4.b3', { skills: { 'pc.b': ['skill.b.steel.2.c'] }, hp: { 'pc.a': 20, 'pc.b': 20, 'pc.c': 20 } });
   const fxLog = t.C().log.find(e => e.h === 'b3.guangshu');
   assert.deepEqual(fxLog.a.fx, { target: 'goal', from: 1000, to: 900 });
@@ -411,13 +448,153 @@ test('三神：粒子光束炮带行动前 fx；人数减少时按存活者缩�
   t.do(P['pc.a'], 'wager.next'); // 只有存活的 pc.a 确认就能进下一回合
   assert.equal(t.C().wager.phase, 'vote');
   assert.equal(t.C().wager.round, 2);
-  // 跳到同数轮（idx 12，每人 2 颗骰子），1 人时按两颗骰子是否相等判胜负
-  t.C().wager.idx = 12;
-  t.do(P['pc.a'], 'wager.vote', { choice: 'same', stake: 1 });
+  // 跳到同数轮（每人 2 颗骰子），1 人时两颗骰子同点 = 全同，押「全同」按此判胜负
+  t.C().wager.idx = RID('r.same');
+  t.do(P['pc.a'], 'wager.vote', { choice: 'all', stake: 1 });
   t.do(P['pc.a'], 'wager.roll', {});
   const d = t.C().wager.dice['pc.a'];
   assert.equal(d.length, 2);
   assert.equal(t.hp('pc.a') > 19, d[0] === d[1]);
+});
+
+test('三神：前四回合只在老三样里轮换（大小→比上轮→奇偶→大小）', () => {
+  const t = fight('ch4.b3', { hp: { 'pc.a': 20, 'pc.b': 20, 'pc.c': 20 } });
+  const plan = [['r.bigsmall', 'big'], ['r.vs5', 'big'], ['r.parity', 'odd'], ['r.bigsmall', 'big']];
+  for (const [id, choice] of plan) {
+    assert.equal(B3ROUNDS[t.C().wager.idx].id, id, `第 ${t.C().wager.round} 回合的玩法`);
+    for (const pc of ['pc.a', 'pc.b', 'pc.c']) t.do(P[pc], 'wager.vote', { choice, stake: 1 });
+    for (const pc of ['pc.a', 'pc.b', 'pc.c']) t.do(P[pc], 'wager.roll', {});
+    assert.equal(t.C().wager.phase, 'done');
+    t.do(HOST, 'wager.next');
+  }
+  assert.equal(t.C().wager.round, 5);
+});
+
+test('三神：单押拆选项——押 6 只认 6、押 15 只认 15、双押两个都算（赔率 20 / 20 / 10）', () => {
+  let t = atRound('r.six15'); // 押 6，合计正好 6 → 赢
+  voteAll(t, 'lo');
+  rollDie(t, 'pc.a', 1); rollDie(t, 'pc.b', 2); rollDie(t, 'pc.c', 3);
+  for (const pc of ['pc.a', 'pc.b', 'pc.c']) assert.equal(t.hp(pc), 40);
+  t = atRound('r.six15'); // 押 6，合计 15 → 不算中
+  voteAll(t, 'lo');
+  rollDie(t, 'pc.a', 5); rollDie(t, 'pc.b', 5); rollDie(t, 'pc.c', 5);
+  for (const pc of ['pc.a', 'pc.b', 'pc.c']) assert.equal(t.hp(pc), 19);
+  t = atRound('r.six15'); // 押 15，合计 15 → 赢
+  voteAll(t, 'hi');
+  rollDie(t, 'pc.a', 5); rollDie(t, 'pc.b', 5); rollDie(t, 'pc.c', 5);
+  for (const pc of ['pc.a', 'pc.b', 'pc.c']) assert.equal(t.hp(pc), 40);
+  t = atRound('r.six15'); // 押 6 或 15，合计 6 → 赢，赔率只有 10
+  voteAll(t, 'both');
+  rollDie(t, 'pc.a', 1); rollDie(t, 'pc.b', 2); rollDie(t, 'pc.c', 3);
+  for (const pc of ['pc.a', 'pc.b', 'pc.c']) assert.equal(t.hp(pc), 30);
+});
+
+test('三神：押 3 或 18 同样拆三项——押 3 只认 3、押 18 只认 18、双押赔率 10', () => {
+  let t = atRound('r.three18');
+  voteAll(t, 'lo');
+  rollDie(t, 'pc.a', 1); rollDie(t, 'pc.b', 1); rollDie(t, 'pc.c', 1); // 合计 3
+  for (const pc of ['pc.a', 'pc.b', 'pc.c']) assert.equal(t.hp(pc), 40);
+  t = atRound('r.three18');
+  voteAll(t, 'hi');
+  rollDie(t, 'pc.a', 6); rollDie(t, 'pc.b', 6); rollDie(t, 'pc.c', 6); // 合计 18
+  for (const pc of ['pc.a', 'pc.b', 'pc.c']) assert.equal(t.hp(pc), 40);
+  t = atRound('r.three18'); // 押 3 掷出 18 → 不算中
+  voteAll(t, 'lo');
+  rollDie(t, 'pc.a', 6); rollDie(t, 'pc.b', 6); rollDie(t, 'pc.c', 6);
+  for (const pc of ['pc.a', 'pc.b', 'pc.c']) assert.equal(t.hp(pc), 19);
+  t = atRound('r.three18');
+  voteAll(t, 'both');
+  rollDie(t, 'pc.a', 6); rollDie(t, 'pc.b', 6); rollDie(t, 'pc.c', 6);
+  for (const pc of ['pc.a', 'pc.b', 'pc.c']) assert.equal(t.hp(pc), 30);
+});
+
+test('三神：极端拆三项——押小极端只认低端、押大极端只认高端、押极端两端都算', () => {
+  // 三人时：小极端 = 合计 ≤ 5，大极端 = 合计 ≥ 16
+  let t = atRound('r.extreme');
+  voteAll(t, 'lo');
+  rollDie(t, 'pc.a', 1); rollDie(t, 'pc.b', 1); rollDie(t, 'pc.c', 2); // 合计 4
+  for (const pc of ['pc.a', 'pc.b', 'pc.c']) assert.equal(t.hp(pc), 40);
+  t = atRound('r.extreme'); // 押大极端掷出 4 → 不算中
+  voteAll(t, 'hi');
+  rollDie(t, 'pc.a', 1); rollDie(t, 'pc.b', 1); rollDie(t, 'pc.c', 2);
+  for (const pc of ['pc.a', 'pc.b', 'pc.c']) assert.equal(t.hp(pc), 19);
+  t = atRound('r.extreme');
+  voteAll(t, 'hi');
+  rollDie(t, 'pc.a', 6); rollDie(t, 'pc.b', 6); rollDie(t, 'pc.c', 5); // 合计 17
+  for (const pc of ['pc.a', 'pc.b', 'pc.c']) assert.equal(t.hp(pc), 40);
+  t = atRound('r.extreme'); // 押极端：高端也算，赔率 10
+  voteAll(t, 'ext');
+  rollDie(t, 'pc.a', 6); rollDie(t, 'pc.b', 6); rollDie(t, 'pc.c', 5);
+  for (const pc of ['pc.a', 'pc.b', 'pc.c']) assert.equal(t.hp(pc), 30);
+  t = atRound('r.extreme'); // 押极端掷出中段 → 输
+  voteAll(t, 'ext');
+  rollDie(t, 'pc.a', 3); rollDie(t, 'pc.b', 3); rollDie(t, 'pc.c', 4); // 合计 10
+  for (const pc of ['pc.a', 'pc.b', 'pc.c']) assert.equal(t.hp(pc), 19);
+});
+
+test('三神：中段拆三项——押低段只认前半（9–10）、押高段只认后半（11–12）、押中段整段都算', () => {
+  let t = atRound('r.middle');
+  voteAll(t, 'lo');
+  rollDie(t, 'pc.a', 3); rollDie(t, 'pc.b', 3); rollDie(t, 'pc.c', 4); // 合计 10，赔率 4
+  for (const pc of ['pc.a', 'pc.b', 'pc.c']) assert.equal(t.hp(pc), 24);
+  t = atRound('r.middle'); // 押低段掷出 12 → 不算中
+  voteAll(t, 'lo');
+  rollDie(t, 'pc.a', 4); rollDie(t, 'pc.b', 4); rollDie(t, 'pc.c', 4);
+  for (const pc of ['pc.a', 'pc.b', 'pc.c']) assert.equal(t.hp(pc), 19);
+  t = atRound('r.middle');
+  voteAll(t, 'hi');
+  rollDie(t, 'pc.a', 3); rollDie(t, 'pc.b', 4); rollDie(t, 'pc.c', 4); // 合计 11
+  for (const pc of ['pc.a', 'pc.b', 'pc.c']) assert.equal(t.hp(pc), 24);
+  t = atRound('r.middle'); // 押中段：12 也算，赔率 2
+  voteAll(t, 'mid');
+  rollDie(t, 'pc.a', 4); rollDie(t, 'pc.b', 4); rollDie(t, 'pc.c', 4);
+  for (const pc of ['pc.a', 'pc.b', 'pc.c']) assert.equal(t.hp(pc), 22);
+});
+
+test('三神：同数改押形态——全不同（2 倍）/ 两人相同（5 倍）/ 三人全同（20 倍），按三人各自合计的形态判', () => {
+  let t = atRound('r.same'); // 三人各自合计都是 3
+  voteAll(t, 'all');
+  rollPair(t, 'pc.a', 1, 2); rollPair(t, 'pc.b', 1, 2); rollPair(t, 'pc.c', 1, 2);
+  for (const pc of ['pc.a', 'pc.b', 'pc.c']) assert.equal(t.hp(pc), 40);
+  t = atRound('r.same'); // 合计 3、3、4：恰好两人相同
+  voteAll(t, 'pair');
+  rollPair(t, 'pc.a', 1, 2); rollPair(t, 'pc.b', 1, 2); rollPair(t, 'pc.c', 2, 2);
+  for (const pc of ['pc.a', 'pc.b', 'pc.c']) assert.equal(t.hp(pc), 25);
+  t = atRound('r.same'); // 合计 3、4、5：全都不同
+  voteAll(t, 'none');
+  rollPair(t, 'pc.a', 1, 2); rollPair(t, 'pc.b', 1, 3); rollPair(t, 'pc.c', 2, 3);
+  for (const pc of ['pc.a', 'pc.b', 'pc.c']) assert.equal(t.hp(pc), 22);
+  t = atRound('r.same'); // 两人相同的局押了全同 → 输
+  voteAll(t, 'all');
+  rollPair(t, 'pc.a', 1, 2); rollPair(t, 'pc.b', 1, 2); rollPair(t, 'pc.c', 2, 2);
+  for (const pc of ['pc.a', 'pc.b', 'pc.c']) assert.equal(t.hp(pc), 19);
+});
+
+test('三神：双骰两投——先投第一轮记下合计，再投票押第二轮比第一轮大 / 小 / 等于（赔率 2 / 2 / 10）', () => {
+  const cases = [
+    { seed: 20, choice: 'big', odds: 2, first: 19, second: 20 },
+    { seed: 41, choice: 'small', odds: 2, first: 27, second: 19 },
+    { seed: 185, choice: 'eq', odds: 10, first: 22, second: 22 },
+  ];
+  for (const { seed, choice, odds, first, second } of cases) {
+    const t = fight('ch4.b3', { seed, hp: { 'pc.a': 20, 'pc.b': 20, 'pc.c': 20 } });
+    t.C().wager.phase = 'done'; t.C().wager.round = 4; // 摆到第 4 回合结束
+    t.do(HOST, 'wager.next'); // 第 5 回合起全池随机抽：这三个种子都抽到双骰两投（不是老三样，证明第 5 回合起能抽到其他玩法）
+    assert.equal(B3ROUNDS[t.C().wager.idx].id, 'r.vs2');
+    // 第一轮先投：这时投票还没开放
+    assert.equal(t.C().wager.phase, 'roll');
+    assert.equal(t.do(P['pc.a'], 'wager.vote', { choice, stake: 4 }).error, 'not-now');
+    for (const pc of ['pc.a', 'pc.b', 'pc.c']) t.do(P[pc], 'wager.roll', {});
+    assert.equal(t.C().wager.firstSum, first, '第一轮合计记进本回合状态');
+    assert.equal(t.C().wager.phase, 'vote', '第一轮投完才开放投票');
+    for (const pc of ['pc.a', 'pc.b', 'pc.c']) t.do(P[pc], 'wager.vote', { choice, stake: 4 });
+    assert.equal(t.C().wager.phase, 'roll');
+    for (const pc of ['pc.a', 'pc.b', 'pc.c']) t.do(P[pc], 'wager.roll', {});
+    assert.equal(t.C().wager.phase, 'done');
+    assert.equal(Object.values(t.C().wager.sums).reduce((s, n) => s + n, 0), second);
+    for (const pc of ['pc.a', 'pc.b', 'pc.c']) assert.equal(t.hp(pc), 20 + 4 * odds, '判定基线是第一轮合计，赢了按自己注额 × 赔率结算');
+    assert.equal(t.C().wager.last[2], second, '第二轮合计照旧记入 last，供之后的比上轮类回合当基准');
+  }
 });
 
 test('三神：主持人复活倒下的人——给 1 点生命，本回合不插队，下一回合正常参与；活人不能复活', () => {
