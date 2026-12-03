@@ -67,7 +67,7 @@ h1,h2,.big-font{ font-family:"STZhongsong","华文中宋","Songti SC",serif; }
 #broadcast{ position:fixed; top:14px; right:14px; background:rgba(10,30,20,.94); border:1px solid var(--gold); color:var(--gold2); border-radius:10px; padding:9px 16px; font-size:15px; opacity:0; transition:opacity .3s; z-index:70; max-width:70vw; }
 #broadcast.on{ opacity:1; }
 /* 题目与作答 */
-.q-card{ background:linear-gradient(180deg,#1d4a37,#143325); border:2px solid var(--gold); border-radius:16px; padding:22px 22px 18px; margin:14px 0; box-shadow:0 12px 34px rgba(0,0,0,.4); }
+.q-card{ background:linear-gradient(180deg, rgba(29,74,55,.93), rgba(20,51,37,.93)); border:2px solid var(--gold); border-radius:16px; padding:22px 22px 18px; margin:14px 0; box-shadow:0 12px 34px rgba(0,0,0,.4); }
 .q-no{ color:var(--teal); font-size:14px; letter-spacing:.25em; }
 .q-text{ font-size:23px; line-height:1.65; margin-top:8px; }
 .opts{ display:flex; flex-direction:column; gap:11px; margin-top:14px; }
@@ -138,7 +138,7 @@ body.host-on #hostPanel{ display:block; }
 #mainScr.shake{ animation:scrShake .45s ease; }
 @keyframes scrShake{ 0%,100%{ transform:none; } 20%{ transform:translate(calc(var(--sh,4px) * -1), 2px); } 40%{ transform:translate(var(--sh,4px), -2px); } 60%{ transform:translate(calc(var(--sh,4px) * -.6), 1px); } 80%{ transform:translate(calc(var(--sh,4px) * .4), -1px); } }
 .ans-board{ display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:12px; margin-top:14px; }
-.ans-col{ background:#0e2a1e; border:2px solid var(--teal); border-radius:14px; padding:14px; }
+.ans-col{ background:rgba(14,42,30,.92); border:2px solid var(--teal); border-radius:14px; padding:14px; }
 .ans-col.done{ border-color:var(--line); opacity:.75; }
 .ans-col .col-name{ font-size:17px; color:var(--gold2); margin-bottom:10px; text-align:center; }
 .ans-col .opt-btn{ width:100%; margin-bottom:8px; font-size:16.5px; padding:11px 13px; }
@@ -154,6 +154,8 @@ body.host-on #hostPanel{ display:block; }
   #veil.on{ opacity:1; }
   #transScr{ transition:opacity .45s ease; opacity:0; }
   #transScr.vis{ opacity:1; }
+
+  body::before{ content:""; position:fixed; inset:0; z-index:-1; background:linear-gradient(rgba(4,18,12,.52), rgba(4,18,12,.74)), var(--scene-bg, none) center/cover no-repeat; }
 </style>
 </head>
 <body>
@@ -622,7 +624,7 @@ function colHtml(ch){
   return h;
 }
 function renderBoard(){
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  setTimeout(function(){ const qc = document.querySelector(".q-card"); if (qc) qc.scrollIntoView({ block: "center", behavior: "smooth" }); }, 80);
   const z = $("#optsZone");
   let h = questionCardHtml() + "<div class=\"ans-board\">";
   CHS.forEach(function(ch){
@@ -902,7 +904,7 @@ function loseFight(){
 /* ================= 初始化 ================= */
 (function init(){
   if (HOST_BUILD) document.body.classList.add("host-on");
-  if (ART5.throne) $("#titleArt").src = ART5.throne;
+  if (ART5.throne){ $("#titleArt").src = ART5.throne; document.documentElement.style.setProperty("--scene-bg", "url(" + ART5.throne + ")"); }
   if (BGM_SRC){ $("#bgmBar").style.display = ""; $("#bgm").src = BGM_SRC; }
   $("#bgmBtn").addEventListener("click", function(){
     const a = $("#bgm");
