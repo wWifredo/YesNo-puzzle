@@ -421,3 +421,16 @@
 - 新增 2 条：加权分布（300 局第一题统计：日常 226 / 脑洞 65 / 真心话 9 / 穿插 0，断言日常 > 脑洞 × 2 且首题从不是穿插题）；满额停穿插（把 quiz.wild / quiz.know 摆成满额后连抽 10 题全是普通题）。
 - 水上漂两条种子（2 / 5）不受影响：首题仍是普通题且只消耗一次抽题 RNG，闪避判定序列不变。
 - 全套 npm test 118/118 通过（原 116 + 新增 2）；全部改动文件 node --check 通过。
+
+## 2026-12-03 修复：设置菜单回到主菜单无反应（Muse 直接改 main）
+
+### 客户端
+- 根因：设置菜单「回到主菜单（结束本局）」旧实现只调了 `ctx.reset()`（POST /game/api/reset）把对局重置回游戏内选角大厅，没有任何页面跳转——主持人当时若正停在大厅画面，点完看起来毫无反应；且目的地也错了，用户口径的主菜单是外壳首页，不是大厅。
+- 改法（`client/shared/settings.js` 一处）：按钮处理改为关弹窗 → `await ctx.reset()` 结束本局 → `location.href = '/start'` 跳外壳首页。`/start` 是 server.js 的既有路由，服务的就是剧本杀工坊主菜单页（apps/desktop/pages/start.html：剧本卡片 + 开始游戏 / 从头开始）；该路由只对本机请求发页面，非本机自动 302 回 /game，不会跳错。按钮文案未改，与新行为一致。
+
+### 服务端
+- 无代码改动，沿用既有行为并已验证：`/game/api/reset` → `room.reset()` 重建整局状态、`onReset` 清存档（server/index.js `store.clear()`）、`push([])` 向所有连接广播新快照——主持人跳转的同时，玩家端会被推回大厅/等待状态，不需要新机制。
+
+### 验证
+- 全套 npm test 118/118 通过；settings.js node --check 通过。
+- 本地起 server.js 实测（127.0.0.1）：GET / → 302 到 /start；GET /start → 200，页面含「剧本杀工坊 / 开始游戏 / 从头开始」，与用户截图二一致；POST /game/api/reset → {"ok":true}；GET /game/host → 200。
