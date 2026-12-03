@@ -244,3 +244,10 @@
 - 数据目录（存档、配置、窗口资料、解包文件）默认从 C 盘用户目录 .jubensha-workshop 改为 **exe 同目录的 GameTable-data**（源码运行时为 server.js 同目录 .data）；只有程序旁边写不进去时才退回用户目录；JBS_DATA 环境变量仍可指定。
 - 本地实测：改后启动正常，数据落在程序旁 .data，ping 正常。
 - 注意：C 盘旧目录（AppData\Local\剧本杀工坊、~/.jubensha-workshop）从此不再被使用；旧存档在后者里，删除前先确认不要了。
+
+## 2026-12-03 Bug 修复：选卡进卡槽后扇面不消失（Muse 直接改 main）
+
+### 客户端 / 组合系统
+- 现象（Wilfredo 实测录屏）：第一章点开角色/道具卡组扇面，点一张卡进卡槽后，扇面还留着不消失，两个卡组都有此问题。
+- 原因：client/shared/screens/room.js 的 place() 只在「两个卡槽都放满」时才 setDeck(null) 收扇面，放第一张卡时扇面不收。
+- 修复：放卡成功后立即 setDeck(null) 收起扇面（飞卡动画用的是复制节点，不受影响）；本地语法与自带测试 89/89 通过。

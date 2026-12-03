@@ -253,7 +253,7 @@ function place(id, i, fromEl) {
   remoteSlots[i] = null;
   ctx.fx?.({ t: 'slot', i, card: id });
   if (fromEl) fly(fromEl, i);
-  if (slots.every(Boolean)) setDeck(null);
+  setDeck(null); // 选好的卡一进卡槽就收起扇面（不管另一个槽空不空）
   renderSlots();
   const s = $$('.slot')[i]; replay(s, 'landed');
 }
