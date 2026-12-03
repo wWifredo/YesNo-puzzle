@@ -149,14 +149,6 @@
   .end-title{ font-family:"STZhongsong",serif; font-size:40px; text-align:center; margin-top:12vh; letter-spacing:.15em; }
   .end-text{ text-align:center; color:var(--ink2); line-height:2; margin-top:14px; font-size:16.5px; }
 
-  #transScr.ending{ align-items:flex-end; }
-  #transScr.ending #transBg{ opacity:.82; filter:brightness(1.07); }
-  #transScr.ending .trans-inner{ position:absolute; top:6%; bottom:auto; left:0; right:0; max-width:920px; width:100%; max-height:76vh; margin:0 auto; padding:8px 26px; overflow:hidden; }
-  #transScr.ending .trans-line{ font-size:min(27px,5vw); transform:translateY(-12px); }
-  #transScr.ending .trans-line.show{ transform:none; }
-  #endScr.endbg{ background-size:cover; background-position:center; box-shadow:inset 0 0 0 100vmax rgba(5,3,14,.34); }
-  #endScr .end-title, #endScr .end-text, #endScr .center{ opacity:0; transition:opacity 1.2s ease; }
-  #endScr.showtxt .end-title, #endScr.showtxt .end-text, #endScr.showtxt .center{ opacity:1; }
 
   #veil{ position:fixed; inset:0; background:#05030e; opacity:0; pointer-events:none; transition:opacity .3s ease; z-index:390; }
   #veil.on{ opacity:1; }
@@ -172,6 +164,20 @@
   @keyframes fxHit{ 0%,100%{ } 18%{ background:rgba(178,44,32,.55) !important; transform:translateX(-3px); } 42%{ background:rgba(200,50,35,.8) !important; transform:translateX(3px); } 68%{ background:rgba(178,44,32,.5) !important; transform:translateX(-2px); } }
   .fxshake{ animation:fxShake .5s ease; }
   @keyframes fxShake{ 0%,100%{ transform:none; } 20%{ transform:translateX(-5px); } 45%{ transform:translateX(5px); } 70%{ transform:translateX(-3px); } }
+
+  #endingScr{ position:fixed; inset:0; z-index:340; display:none; overflow-y:auto; }
+  #endingScr.on{ display:block; }
+  #endingScr .end-wrap{ max-width:860px; margin:0 auto; padding:28px 16px 80px; }
+  #endingScr .end-art{ animation:endArtIn 1.5s ease both; width:100%; display:block; border-radius:14px; border:2px solid var(--gold); box-shadow:0 16px 44px rgba(0,0,0,.45); }
+  #endingScr .end-lines{ margin-top:26px; }
+  #endingScr .end-line{ font-size:19.5px; line-height:1.95; margin:0 0 12px; opacity:0; }
+  #endingScr .end-line.drop{ animation:elineDrop .7s ease forwards; }
+  @keyframes endArtIn{ from{ opacity:0; transform:scale(.985); } to{ opacity:1; transform:scale(1); } }
+  @keyframes elineDrop{ from{ opacity:0; transform:translateY(-12px); } to{ opacity:1; transform:translateY(0); } }
+  #endingScr .end-final{ text-align:center; margin-top:40px; opacity:0; transition:opacity 1.1s ease; }
+  #endingScr .end-final.show{ opacity:1; }
+  #endingScr .end-title{ font-family:"STZhongsong","Songti SC",serif; font-size:min(46px,8.4vw); letter-spacing:.12em; color:var(--gold2); margin-bottom:14px; }
+  #endingScr .end-sub{ font-size:min(21px,4.6vw); line-height:1.8; margin-bottom:30px; }
 </style>
 </head>
 <body>
@@ -236,11 +242,6 @@
   </div>
 </section>
 
-<section class="scr" id="endScr">
-  <div class="end-title blood-flow" id="endTitle"></div>
-  <div class="end-text" id="endText"></div>
-  <div class="center" style="margin-top:30px;"><button class="btn" onclick="location.reload()">重新开始</button></div>
-</section>
 
 <div id="transScr">
   <img id="transBg" alt="">
@@ -537,15 +538,13 @@ function showTrans(lines, btnText, cb, bgKey, scriptId, opts){
   const btn = $("#transBtn");
   btn.textContent = btnText || "开始";
   btn.classList.remove("show");
-  const endingMode = !!(opts && opts.ending);
-  scr.classList.toggle("ending", endingMode);
   scr.classList.add("on");
   requestAnimationFrame(() => requestAnimationFrame(() => scr.classList.add("vis")));
   scr.querySelector(".trans-inner").scrollTop = 0;
-  const baseDelay = endingMode ? 2000 : 250;
+  const baseDelay = 250;
   [...box.children].forEach((el, i) => setTimeout(() => el.classList.add("show"), baseDelay + i * 450));
   setTimeout(() => btn.classList.add("show"), baseDelay + 100 + lines.length * 450);
-  btn.onclick = () => { scr.classList.remove("vis"); setTimeout(() => { scr.classList.remove("on"); scr.classList.remove("ending"); if (cb) cb(); }, 420); };
+  btn.onclick = () => { scr.classList.remove("vis"); setTimeout(() => { scr.classList.remove("on"); if (cb) cb(); }, 420); };
 }
 
 /* ================= 主持人备战 ================= */
@@ -1181,26 +1180,31 @@ const ENDINGS = {
 function endingLine(t){
   return t.split("{A}").join(state.names.A).split("{B}").join(state.names.B).split("{C}").join(state.names.C);
 }
+const END_THEMES = {
+  end2: { bg:"#16112e", ink:"#f2ead8" },
+  end3: { bg:"#2a2140", ink:"#f7efdd" }
+};
 function playEnding(key, titleText, bgKey, finalText){
-  const scenes = [];
-  ENDINGS[key].forEach(sc => { for (let k = 0; k < sc.length; k += 4) scenes.push(sc.slice(k, k + 4)); });
-  let i = 0;
-  const step = () => {
-    const last = i >= scenes.length - 1;
-    showTrans(scenes[i].map(endingLine), last ? "结束" : "继续", () => {
-      i++;
-      if (i < scenes.length) step();
-      else {
-        showScr("endScr");
-        const es = $("#endScr");
-        es.classList.remove("showtxt");
-        if (ART6[bgKey]){ es.style.backgroundImage = "url(" + ART6[bgKey] + ")"; es.classList.add("endbg"); }
-        $("#endTitle").textContent = titleText; $("#endText").innerHTML = finalText;
-        setTimeout(() => es.classList.add("showtxt"), 1400);
-      }
-    }, bgKey, null, { ending:true });
-  };
-  step();
+  const scr = $("#endingScr");
+  const theme = END_THEMES[key] || END_THEMES.end2;
+  scr.style.background = theme.bg; scr.style.color = theme.ink;
+  $("#endArt").src = ART6[bgKey];
+  const box = $("#endLines"); box.innerHTML = "";
+  const fin = $("#endFinal"); fin.classList.remove("show");
+  $("#endTitle").textContent = titleText; $("#endText").innerHTML = finalText;
+  scr.classList.add("on"); scr.scrollTop = 0;
+  const items = [];
+  ENDINGS[key].forEach((sc, si) => { if (si > 0) items.push({ gap:true }); sc.forEach(t => items.push({ t: endingLine(t) })); });
+  let follow = true;
+  scr.onscroll = () => { follow = (scr.scrollHeight - scr.scrollTop - scr.clientHeight) < 360; };
+  let delay = 1200;
+  items.forEach(it => {
+    if (it.gap){ delay += 1300; return; }
+    const p = document.createElement("p"); p.className = "end-line"; p.textContent = it.t; box.appendChild(p);
+    const at = delay; delay += 680;
+    setTimeout(() => { p.classList.add("drop"); if (follow) p.scrollIntoView({ block:"center", behavior:"smooth" }); }, at);
+  });
+  setTimeout(() => { fin.classList.add("show"); if (follow) fin.scrollIntoView({ block:"center", behavior:"smooth" }); }, delay + 700);
 }
 function winGame(){
   state.over = true;
@@ -1250,5 +1254,17 @@ renderPicks();
 renderSetup();
 syncHud();
 </script>
+
+<div id="endingScr">
+  <div class="end-wrap">
+    <img class="end-art" id="endArt" alt="">
+    <div class="end-lines" id="endLines"></div>
+    <div class="end-final" id="endFinal">
+      <div class="end-title" id="endTitle"></div>
+      <div class="end-sub" id="endText"></div>
+      <button class="btn big" onclick="location.reload()">重新开始</button>
+    </div>
+  </div>
+</div>
 </body>
 </html>
