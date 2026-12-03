@@ -54,7 +54,9 @@ button, .tap{ min-height:44px; min-width:44px; }
 #hostMenu .hm-cur{ font-size:12px; letter-spacing:1px; flex:none; }
 #hostMenu .hm-empty{ font-size:14px; opacity:.6; padding:6px 2px; }
 #hostMenu .hm-btn{ width:100%; margin-top:10px; padding:12px 16px; border-radius:12px; border:1.5px solid var(--set-edge, rgba(138,103,66,.5)); background:transparent; color:inherit; font-size:15px; cursor:pointer; }
+#hostMenu .hm-btn:hover{ background:rgba(138,103,66,.12); }
 #hostMenu .hm-btn.danger{ border-color:rgba(160,50,40,.65); color:#8e2f24; }
+#hostMenu .hm-btn.danger.armed{ background:rgba(160,50,40,.14); border-color:#c23a2c; font-weight:700; }
 #hostMenu .keys{ font-size:12.5px; line-height:1.9; opacity:.75; margin-top:14px; border-top:1px dashed currentColor; padding-top:8px; }
 #hostMenu .keys b{ display:inline-block; min-width:44px; }
 #settings .row{ display:flex; align-items:center; gap:10px; margin:8px 0; font-size:14px; }
