@@ -130,26 +130,36 @@ export function setupSettings(ctx, extra = []) {
   const keys = ctx.host
     ? [['Enter', '继续 / 确认'], ['Esc', '打开设置 / 关上弹出的东西']]
     : [['Enter', '组合 / 确认'], ['Y / N', '同意 / 拒绝'], ['1 / 2', '翻开卡组'], ['Esc', '关上弹出的东西']];
-  // 主持人设置菜单：选择章节（跳回段落存档点重开）+ 回到主菜单。挂在应用壳层、只注册一次，
+  // 主持人设置菜单：选择章节（跳回段落存档点重开）+ 回到剧本架（不打断玩家）+ 结束游戏。挂在应用壳层、只注册一次，
   // 与各画面自己的渲染无关——转场、战斗、结局演出期间都在，齿轮按钮和 Esc 都能呼出
   // （别的弹窗开着时 Esc 先归它关窗，见下面的判断）。
   let hostMenu = null;
   if (ctx.host) {
     const list = h('div', { class: 'hm-list' });
-    const homeBtn = h('button', { class: 'hm-btn danger' }, '回到主菜单（结束本局）');
+    const shelfBtn = h('button', { class: 'hm-btn' }, '回到剧本架');
+    const endBtn = h('button', { class: 'hm-btn danger' }, '结束游戏');
     const closeBtn = h('button', { class: 'hm-btn' }, '关闭');
     const overlay = h('div', { id: 'hostMenu' },
       h('div', { class: 'hm-card' },
         h('div', { class: 'hm-title' }, '设置'),
         h('div', { class: 'hm-sec' }, '选择章节 · 从存档点重开这一段'),
         list,
-        homeBtn,
+        shelfBtn,
+        endBtn,
         closeBtn,
         h('div', { class: 'keys' }, keys.map(([k, d]) => h('div', {}, h('b', {}, k), d))),
       ),
     );
-    const close = () => overlay.classList.remove('show');
-    const open = () => { renderList(); overlay.classList.add('show'); };
+    let endArmed = false, endTimer = 0;
+    const resetEndArm = () => {
+      endArmed = false;
+      clearTimeout(endTimer);
+      endBtn.classList.remove('armed');
+      endBtn.textContent = '结束游戏';
+      endBtn.disabled = false;
+    };
+    const close = () => { resetEndArm(); overlay.classList.remove('show'); };
+    const open = () => { resetEndArm(); renderList(); overlay.classList.add('show'); };
     function renderList() {
       const cps = ctx.view?.checkpoints || [];
       list.replaceChildren(...(cps.length ? cps.map(c => {
@@ -161,10 +171,23 @@ export function setupSettings(ctx, extra = []) {
       }) : [h('div', { class: 'hm-empty' }, '还没有存档点')]));
     }
     tap(closeBtn, close);
-    // 回到主菜单：先走重开一局的现成通道（/api/reset）结束本局——整局状态连同存档点、存档
-    // 一起清掉，玩家端也会被广播回大厅；然后主持人浏览器跳到外壳首页 /start（剧本杀工坊
-    // 主菜单，就是开始游戏 / 从头开始那张剧本卡片页；server.js 只给本机请求，非本机自动转回 /game）
-    tap(homeBtn, async () => { close(); await ctx.reset(); location.href = '/start'; });
+    // 回到剧本架：只回 /start 首页，不重置对局、不打断正在游玩的玩家
+    tap(shelfBtn, () => { close(); location.href = '/start'; });
+    // 结束游戏：二次确认后重置整局状态并回到 /start
+    tap(endBtn, async () => {
+      if (!endArmed) {
+        endArmed = true;
+        endBtn.classList.add('armed');
+        endBtn.textContent = '再按一次确认结束游戏';
+        clearTimeout(endTimer);
+        endTimer = setTimeout(resetEndArm, 3000);
+        return;
+      }
+      endBtn.disabled = true;
+      await ctx.reset();
+      close();
+      location.href = '/start';
+    });
     overlay.addEventListener('pointerdown', e => { if (e.target === overlay) close(); });
     document.addEventListener('keydown', e => {
       if (e.key !== 'Escape') return;
