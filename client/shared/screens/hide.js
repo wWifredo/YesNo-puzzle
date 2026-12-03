@@ -129,8 +129,11 @@ async function hammer(el) {
   const hm = $('#hammerImg');
   if (!el || !hm.getAttribute('src')) return wait(380);
   const r = el.getBoundingClientRect();
-  hm.style.left = r.left + r.width / 2 - 86 + 'px';
-  hm.style.top = r.top - 92 + 'px';
+  // 锤头在贴图里的位置约在宽 48%、高 34% 处：让锤头对准目标的正中心（砸地点、砸人都一样），
+  // 再按砸下动画结束时的旋转量补一点偏移
+  const w = hm.offsetWidth || 118;
+  hm.style.left = r.left + r.width / 2 - (w * 0.48 + 11) + 'px';
+  hm.style.top = r.top + r.height / 2 - (w * 0.34 - 3) + 'px';
   hm.style.display = 'block';
   replay(hm, 'smash');
   el.classList.add('shakeit');
