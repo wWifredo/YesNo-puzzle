@@ -66,7 +66,7 @@ export function combatView(story, T, t, st, state, who, nm) {
     else if (e.t === 'banner') {
       const x = c.hooks?.[e.h] || {};
       const name = x.name ? fill(x.name, a) : kitName(e.by);
-      const show = note => x.kind && log.push({ n: e.n, kind: 'banner', banner: { kind: x.kind, name, note: fill(note, a, e.by) }, slots: a.slots || null, pc: a.pc || null, fx: a.fx || null });
+      const show = note => x.kind && log.push({ n: e.n, kind: 'banner', banner: { kind: x.kind, name, note: fill(note, a, e.by), swap: !!x.swap }, slots: a.slots || null, pc: a.pc || null, fx: a.fx || null });
       if (e.v === 'ok') {
         show(x.tryNote || x.note);
         const m = a.mode && x[a.mode] ? x[a.mode] : x;
@@ -87,7 +87,7 @@ export function combatView(story, T, t, st, state, who, nm) {
     people: pcs.map(pc => ({ pc, name: nm(pc), hp: Math.max(0, hpOf(pc)), down: !!C.down[pc] })),
     labels: c.labels,
     log,
-    prompt: null, tools: [], gamble: null,
+    prompt: null, tools: [], prop: null, actives: [],
   };
 
   // 等某个人拍板：卡片是那件技能道具本身；按钮只有他（和主持人）有
@@ -96,17 +96,32 @@ export function combatView(story, T, t, st, state, who, nm) {
     v.prompt = { kind: P.kind, mine: can(P.pc), who: nm(P.pc), line: fill(pt.line, { pc: P.target }), yes: fill(pt.yes, { pc: P.target }), no: fill(pt.no, { pc: P.target }), card: card(story, T, t, P.by) };
   }
   const usable = !C.out && !C.prompt;
-  // 能拿出来用的道具（放大缩小灯）：主人和主持人看得到
+  // 主动技能 / 道具：现在能发起提案的列出来；详情卡上给有权发起的人挂「使用」按钮（card.act）
+  if (usable && !C.prop) {
+    const g = cfg.gamble;
+    const phaseOk = C.mode === 'slots' ? C.slots.phase === 'hit' : C.mode === 'quiz' && C.quiz.phase === 'ask';
+    if (g && phaseOk && !C.used[g.id] && owns(story, state, g.pc, g.by) && alive(g.pc)) {
+      const act = { kind: 'gamble', id: g.id, label: c.labels.useSkill };
+      v.actives.push({ ...act, by: g.by, pc: g.pc, name: kitName(g.by), mine: can(g.pc), card: card(story, T, t, g.by, can(g.pc) ? act : null) });
+    }
+    for (const x of cfg.tools || []) {
+      if (C.used[x.id] || !owns(story, state, x.pc, x.by) || !alive(x.pc)) continue;
+      const act = { kind: 'tool', id: x.id, label: c.labels.useItem };
+      v.actives.push({ ...act, by: x.by, pc: x.pc, name: kitName(x.by), mine: can(x.pc), card: card(story, T, t, x.by, can(x.pc) ? act : null) });
+    }
+  }
+  // 提案进行中：谁想用什么、各人投了什么、我能不能投（截止时间由 room 补上）
+  if (C.prop && !C.out) {
+    const P = C.prop;
+    const byId = P.kind === 'gamble' ? cfg.gamble?.by : (cfg.tools || []).find(x => x.id === P.tool)?.by;
+    v.prop = { id: P.id, kind: P.kind, name: kitName(byId), by: P.pc, byName: nm(P.pc), votes: P.votes, canVote: !!myPc && P.votes[myPc] === null, deadline: null };
+  }
+  // 提案通过的道具（放大缩小灯）：持有者（和主持人）在这里选目标
   for (const x of cfg.tools || []) {
-    if (C.used[x.id] || !owns(story, state, x.pc, x.by) || !can(x.pc) || !alive(x.pc)) continue;
+    if (C.propTool !== x.id || C.used[x.id] || !owns(story, state, x.pc, x.by) || !can(x.pc) || !alive(x.pc)) continue;
     const L = c.labels;
     v.tools.push({ id: x.id, name: kitName(x.by), card: card(story, T, t, x.by), live: usable,
       targets: [...pcs.filter(alive).map(pc => ({ id: pc, label: fill(L.grow, { name: state.party.pcs[pc].name }) })), ...(C.foe ? [{ id: 'foe', label: L.shrink }] : [])] });
-  }
-  const g = cfg.gamble;
-  if (g && !C.used[g.id] && owns(story, state, g.pc, g.by) && alive(g.pc)) {
-    const ok = C.mode === 'slots' ? C.slots.fighter === g.pc && C.slots.phase === 'hit' : C.mode === 'quiz' && C.quiz.phase === 'ask';
-    if (ok) v.gamble = { label: fill(c.labels.gamble, { name: state.party.pcs[g.pc].name }), mine: can(g.pc) && usable };
   }
 
   if (C.mode === 'slots') v.slots = slotsView();
@@ -119,7 +134,7 @@ export function combatView(story, T, t, st, state, who, nm) {
     const S = C.slots, F = cfg.slots.fighters || {}, ok = eligible({ story, state, stage: () => st });
     const dmg = () => { // 出战的人打中对手的伤害（原型 HUD）
       const f = S.fighter; if (!f) return 0;
-      const hk = (cfg.attack || []).filter(h => h.pc === f && owns(story, state, f, h.by));
+      const hk = (cfg.attack || []).filter(h => h.pc === f && owns(story, state, f, h.by) && !(h.once === 'fight' && C.used[h.id]));
       let d = hk.find(h => h.act === 'base')?.n || 1;
       d += hk.filter(h => h.act === 'plus').reduce((s, h) => s + h.n, 0) + (F[f]?.plus || 0);
       return F[f]?.half ? Math.max(1, Math.floor(d / 2)) : d;
@@ -196,8 +211,11 @@ export function combatView(story, T, t, st, state, who, nm) {
     if (R.choices) head.push(c.labels.odds.replace('{list}', R.choices.map(x => `${choiceLabel(x.v)} ${x.odds}`).join(' · ')));
     const total = pcs.reduce((s, pc) => s + Math.max(0, hpOf(pc)), 0);
     const all = W.phase !== 'vote';
+    // 赌注展示：锁定后是注额之和；投票阶段先显示已投者的注额之和
+    const betTotal = W.bet ? W.bet.total : pcs.reduce((s, pc) => s + (W.votes[pc]?.stake || 0), 0);
     return {
       phase: W.phase, round: W.round, total, head, dice: R.dice,
+      bet: { total: betTotal }, min: W.min || 0, allin: !!W.allin,
       choices: R.choices ? R.choices.map(x => ({ v: x.v, label: choiceLabel(x.v), odds: x.odds })) : null,
       seats: pcs.map(pc => ({
         pc, name: nm(pc), hp: Math.max(0, hpOf(pc)), down: !!C.down[pc],
@@ -228,10 +246,12 @@ export function combatView(story, T, t, st, state, who, nm) {
 
 const owns = (story, state, pc, by) => [].concat(by).some(id => (story.kit.skills[id] ? state.kit.skills[pc] : state.kit.items[pc])?.includes(id));
 
-function card(story, T, t, id) {
+function card(story, T, t, id, act) {
   if (!id) return null;
   const s = story.kit.skills[id], x = s ? T.kit.skills[id] : T.kit.items[id], d = s || story.kit.items[id];
   if (!x) return null;
   const grade = d.grade ? (s ? T.grades[d.form ? 'form' : 'badge'] : T.grades.item).replace('{grade}', d.grade) : T.grades.plain;
-  return { id, name: x.name, text: x.effect || x.desc, grade };
+  const out = { id, name: x.name, text: x.effect || x.desc, grade };
+  if (act) out.act = act;
+  return out;
 }

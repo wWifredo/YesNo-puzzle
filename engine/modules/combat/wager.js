@@ -1,6 +1,8 @@
 // 押骰：没有对手血条，三个人拿自己的生命下注。每一回合一种玩法（剧本写好的表，轮完从头再来）。
-// 一注由大家投票定：押法要过半（没过半重投），注额取大家出的中间数；然后一个人一个人掷，其余的人看着。
-// 判定一律看所有骰子的合计；赢了每人加“注额 × 赔率”，输了扣注额（不够就扣光）。生命合计超过目标线就赢，全倒下就输。
+// 一注由大家投票定：押法要过半（没过半重投）；注额各自下注，赌注是存活者注额之和；然后一个人一个人掷，其余的人看着。
+// 判定一律看所有骰子的合计；赢了每人加“自己的注额 × 赔率”，输了扣自己的注额（不够就扣光）。生命合计超过目标线就赢，全倒下就输。
+// 最低押注随回合递增（第 5 回合起 10、第 10 回合起 20、第 15 回合起 50）：注额之和不够就不锁定、重投；
+// 存活者生命合计低于最低值时强制全押（注额自动等于各自全部生命，只投押法）。
 // 玩法表 stage.combat.wager.rounds：[{ id, dice: 每人几颗, choices?: [{ v, odds }], win?: { v: 条件 }, event?: { odd?, even? }, curse?: { face, mult } }]
 //   条件：{ gte } { lte } { gt: 'last' } { lt: 'last' } { eq: 'last' } { odd } { even } { between: [a, b] } { in: [..] } { any: [条件..] } { same: true }
 //   last：上一回合同样颗数时的合计；same：每个人自己的合计都一样
@@ -11,7 +13,7 @@ import * as H from './harm.js';
 export default {
   start(ctx, C, cfg) {
     C.goal = cfg.goal;
-    C.wager = { round: 0, idx: 0, phase: 'vote', votes: {}, ready: {}, bet: null, queue: [], cur: null, dice: {}, sums: {}, last: {}, prevSums: {}, start: {}, total: null };
+    C.wager = { round: 0, idx: 0, phase: 'vote', votes: {}, ready: {}, bet: null, queue: [], cur: null, dice: {}, sums: {}, last: {}, prevSums: {}, start: {}, total: null, min: 0, allin: false };
     H.opening(ctx);
     H.log(ctx, { t: 'art', k: 'open' });
     H.log(ctx, { t: 'say', k: 'open' });
@@ -25,8 +27,11 @@ export default {
       if (W.votes[pc]) return { error: 'submitted' };
       if (R.choices) {
         if (!R.choices.some(c => c.v === a.choice)) return { error: 'no-choice' };
-        if (!(a.stake >= 1 && a.stake <= H.hpOf(ctx, pc))) return { error: 'bad-stake' };
-        W.votes[pc] = { v: a.choice, stake: a.stake };
+        if (W.allin) W.votes[pc] = { v: a.choice, stake: H.hpOf(ctx, pc) }; // 强制全押：注额就是全部生命，不用填
+        else {
+          if (!(a.stake >= 1 && a.stake <= H.hpOf(ctx, pc))) return { error: 'bad-stake' };
+          W.votes[pc] = { v: a.choice, stake: a.stake };
+        }
       } else W.votes[pc] = { ok: true };
       const voters = living(ctx);
       if (!voters.every(p => W.votes[p])) return;
@@ -35,10 +40,13 @@ export default {
       for (const p of voters) tally[W.votes[p].v] = (tally[W.votes[p].v] || 0) + 1;
       const win = Object.keys(tally).find(v => tally[v] * 2 > voters.length);
       if (!win) { H.log(ctx, { t: 'say', k: 'revote', a: { tally } }); W.votes = {}; return; }
-      const stakes = voters.map(p => W.votes[p].stake).sort((x, y) => x - y);
+      // 注额各自下注（不超过自己当前生命），赌注是注额之和
+      const stakes = {}, total = voters.reduce((s, p) => s + (stakes[p] = Math.min(W.votes[p].stake, H.hpOf(ctx, p))), 0);
+      // 赌注达不到最低押注：不锁定，整注退回重投（押法票一并作废，和没过半重投同一条回路）
+      if (!W.allin && W.min > 0 && total < W.min) { H.log(ctx, { t: 'say', k: 'lowbet', a: { total, n: W.min } }); W.votes = {}; return; }
       const c = R.choices.find(x => x.v === win);
-      W.bet = { v: win, odds: c.odds, stake: stakes[Math.floor(stakes.length / 2)] };
-      H.log(ctx, { t: 'say', k: 'bet', a: { tally, v: win, n: W.bet.stake } });
+      W.bet = { v: win, odds: c.odds, stakes, total };
+      H.log(ctx, { t: 'say', k: 'bet', a: { tally, v: win, total } });
       return openRolls(ctx, C);
     },
     'wager.roll'(ctx, C, a, { can }) {
@@ -113,13 +121,26 @@ export function taskCtx(ctx, C, R) {
 // 这一回合轮到他时能不能自己定点数
 export const fixHook = (ctx, C, pc) => H.hooksOf(ctx, 'fix').find(h => h.pc === pc && h.at.includes(C.wager.idx) && H.owned(ctx, h)) || null;
 
+// 最低押注（约束赌注 = 存活者注额之和）：第 5 回合起 10、第 10 回合起 20、第 15 回合起 50，之后保持 50
+export const minBetFor = round => (round >= 15 ? 50 : round >= 10 ? 20 : round >= 5 ? 10 : 0);
+
 function newRound(ctx, C, first) {
   const W = C.wager;
   W.round++;
   W.idx = (W.round - 1) % cfg(ctx).rounds.length;
   if (!first) H.scene(ctx);
   W.start = Object.fromEntries(H.pcsOf(ctx).map(pc => [pc, H.hpOf(ctx, pc)]));
-  Object.assign(W, { phase: 'vote', votes: {}, ready: {}, bet: null, queue: [], cur: null, dice: {}, sums: {}, total: null });
+  Object.assign(W, { phase: 'vote', votes: {}, ready: {}, bet: null, queue: [], cur: null, dice: {}, sums: {}, total: null, min: 0, allin: false });
+  // 最低押注只约束有注可下的回合；跨入新档位的回合先全屏播报一次
+  const R = rnd(ctx, C);
+  if (R.choices) {
+    W.min = minBetFor(W.round);
+    if (W.min > 0) {
+      const aliveTotal = living(ctx).reduce((s, pc) => s + H.hpOf(ctx, pc), 0);
+      if (aliveTotal < W.min) { W.allin = true; H.banner(ctx, { id: 'b3.allin' }, null, 'ok', {}); }
+      else if (W.round === 5 || W.round === 10 || W.round === 15) H.banner(ctx, { id: 'b3.minup' }, null, 'ok', { n: W.min });
+    }
+  }
 }
 
 function openRolls(ctx, C) {
@@ -206,7 +227,7 @@ function settleRound(ctx, C) {
     H.log(ctx, { t: 'banner', h: won ? 'verdictWin' : 'verdictLose', v: 'ok', a: { n: T, v: B.v } });
     H.log(ctx, { t: 'say', k: won ? 'hit' : 'miss', a: { n: T, v: B.v } });
     for (const pc of rolled) {
-      const paid = Math.min(B.stake, H.hpOf(ctx, pc));
+      const paid = Math.min(B.stakes[pc] ?? 0, H.hpOf(ctx, pc));
       if (R.curse && W.dice[pc].includes(R.curse.face)) {
         lost[pc] = paid * R.curse.mult; H.addHp(ctx, pc, -lost[pc]);
         H.log(ctx, { t: 'sys', k: 'cursed', a: { pc, n: lost[pc], hp: Math.max(0, H.hpOf(ctx, pc)) } });

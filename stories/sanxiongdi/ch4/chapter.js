@@ -6,7 +6,7 @@
 
 // 角色：猫 pc.a，狗 pc.b，龟 pc.c
 const SK = {
-  zhishui: 'skill.a.kungfu.1.a', miaohou: 'skill.a.kungfu.1.b', jieli: 'skill.a.kungfu.1.c', taxue: 'skill.a.kungfu.2.a',
+  zhishui: 'skill.a.kungfu.1.a', miaohou: 'skill.a.kungfu.1.b', jieli: 'skill.a.kungfu.1.c', taxue: 'skill.a.kungfu.2.a', shuishang: 'skill.a.kungfu.2.b',
   shulei: 'skill.a.kungfu.2.c', hajimi: 'skill.a.kungfu.3.a', xueshenghui: 'skill.a.zhaocai.1.b', shiren: 'skill.a.zhaocai.1.d', heian: 'skill.a.zhaocai.2.b',
   poshui: 'skill.a.zhaocai.2.c', yulun: 'skill.a.zhaocai.2.d', kaobei: 'skill.a.zhaocai.3.d',
   tutian: 'skill.b.dogtaoist.1.b', biluo: 'skill.b.dogtaoist.1.c', wulei: 'skill.b.dogtaoist.2.a', cibei: 'skill.b.dogtaoist.2.b', xiaotian: 'skill.b.dogtaoist.3',
@@ -34,6 +34,8 @@ const boss1 = {
   mode: 'slots',
   anyDeathLose: true,
   foe: { hp: 6 },
+  // 师傅压制：龟在场，开战时鼠鼠大王生命 +3（上限跟着涨）
+  foeBonus: [{ id: 'b1.shifu', pc: 'pc.c', n: 3 }],
   lose: 'ch4.b1.lost',
   slots: {
     contents: ['hole.king', 'hole.choco', 'hole.hoard', 'hole.dog', 'hole.mate'],
@@ -41,8 +43,8 @@ const boss1 = {
     trap: { pcs: ['pc.a', 'pc.b'], n: 1 },
     // 误伤：洞里是没出战的那位猫或龟（手册 E 洞「龟/猫」）
     ally: { 'pc.a': 'pc.c', '*': 'pc.a' },
-    // 猫：天敌克制 +1；龟：师傅压制减半；狗：多管闲事，猫和龟都倒下才能上
-    fighters: { 'pc.a': { plus: 1 }, 'pc.c': { half: true }, 'pc.b': { bench: ['pc.a', 'pc.c'] } },
+    // 猫：天敌克制 +1；龟：师傅压制（见 foeBonus）；狗：多管闲事，猫和龟都倒下才能上
+    fighters: { 'pc.a': { plus: 1 }, 'pc.c': {}, 'pc.b': { bench: ['pc.a', 'pc.c'] } },
     maxReveal: 3,
   },
   start: [{ id: 'b1.kaobei', by: SK.kaobei, pc: 'pc.a', act: 'copyMax' }],
@@ -61,7 +63,7 @@ const boss1 = {
     { id: 'b1.wanfute', by: SK.wanfute, pc: 'pc.c', act: 'picks', n: 2 },
   ],
   attack: [
-    { id: 'b1.juhe', by: SK.juhe, pc: 'pc.c', act: 'kill' },
+    { id: 'b1.juhe', by: SK.juhe, pc: 'pc.c', act: 'plus', n: 2, once: 'fight' },
     { id: 'b1.yanjiang', by: SK.yanjiang, pc: 'pc.c', act: 'base', n: 2 },
     { id: 'b1.miaohou', by: SK.miaohou, pc: 'pc.a', act: 'plus', n: 1 },
     { id: 'b1.shulei', by: SK.shulei, pc: 'pc.a', act: 'plus', n: 1 },
@@ -86,7 +88,7 @@ const boss1 = {
   ],
   death: deathChain('b1'),
   win: [{ id: 'b1.tutian', by: SK.tutian, pc: 'pc.b', act: 'unscathed', hp: 10 }],
-  gamble: { id: 'b1.haigui', by: SK.haigui, pc: 'pc.c', chance: 0.5 },
+  gamble: { id: 'b1.haigui', by: SK.haigui, pc: 'pc.c', chance: 0.5, foe: 3, self: 3 },
   tools: [{ id: 'b1.fangda', by: IT.fangda, pc: 'pc.a', grow: 5, shrink: 0.2 }],
 };
 
@@ -95,7 +97,7 @@ const OPTS = [2, 3, 2, 2, 3, 2, 2, 3, 2, 2, 3, 3, 2, 2, 2, 3, 2, 3, 2, 2];
 const boss2 = {
   mode: 'quiz',
   anyDeathLose: true,
-  foe: { hp: 4 },
+  foe: { hp: 5 },
   lose: 'ch4.b2.lost',
   quiz: { bank: OPTS.map((opts, i) => ({ id: `q.${String(i + 1).padStart(2, '0')}`, opts })) },
   agree: [{ id: 'b2.lizi', by: SK.lizi, pc: 'pc.c', act: 'surge', n: 1 }],
@@ -110,13 +112,13 @@ const boss2 = {
     { id: 'b2.yanwu', by: IT.yanwu, pc: 'pc.c', act: 'immune', source: 'miss', tag: 'notLeast' },
     { id: 'b2.chaoyin', by: SK.chaoyin, pc: 'pc.b', act: 'dodge', chance: 5 / 6 },
     { id: 'b2.yulun', by: SK.yulun, pc: 'pc.a', act: 'negate', chance: 0.5, limit: 2 },
+    { id: 'b2.shuishang', by: SK.shuishang, pc: 'pc.a', act: 'dodge', chance: 0.5 },
     { id: 'b2.guige', by: [SK.guige, SK.zhigao], pc: 'pc.c', act: 'negate', chance: 0.5 },
     { id: 'b2.qiubite', by: IT.qiubite, pc: 'pc.a', act: 'halve' },
     { id: 'b2.zhutiao', by: IT.zhutiao, pc: 'pc.a', act: 'lethal' },
   ],
   after: [{ id: 'b2.zhiyu', by: SK.zhiyu, pc: 'pc.c', act: 'mend', n: 1 }],
   death: deathChain('b2'),
-  gamble: { id: 'b2.haigui', by: SK.haigui, pc: 'pc.c', chance: 0.5 },
 };
 
 // 三神：十五种玩法轮流（原型 v5），判定全看所有骰子的合计
@@ -164,6 +166,7 @@ const boss3 = {
 
 export default {
   id: 'ch4',
+  vote: { seconds: 10 },
   maps: [],
   entry: { trapped: [], cards: [] },
   exit: { carry: ['party.name', 'party.hp', 'kit'] },

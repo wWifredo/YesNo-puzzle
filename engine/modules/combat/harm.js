@@ -201,6 +201,13 @@ export function answerRescue(ctx, P, yes) {
 // 开战时的挂接
 export function opening(ctx) {
   const C = ctx.state.combat;
+  // 对手开战加成（写在阶段数据 foeBonus 里）：某人还在场，对手初始生命 +n，上限跟着涨
+  for (const b of cfgOf(ctx)?.foeBonus || []) {
+    if (!C.foe || !alive(ctx, b.pc)) continue;
+    C.foe.hp += b.n; C.foe.max += b.n;
+    log(ctx, { t: 'foe', d: b.n });
+    banner(ctx, b, null, 'ok', { pc: b.pc, n: b.n });
+  }
   for (const h of hooksOf(ctx, 'start')) {
     const by = owned(ctx, h); if (!by) continue;
     if (h.act === 'copyMax') {
@@ -215,7 +222,7 @@ export function opening(ctx) {
 export function end(ctx, out) {
   const C = ctx.state.combat;
   if (C.out) return;
-  C.out = out; C.prompt = null;
+  C.out = out; C.prompt = null; C.prop = null; C.propTool = null;
   if (out === 'win') for (const h of hooksOf(ctx, 'win')) {
     const by = owned(ctx, h); if (!by) continue;
     if (h.act === 'unscathed' && !C.hurt[h.pc] && alive(ctx, h.pc)) { banner(ctx, h, by, 'ok', { pc: h.pc, n: h.hp }); addHp(ctx, h.pc, h.hp); }

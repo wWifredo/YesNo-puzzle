@@ -36,11 +36,9 @@ export default {
     // 第三章：原型原文，以原型为准
     { where: 'kit.skill.a.zhaocai.2.a.name', word: 'shift', kind: 'fixed', why: '第三章原型的技能 / 道具原文' },
     { where: 'kit.skill.a.zhaocai.2.a.name', word: '！', kind: 'fixed', why: '第三章原型的技能 / 道具原文' },
-    { where: 'kit.skill.c.watercannon.2.a.effect', word: '注意：', kind: 'fixed', why: '第三章原型的技能 / 道具原文' },
     { where: 'kit.skill.c.watercannon.2.c.effect', word: '！', kind: 'fixed', why: '第三章原型的技能 / 道具原文' },
     { where: 'kit.skill.c.watercannon.3.a.effect', word: '！', kind: 'fixed', why: '第三章原型的技能 / 道具原文' },
     { where: 'kit.skill.c.groom.1.b.name', word: '！', kind: 'fixed', why: '第三章原型的技能 / 道具原文' },
-    { where: 'kit.skill.c.groom.1.b.effect', word: '注意：', kind: 'fixed', why: '第三章原型的技能 / 道具原文' },
     { where: 'kit.skill.c.groom.2.c.effect', word: '！', kind: 'fixed', why: '第三章原型的技能 / 道具原文' },
     { where: 'kit.item.bingliang.useLine', word: '体力', kind: 'fixed', why: '第三章原型的技能 / 道具原文' },
     { where: 'ch3.steps.a.zhaocai.0.0', word: '！', kind: 'fixed', why: '第三章原型的叙述原文' },

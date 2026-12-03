@@ -36,6 +36,7 @@ export default {
         id: 'a.kungfu.2',
         choices: [
           { id: 'a.kungfu.2.a', run: [L('skill.a.kungfu.2.a')] },
+          { id: 'a.kungfu.2.b', run: [L('skill.a.kungfu.2.b')] },
           { id: 'a.kungfu.2.c', run: [L('skill.a.kungfu.2.c')] },
           { id: 'a.kungfu.2.d', run: [L('skill.a.kungfu.2.d')] },
         ],

@@ -38,6 +38,8 @@ export class Room {
     this.state = state;
     const id = state.combo?.proposal?.id;
     if (id) this.apply({ role: 'system' }, { type: 'combo.expire', args: { id } });
+    const cid = state.combat?.prop?.id;
+    if (cid) this.apply({ role: 'system' }, { type: 'combat.expire', args: { id: cid } });
   }
 
   // 这个连接现在是谁：入座确认的是玩家；开局后没座位的是旁观者；大厅里是还没坐下的人
@@ -66,15 +68,24 @@ export class Room {
   }
 
   // 表决超时：秒数写在章节数据里（chapter.vote.seconds）。提议没了（结算 / 拒绝 / 超时），计时也跟着撤掉
+  // 战斗提案的计时键加 'c' 前缀，和组合提案的数字 ID 分开
   schedule(events) {
     const ch = this.entry.story.chapters.find(c => c.id === this.state.chapter);
-    for (const ev of events) if (ev.kind === 'combo.proposed' && ch?.vote?.seconds) {
-      const ms = ch.vote.seconds * 1000;
-      this.deadlines[ev.id] = this.clock.now() + ms;
-      this.timers.set(ev.id, setTimeout(() => this.apply({ role: 'system' }, { type: 'combo.expire', args: { id: ev.id } }), ms));
+    for (const ev of events) {
+      if (ev.kind === 'combo.proposed' && ch?.vote?.seconds) {
+        const ms = ch.vote.seconds * 1000;
+        this.deadlines[ev.id] = this.clock.now() + ms;
+        this.timers.set(ev.id, setTimeout(() => this.apply({ role: 'system' }, { type: 'combo.expire', args: { id: ev.id } }), ms));
+      }
+      if (ev.kind === 'combat.proposed' && ch?.vote?.seconds) {
+        const ms = ch.vote.seconds * 1000, key = 'c' + ev.id;
+        this.deadlines[key] = this.clock.now() + ms;
+        this.timers.set(key, setTimeout(() => this.apply({ role: 'system' }, { type: 'combat.expire', args: { id: ev.id } }), ms));
+      }
     }
     const live = this.state.combo?.proposal?.id;
-    for (const [k, t] of this.timers) if (k !== live) { clearTimeout(t); this.timers.delete(k); delete this.deadlines[k]; }
+    const liveC = this.state.combat?.prop ? 'c' + this.state.combat.prop.id : null;
+    for (const [k, t] of this.timers) if (k !== live && k !== liveC) { clearTimeout(t); this.timers.delete(k); delete this.deadlines[k]; }
   }
 
   spectatorCount() {
@@ -112,6 +123,7 @@ export class Room {
     v.me.watching = !conn.host && !!conn.watch && !Object.values(this.state.party.pcs).some(p => p.client === conn.client);
     if (v.me.watching || who.role === 'spectator') v.me.watchName = this.watchName(conn.client);
     if (v.proposal) v.proposal.deadline = this.deadlines[v.proposal.id] || null;
+    if (v.combat?.prop) v.combat.prop.deadline = this.deadlines['c' + v.combat.prop.id] || null;
     v.now = this.clock.now();
     // 只发给发起人的事件（例如够不着），引擎已经把 to 换成了角色 ID 或 client:xxx
     const beats = beatsFor(events, { story, T: text, state: this.state, who });

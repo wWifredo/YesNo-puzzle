@@ -98,12 +98,17 @@ button{ cursor:pointer; font-family:inherit; }
 .boss-nums span{ background:rgba(10,7,24,.72); border:1px solid var(--edge); border-radius:999px; padding:5px 14px; font-size:14.5px; color:var(--ink2); }
 .boss-nums b{ color:var(--gold2); font-size:16.5px; display:inline-block; }
 #cbRound{
+  position:relative;
   margin:14px auto 0; max-width:1060px; text-align:center;
   background:linear-gradient(180deg, rgba(42,31,92,.68), rgba(21,15,48,.74));
   border:1.5px solid var(--gold); border-radius:14px; padding:14px 22px 15px;
   box-shadow:0 10px 30px rgba(0,0,0,.35), inset 0 0 24px rgba(216,183,92,.07);
   font-family:"STZhongsong","华文中宋","Songti SC",serif;
 }
+.rh-bet{ position:absolute; top:12px; right:14px; background:rgba(10,7,24,.72); border:1px solid var(--gold); border-radius:999px; padding:5px 14px; font-size:14.5px; color:var(--ink2); animation:slinein .6s ease both; }
+.rh-bet b{ color:var(--gold2); font-size:16.5px; }
+.stake-min{ text-align:center; font-size:13.5px; letter-spacing:2px; color:var(--gold2); margin-top:8px; }
+.stake-allin{ text-align:center; font-size:15px; font-weight:700; letter-spacing:2px; color:var(--gold2); margin-top:10px; }
 #cbRound:empty{ display:none; }
 .rh-line{ font-size:18.5px; line-height:1.8; color:#e9dcb2; text-shadow:0 2px 0 rgba(74,52,6,.55), 0 5px 10px rgba(0,0,0,.5); animation:slinein .6s ease both; }
 .rh-line:first-child{
@@ -174,7 +179,26 @@ button{ cursor:pointer; font-family:inherit; }
 .cb-zone.enter .h-host{ animation:jellyIn .6s var(--soft-out) both; }
 .h-host.out{ opacity:.5; text-decoration:line-through; color:var(--ink2); border-color:var(--edge2); }
 .h-host.picked{ border-style:solid; box-shadow:0 0 0 2px var(--gold-a); }
-.gamble-row{ text-align:center; margin-top:16px; }
+/* ---------- 提案投票栏（主动技能 / 道具，全员同意才执行） ---------- */
+#cbProp{ display:none; max-width:680px; margin:12px auto 0; padding:12px 18px 14px; border-radius:14px; background:var(--banner-bg); border:1.5px solid var(--gold); box-shadow:0 10px 26px rgba(0,0,0,.45); }
+#cbProp.show{ display:block; animation:jellyIn .5s var(--jelly); }
+#cbProp .cp-top{ display:flex; align-items:center; gap:12px; margin-bottom:8px; }
+#cbProp .cp-cd{ font-size:15px; font-weight:800; letter-spacing:2px; color:var(--gold2); min-width:22px; text-align:center; }
+#cbProp .cp-track{ flex:1; height:8px; border-radius:99px; background:rgba(0,0,0,.35); overflow:hidden; }
+#cbPropFill{ height:100%; width:100%; background:var(--red); border-radius:99px; }
+#cbProp .cp-main{ display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+#cbProp .cp-title{ font-family:"STZhongsong","Songti SC",serif; font-size:18px; font-weight:700; color:var(--gold2); letter-spacing:1px; }
+#cbProp .cp-rows{ display:flex; gap:14px; flex-wrap:wrap; }
+#cbProp .v-row{ display:flex; align-items:center; gap:7px; font-size:15px; }
+#cbProp .v-name{ color:var(--ink); font-weight:700; }
+#cbProp .v-st{ font-weight:800; letter-spacing:2px; color:var(--ink2); }
+#cbProp .v-st.ok{ color:var(--good); }
+#cbProp .v-st.no{ color:var(--bad); }
+#cbProp .v-btns{ display:flex; gap:8px; margin-left:auto; }
+#cbProp .v-agree, #cbProp .v-reject{ font-family:inherit; font-size:15px; font-weight:800; letter-spacing:3px; padding:7px 18px; border-radius:9px; border:1.5px solid var(--gold); background:linear-gradient(180deg, var(--btn1), var(--btn2)); color:var(--btn-ink); transition:filter .15s; }
+#cbProp .v-reject{ background:rgba(0,0,0,.18); color:var(--ink2); border-color:var(--edge2); }
+#cbProp .v-agree:hover, #cbProp .v-reject:hover{ filter:brightness(1.15); }
+#cbProp .v-agree:disabled, #cbProp .v-reject:disabled{ opacity:.4; pointer-events:none; }
 
 /* 题卡和三栏作答 */
 .q-card{ background:linear-gradient(180deg, var(--panel2), var(--panel)); border:2px solid var(--gold); border-radius:16px; padding:22px 22px 18px; box-shadow:0 12px 34px rgba(0,0,0,.4); }
@@ -272,7 +296,8 @@ button{ cursor:pointer; font-family:inherit; }
 #cbBanner.show{ animation:bannerIn .6s var(--soft-out) forwards; }
 .sb-kind{ font-size:13px; letter-spacing:.4em; color:var(--ink2); margin-bottom:5px; }
 .sb-kind:empty{ display:none; }
-.sb-name{ font-family:"STZhongsong",serif; font-size:28px; font-weight:700; color:var(--gold2); }
+.sb-name{ font-family:"STZhongsong",serif; font-size:28px; font-weight:700; color:var(--gold2); transition:opacity .5s ease, transform .5s ease; }
+.sb-name.pre{ opacity:0; transform:translateY(10px) scale(.94); }
 .sb-note{ font-size:15px; color:var(--ink); margin-top:5px; line-height:1.6; }
 .sb-note:empty{ display:none; }
 

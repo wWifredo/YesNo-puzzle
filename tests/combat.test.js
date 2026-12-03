@@ -41,17 +41,17 @@ test('鼠鼠大王：狗在猫和龟倒下之前上不了场；选出战者需�
   assert.equal(t.do(HOST, 'slots.hit', { slot: 9 }).error, 'bad-slot');
 });
 
-test('鼠鼠大王：猫打中它 = 基础 1 + 天敌克制 1 + 喵吼功 1；龟打中减半（最少 1）', () => {
+test('鼠鼠大王：猫打中它 = 基础 1 + 天敌克制 1 + 喵吼功 1；龟打中不再减半', () => {
   const t = fight('ch4.b1', { skills: { 'pc.a': ['skill.a.kungfu.1.b'] } });
   t.do(HOST, 'slots.fighter', { pc: 'pc.a' });
   t.do(P['pc.a'], 'slots.hit', { slot: slotOf(t, 'hole.king') });
-  assert.equal(t.C().foe.hp, 3);
+  assert.equal(t.C().foe.hp, 6); // 开战 9（师傅压制 +3）− 3
   const f = t.C().log.find(e => e.k === 'formula');
   assert.ok(f.host, '伤害构成只给主持人');
   const u = fight('ch4.b1');
   u.do(HOST, 'slots.fighter', { pc: 'pc.c' });
   u.do(P['pc.c'], 'slots.hit', { slot: slotOf(u, 'hole.king') });
-  assert.equal(u.C().foe.hp, 5);
+  assert.equal(u.C().foe.hp, 8); // 9 − 基础 1，不减半
 });
 
 test('鼠鼠大王：识人树先排狗洞，有了识人树哈基米之眼不再排；排掉的洞挑不了', () => {
@@ -87,12 +87,22 @@ test('鼠鼠大王：误伤到龟，龟倒下时猫可以推任意门（只有�
   assert.equal(t.C().slots.phase, 'hit');
 });
 
-test('鼠鼠大王：居合直接打倒；赢了狗没掉过血吐天纳地 +10；主持人继续到「王冠滚落」', () => {
-  const t = fight('ch4.b1', { skills: { 'pc.c': ['skill.c.ninja.1.b'], 'pc.b': ['skill.b.dogtaoist.1.b'] } });
-  const b0 = t.hp('pc.b');
+test('鼠鼠大王：居合第一次击中 +2、第二次不再加成；不再秒杀', () => {
+  const t = fight('ch4.b1', { skills: { 'pc.c': ['skill.c.ninja.1.b'] } });
   t.do(HOST, 'slots.fighter', { pc: 'pc.c' });
-  assert.equal(t.do(HOST, 'stage.next').error, 'not-yet');
   t.do(P['pc.c'], 'slots.hit', { slot: slotOf(t, 'hole.king') });
+  assert.equal(t.C().foe.hp, 6); // 9 −（基础 1 + 居合 2）
+  assert.equal(t.C().out, null);
+  t.do(P['pc.c'], 'slots.hit', { slot: slotOf(t, 'hole.king') });
+  assert.equal(t.C().foe.hp, 5); // 第二次只剩基础 1
+});
+
+test('鼠鼠大王：打赢了狗没掉过血吐天纳地 +10；主持人继续到「王冠滚落」', () => {
+  const t = fight('ch4.b1', { skills: { 'pc.a': ['skill.a.kungfu.1.b'], 'pc.b': ['skill.b.dogtaoist.1.b'] } });
+  const b0 = t.hp('pc.b');
+  t.do(HOST, 'slots.fighter', { pc: 'pc.a' });
+  assert.equal(t.do(HOST, 'stage.next').error, 'not-yet');
+  for (let i = 0; i < 3; i++) t.do(P['pc.a'], 'slots.hit', { slot: slotOf(t, 'hole.king') }); // 每击 3 点：9 → 0
   assert.equal(t.C().out, 'win');
   assert.equal(t.hp('pc.b'), b0 + 10);
   t.do(HOST, 'stage.next');
@@ -111,12 +121,101 @@ test('鼠鼠大王：任一人最终倒下即判负并记录死者，走到结�
   t.do(HOST, 'stage.next'); assert.equal(t.s.phase, 'over');
 });
 
-test('鼠鼠大王：放大缩小灯只能用一次；缩小打掉对手两成（最少 1）', () => {
+test('鼠鼠大王：放大缩小灯要先提案、全员同意才能选目标；只能用一次；缩小打掉对手两成（最少 1）', () => {
   const t = fight('ch4.b1', { items: { 'pc.a': ['item.fangda'] } });
-  assert.equal(t.do(P['pc.b'], 'combat.tool', { tool: 'b1.fangda', target: 'foe' }).error, 'not-yours');
+  // 没提案通过，直接用不行
+  assert.equal(t.do(P['pc.a'], 'combat.tool', { tool: 'b1.fangda', target: 'foe' }).error, 'not-now');
+  // 不是持有者，发不起提案
+  assert.equal(t.do(P['pc.b'], 'combat.propose', { kind: 'tool', id: 'b1.fangda' }).error, 'not-yours');
+  t.do(P['pc.a'], 'combat.propose', { kind: 'tool', id: 'b1.fangda' });
+  // 还没全票通过，照样用不了
+  assert.equal(t.do(P['pc.a'], 'combat.tool', { tool: 'b1.fangda', target: 'foe' }).error, 'not-now');
+  t.do(P['pc.b'], 'combat.vote', { id: t.C().prop.id, yes: true });
+  t.do(P['pc.c'], 'combat.vote', { id: t.C().prop.id, yes: true });
   t.do(P['pc.a'], 'combat.tool', { tool: 'b1.fangda', target: 'foe' });
-  assert.equal(t.C().foe.hp, 5);
-  assert.equal(t.do(P['pc.a'], 'combat.tool', { tool: 'b1.fangda', target: 'pc.b' }).error, 'not-now');
+  assert.equal(t.C().foe.hp, 8); // 9 − max(1, floor(9 × 0.2)) = 9 − 1
+  // 用过了：再提案也发不出去
+  assert.equal(t.do(P['pc.a'], 'combat.propose', { kind: 'tool', id: 'b1.fangda' }).error, 'not-now');
+});
+
+test('鼠鼠大王：师傅压制——开战时它生命 +3（共 9）；龟的岩浆炮打它不再减半', () => {
+  const t = fight('ch4.b1', { skills: { 'pc.c': ['skill.c.watercannon.2.a'] } });
+  assert.equal(t.C().foe.hp, 9);
+  assert.equal(t.C().foe.max, 9);
+  assert.ok(t.C().log.some(e => e.h === 'b1.shifu'), '开战播报师傅压制');
+  t.do(HOST, 'slots.fighter', { pc: 'pc.c' });
+  t.do(P['pc.c'], 'slots.hit', { slot: slotOf(t, 'hole.king') });
+  assert.equal(t.C().foe.hp, 7); // 岩浆炮基础 2，不减半
+});
+
+test('海龟汤：龟不出战也能发动；没全票不执行，有人拒绝作废且不消耗；命中 BOSS −3 不直接获胜；整场一次', () => {
+  const t = fight('ch4.b1', { skills: { 'pc.c': ['skill.c.watercannon.2.c'] }, seed: 4 }); // seed 4：执行时命中汤底
+  t.do(HOST, 'slots.fighter', { pc: 'pc.a' }); // 出战的是猫，龟在旁边
+  t.do(P['pc.c'], 'combat.propose', { kind: 'gamble', id: 'b1.haigui' });
+  assert.equal(t.C().foe.hp, 9, '还没表决完，不执行');
+  assert.ok(!t.C().used['b1.haigui']);
+  t.do(P['pc.a'], 'combat.vote', { id: t.C().prop.id, yes: false }); // 有人拒绝 → 作废
+  assert.equal(t.C().prop, null);
+  assert.ok(!t.C().used['b1.haigui'], '作废不消耗');
+  assert.equal(t.C().foe.hp, 9);
+  // 重新提案，全员同意 → 执行
+  t.do(P['pc.c'], 'combat.propose', { kind: 'gamble', id: 'b1.haigui' });
+  t.do(P['pc.a'], 'combat.vote', { id: t.C().prop.id, yes: true });
+  t.do(P['pc.b'], 'combat.vote', { id: t.C().prop.id, yes: true });
+  assert.equal(t.C().foe.hp, 6); // 命中：BOSS −3
+  assert.equal(t.C().out, null);
+  assert.equal(t.C().used['b1.haigui'], 1);
+  assert.equal(t.do(P['pc.c'], 'combat.propose', { kind: 'gamble', id: 'b1.haigui' }).error, 'not-now', '整场只能发动一次');
+});
+
+test('海龟汤：没命中自己 −3、血量够就不死；BOSS 只剩 3 血时命中直接获胜；第二关没有这个技能', () => {
+  const t = fight('ch4.b1', { skills: { 'pc.c': ['skill.c.watercannon.2.c'] }, seed: 1 }); // seed 1：执行时未命中
+  t.do(HOST, 'slots.fighter', { pc: 'pc.a' });
+  const c0 = t.hp('pc.c');
+  t.do(P['pc.c'], 'combat.propose', { kind: 'gamble', id: 'b1.haigui' });
+  t.do(P['pc.a'], 'combat.vote', { id: t.C().prop.id, yes: true });
+  t.do(P['pc.b'], 'combat.vote', { id: t.C().prop.id, yes: true });
+  assert.equal(t.hp('pc.c'), c0 - 3);
+  assert.equal(t.C().out, null);
+  assert.equal(t.C().foe.hp, 9);
+  const u = fight('ch4.b1', { skills: { 'pc.c': ['skill.c.watercannon.2.c'] }, seed: 4 }); // seed 4：命中
+  u.do(HOST, 'slots.fighter', { pc: 'pc.a' });
+  u.C().foe.hp = 3; // 摆到命中即赢的血量
+  u.do(P['pc.c'], 'combat.propose', { kind: 'gamble', id: 'b1.haigui' });
+  u.do(P['pc.a'], 'combat.vote', { id: u.C().prop.id, yes: true });
+  u.do(P['pc.b'], 'combat.vote', { id: u.C().prop.id, yes: true });
+  assert.equal(u.C().out, 'win');
+  const v = fight('ch4.b2', { skills: { 'pc.c': ['skill.c.watercannon.2.c'] } });
+  assert.equal(v.do(P['pc.c'], 'combat.propose', { kind: 'gamble', id: 'b1.haigui' }).error, 'not-now', '第二关发不出海龟汤提案');
+});
+
+test('战斗提案：超时由服务器作废，不消耗', () => {
+  const t = fight('ch4.b1', { skills: { 'pc.c': ['skill.c.watercannon.2.c'] } });
+  t.do(HOST, 'slots.fighter', { pc: 'pc.a' });
+  t.do(P['pc.c'], 'combat.propose', { kind: 'gamble', id: 'b1.haigui' });
+  t.do({ role: 'system' }, 'combat.expire', { id: t.C().prop.id });
+  assert.equal(t.C().prop, null);
+  assert.ok(!t.C().used['b1.haigui']);
+  assert.equal(t.C().foe.hp, 9);
+});
+
+test('百变小鹦：水上漂——答案不一致扣血时，猫能闪避不掉这 1 点', () => {
+  const t = fight('ch4.b2', { skills: { 'pc.a': ['skill.a.kungfu.2.b'] }, seed: 2 }); // seed 2：闪避触发
+  t.do(HOST, 'quiz.next');
+  const a0 = t.hp('pc.a'), b0 = t.hp('pc.b');
+  t.do(P['pc.a'], 'quiz.answer', { opt: 0 });
+  t.do(P['pc.b'], 'quiz.answer', { opt: 0 });
+  t.do(P['pc.c'], 'quiz.answer', { opt: 1 });
+  assert.equal(t.hp('pc.a'), a0, '闪避成功，不掉血');
+  assert.equal(t.hp('pc.b'), b0 - 1, '没有水上漂的人照样掉');
+  assert.ok(t.C().log.some(e => e.h === 'b2.shuishang'));
+  const u = fight('ch4.b2', { skills: { 'pc.a': ['skill.a.kungfu.2.b'] }, seed: 1 }); // seed 1：闪避不触发
+  u.do(HOST, 'quiz.next');
+  const ua0 = u.hp('pc.a');
+  u.do(P['pc.a'], 'quiz.answer', { opt: 0 });
+  u.do(P['pc.b'], 'quiz.answer', { opt: 0 });
+  u.do(P['pc.c'], 'quiz.answer', { opt: 1 });
+  assert.equal(u.hp('pc.a'), ua0 - 1);
 });
 
 test('鼠鼠大王：高压水炮一回合连打同一个洞三次', () => {
@@ -144,7 +243,7 @@ test('百变小鹦：下一题需全员确认；主持人不能替人答；全�
   assert.equal(t.C().quiz.phase, 'ask');
   assert.equal(t.do(HOST, 'quiz.answer', { opt: 0 }).error, 'not-seated', '主持人不能替人答');
   for (const pc of ['pc.a', 'pc.b', 'pc.c']) t.do(P[pc], 'quiz.answer', { opt: 1 });
-  assert.equal(t.C().foe.hp, 2);
+  assert.equal(t.C().foe.hp, 3);
   const shows = t.C().log.filter(e => e.h === 'show');
   assert.equal(shows.length, 3);
   // 亮完答案后点下一题同样需全员确认
@@ -176,19 +275,20 @@ test('百变小鹦：踏雪无痕选的不是最少的那个就不掉；男强�
 });
 
 
-test('三神：押法要过半，注额取中间数；只有轮到的人能掷；赢了加注额 × 赔率', () => {
+test('三神：押法要过半，注额各自下注、赌注是注额之和；只有轮到的人能掷；赢了加自己的注额 × 赔率', () => {
   const t = fight('ch4.b3', { hp: { 'pc.a': 20, 'pc.b': 20, 'pc.c': 20 } });
   assert.equal(t.C().goal, 1000);
   t.do(P['pc.a'], 'wager.vote', { choice: 'big', stake: 3 });
   t.do(P['pc.b'], 'wager.vote', { choice: 'small', stake: 5 });
   assert.equal(t.do(P['pc.b'], 'wager.vote', { choice: 'big', stake: 5 }).error, 'submitted');
   t.do(P['pc.c'], 'wager.vote', { choice: 'big', stake: 9 });
-  assert.deepEqual(t.C().wager.bet, { v: 'big', odds: 2, stake: 5 });
+  assert.deepEqual(t.C().wager.bet, { v: 'big', odds: 2, stakes: { 'pc.a': 3, 'pc.b': 5, 'pc.c': 9 }, total: 17 });
   assert.equal(t.C().wager.cur, 'pc.a');
   assert.equal(t.do(P['pc.b'], 'wager.roll', {}).error, 'not-yours');
   for (const pc of ['pc.a', 'pc.b', 'pc.c']) t.do(P[pc], 'wager.roll', {});
   const W = t.C().wager, won = W.total >= 11;
-  for (const pc of ['pc.a', 'pc.b', 'pc.c']) assert.equal(t.hp(pc), won ? 30 : 15);
+  const stakes = { 'pc.a': 3, 'pc.b': 5, 'pc.c': 9 };
+  for (const pc of ['pc.a', 'pc.b', 'pc.c']) assert.equal(t.hp(pc), won ? 20 + stakes[pc] * 2 : 20 - stakes[pc]);
   assert.equal(W.phase, 'done');
   // 下一回合同样需全员确认
   t.do(P['pc.a'], 'wager.next');
@@ -198,6 +298,39 @@ test('三神：押法要过半，注额取中间数；只有轮到的人能掷�
   t.do(P['pc.c'], 'wager.next');
   assert.equal(t.C().wager.phase, 'vote');
   assert.equal(t.C().wager.round, 2);
+});
+
+test('三神：第 5 回合起最低押注 10——跨档先播报；注额之和不够不锁定、整注重投，够了才锁定', () => {
+  const t = fight('ch4.b3', { hp: { 'pc.a': 20, 'pc.b': 20, 'pc.c': 20 } });
+  t.C().wager.phase = 'done'; t.C().wager.round = 4; // 摆到第 4 回合结束
+  t.do(HOST, 'wager.next');
+  assert.equal(t.C().wager.round, 5);
+  assert.equal(t.C().wager.min, 10);
+  assert.ok(t.C().log.some(e => e.h === 'b3.minup'), '跨入新档位先全屏播报');
+  // 第 5 回合是奇偶轮：每人押 1 点，总注额 3 < 10 → 不锁定
+  for (const pc of ['pc.a', 'pc.b', 'pc.c']) t.do(P[pc], 'wager.vote', { choice: 'odd', stake: 1 });
+  assert.equal(t.C().wager.phase, 'vote');
+  assert.equal(t.C().wager.bet, null);
+  assert.deepEqual(t.C().wager.votes, {}, '整注退回，押法票一并作废');
+  assert.ok(t.C().log.some(e => e.k === 'lowbet'));
+  // 重投：4 + 3 + 3 = 10，达标锁定
+  t.do(P['pc.a'], 'wager.vote', { choice: 'odd', stake: 4 });
+  t.do(P['pc.b'], 'wager.vote', { choice: 'odd', stake: 3 });
+  t.do(P['pc.c'], 'wager.vote', { choice: 'odd', stake: 3 });
+  assert.deepEqual(t.C().wager.bet, { v: 'odd', odds: 2, stakes: { 'pc.a': 4, 'pc.b': 3, 'pc.c': 3 }, total: 10 });
+  assert.equal(t.C().wager.phase, 'roll');
+});
+
+test('三神：存活者生命合计低于最低押注时强制全押——只投押法，注额自动等于全部生命', () => {
+  const t = fight('ch4.b3', { hp: { 'pc.a': 3, 'pc.b': 3, 'pc.c': 3 } }); // 合计 9
+  t.C().wager.phase = 'done'; t.C().wager.round = 4;
+  t.do(HOST, 'wager.next'); // 第 5 回合最低 10 > 9
+  assert.equal(t.C().wager.allin, true);
+  assert.ok(t.C().log.some(e => e.h === 'b3.allin'), '强制全押有播报');
+  for (const pc of ['pc.a', 'pc.b', 'pc.c']) t.do(P[pc], 'wager.vote', { choice: 'odd' }); // 不带注额
+  assert.deepEqual(t.C().wager.bet.stakes, { 'pc.a': 3, 'pc.b': 3, 'pc.c': 3 });
+  assert.equal(t.C().wager.bet.total, 9);
+  assert.equal(t.C().wager.phase, 'roll');
 });
 
 test('三神：没过半重投；粒子光束炮把目标线降到 900；巨型炮台第三回合自己定点数', () => {
@@ -225,6 +358,7 @@ test('三神：输了的猫可以用灵魂互换手镯让这一轮不算；生�
     if (t.C().prompt) break;
     t.do(HOST, 'wager.next');
     t.C().wager.idx = 0;
+    t.C().wager.min = 0; // 这条只测手镯：不让第 5 回合起的最低押注把小额注卡住（最低押注有专测）
   }
   assert.equal(t.C().prompt.kind, 'undo');
   const start = t.C().wager.start['pc.a'];

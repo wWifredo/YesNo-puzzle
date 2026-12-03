@@ -7,6 +7,7 @@
 //   down 已倒下 / noRevive 不能被救 / hurt 这一战掉过血 / low 已经报过“见底”
 //   used 这一战用过几次的挂接 / roundUsed 这一回合用过的
 //   prompt 等某个人拍板（推不推门、要不要重掷、要不要用手镯）
+//   prop 主动技能 / 道具的提案（全员同意才执行）；propTool 提案通过、等持有者选目标的道具
 //   out 'win' | 'lose'；log 这一幕的记录；scene 第几幕；seq 记录序号
 //   以及玩法自己的一块（slots / quiz / wager）
 
@@ -25,7 +26,7 @@ export default {
     ctx.state.combat = {
       mode: cfg.mode, foe: cfg.foe ? { hp: cfg.foe.hp, max: cfg.foe.hp } : null, goal: cfg.goal || 0,
       down: {}, noRevive: {}, hurt: {}, low: {}, used: {}, roundUsed: {},
-      prompt: null, out: null, log: [], scene: 0, seq: 0,
+      prompt: null, prop: null, propSeq: 0, propTool: null, out: null, log: [], scene: 0, seq: 0,
     };
     MODES[cfg.mode].start(ctx, ctx.state.combat, cfg);
   },
@@ -40,11 +41,42 @@ export default {
       const r = P.kind === 'rescue' ? (H.answerRescue(ctx, P, a.yes), 'settle') : MODES[C.mode].answer(ctx, C, P, a.yes);
       return done(ctx, r);
     },
-    // 战斗里能拿出来用的道具（例如放大缩小灯）：放大一个人，或者缩小对手
+    // 主动技能 / 道具：持有者（或主持人代他）发起提案，存活的人全员表决，全同意才执行
+    'combat.propose'(ctx, a) {
+      const C = idle(ctx); if (!C) return { error: 'not-now' };
+      if (C.prop) return { error: 'busy' };
+      const act = activeOf(ctx, C, a.kind, a.id);
+      if (!act) return { error: 'not-now' };
+      if (!can(ctx, act.pc)) return { error: 'not-yours' };
+      const votes = {};
+      for (const pc of H.pcsOf(ctx)) if (H.alive(ctx, pc)) votes[pc] = null;
+      votes[act.pc] = true; // 发起的人算同意
+      C.prop = { id: ++C.propSeq, kind: act.kind, tool: act.id, pc: act.pc, votes };
+      ctx.emit('combat.proposed', { id: C.prop.id });
+      return tallyProp(ctx, C);
+    },
+    'combat.vote'(ctx, a) {
+      const C = live(ctx); if (!C) return { error: 'not-now' };
+      const P = C.prop;
+      if (!P || P.id !== a.id) return { error: 'no-proposal' };
+      if (!ctx.pc || !(ctx.pc in P.votes)) return { error: 'not-yours' };
+      if (P.votes[ctx.pc] !== null) return { error: 'voted' };
+      P.votes[ctx.pc] = a.yes;
+      return tallyProp(ctx, C);
+    },
+    // 超时未表决完：作废（服务器计时到点以系统身份发）
+    'combat.expire'(ctx, a) {
+      const C = live(ctx); if (!C) return;
+      if (!C.prop || C.prop.id !== a.id) return;
+      C.prop = null;
+      H.log(ctx, { t: 'sys', k: 'propNo' });
+      return done(ctx, 'settle');
+    },
+    // 战斗里能拿出来用的道具（例如放大缩小灯）：放大一个人，或者缩小对手。只能在提案通过后选目标
     'combat.tool'(ctx, a) {
       const C = idle(ctx); if (!C) return { error: 'not-now' };
       const t = (H.cfgOf(ctx).tools || []).find(x => x.id === a.tool);
-      if (!t || C.used[t.id]) return { error: 'not-now' };
+      if (!t || C.used[t.id] || C.propTool !== a.tool) return { error: 'not-now' };
       const by = H.owned(ctx, t); if (!by) return { error: 'no-item' };
       if (!can(ctx, t.pc) || !H.alive(ctx, t.pc)) return { error: 'not-yours' };
       C.used[t.id] = 1;
@@ -58,31 +90,12 @@ export default {
         H.banner(ctx, t, by, 'ok', { mode: 'grow', pc: a.target, n: t.grow });
         H.addHp(ctx, a.target, t.grow);
       }
-      return done(ctx, 'settle');
-    },
-    // 赌命的技能（例如海龟汤）：一半直接赢，一半自己倒下且救不回来
-    'combat.gamble'(ctx) {
-      const C = idle(ctx); if (!C) return { error: 'not-now' };
-      const g = H.cfgOf(ctx).gamble;
-      if (!g || C.used[g.id]) return { error: 'not-now' };
-      const by = H.owned(ctx, g); if (!by) return { error: 'not-now' };
-      if (!can(ctx, g.pc) || !H.alive(ctx, g.pc) || !MODES[C.mode].mayGamble(ctx, C, g)) return { error: 'not-now' };
-      C.used[g.id] = 1;
-      MODES[C.mode].beforeGamble?.(ctx, C);
-      if (H.chance(ctx, g.chance)) {
-        H.banner(ctx, g, by, 'ok', { pc: g.pc });
-        if (C.foe) { H.foeHurt(ctx, C.foe.hp); }
-        H.end(ctx, 'win');
-        return done(ctx);
-      }
-      H.banner(ctx, g, by, 'fail', { pc: g.pc });
-      C.noRevive[g.pc] = true;
-      H.addHp(ctx, g.pc, -H.hpOf(ctx, g.pc));
+      C.propTool = null;
       return done(ctx, 'settle');
     },
     ...Object.fromEntries(Object.entries(MODES).flatMap(([id, m]) => Object.entries(m.commands).map(([k, fn]) => [k, (ctx, a) => {
       const C = live(ctx);
-      if (!C || C.mode !== id || C.prompt) return { error: 'not-now' };
+      if (!C || C.mode !== id || C.prompt || C.prop) return { error: 'not-now' };
       const r = fn(ctx, C, a, { can: pc => can(ctx, pc) });
       if (r?.error) return r;
       return done(ctx, r);
@@ -96,6 +109,61 @@ export default {
 const live = ctx => (ctx.stage()?.module === 'combat' && ctx.state.combat && !ctx.state.combat.out) ? ctx.state.combat : null;
 const idle = ctx => { const C = live(ctx); return C && !C.prompt ? C : null; };
 const can = (ctx, pc) => ctx.actor.role === 'host' || ctx.pc === pc;
+
+// 现在能发起提案的主动项：赌一把的技能（gamble）和能拿出来用的道具（tools）。没写、已用掉、持有者倒下、阶段不对都不行
+function activeOf(ctx, C, kind, id) {
+  const cfg = H.cfgOf(ctx);
+  if (kind === 'gamble') {
+    const g = cfg.gamble;
+    if (!g || g.id !== id || C.used[g.id] || !H.owned(ctx, g) || !H.alive(ctx, g.pc)) return null;
+    if (!MODES[C.mode].mayGamble(ctx, C, g)) return null;
+    return { kind, id: g.id, pc: g.pc };
+  }
+  if (kind === 'tool') {
+    const t = (cfg.tools || []).find(x => x.id === id);
+    if (!t || C.used[t.id] || !H.owned(ctx, t) || !H.alive(ctx, t.pc)) return null;
+    return { kind, id: t.id, pc: t.pc };
+  }
+  return null;
+}
+
+// 提案表决：有人拒绝就作废（不消耗）；全员同意才执行
+function tallyProp(ctx, C) {
+  const P = C.prop; if (!P) return;
+  const vs = Object.values(P.votes);
+  if (vs.some(v => v === false)) {
+    C.prop = null;
+    H.log(ctx, { t: 'sys', k: 'propNo' });
+    return done(ctx, 'settle');
+  }
+  if (vs.every(v => v === true)) {
+    C.prop = null;
+    if (P.kind === 'gamble') return execGamble(ctx, C);
+    C.propTool = P.tool; // 道具：等持有者选目标，combat.tool 只认这个状态
+    return done(ctx);
+  }
+  return done(ctx);
+}
+
+// 执行赌一把的技能（例如海龟汤）：掷一次命运——成了对手掉 foe 点血，败了自己掉 self 点血
+// 点数写在阶段数据里；没写 foe 时照旧把对手打倒。整场只能发动一次（used 记着，不重复扣）
+function execGamble(ctx, C) {
+  const g = H.cfgOf(ctx).gamble;
+  if (!g || C.used[g.id]) return done(ctx, 'settle');
+  const by = H.owned(ctx, g);
+  if (!by || !H.alive(ctx, g.pc) || !MODES[C.mode].mayGamble(ctx, C, g)) return done(ctx, 'settle');
+  C.used[g.id] = 1;
+  MODES[C.mode].beforeGamble?.(ctx, C);
+  if (H.chance(ctx, g.chance)) {
+    H.banner(ctx, g, by, 'ok', { pc: g.pc, n: g.foe ?? C.foe?.hp });
+    if (C.foe) H.foeHurt(ctx, g.foe ?? C.foe.hp);
+    if (C.foe && C.foe.hp <= 0) { H.end(ctx, 'win'); return done(ctx); }
+    return done(ctx, 'settle');
+  }
+  H.banner(ctx, g, by, 'fail', { pc: g.pc, n: g.self ?? 3 });
+  H.addHp(ctx, g.pc, -(g.self ?? 3));
+  return done(ctx, 'settle');
+}
 
 // 一次结算之后：对手倒了就赢；有人见底就过救人链（可能停下来等人拍板）；都没事交回玩法往下走
 function done(ctx, r) {

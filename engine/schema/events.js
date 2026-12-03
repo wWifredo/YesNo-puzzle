@@ -32,6 +32,7 @@ export const EVENTS = {
   'journey.refused': { to: 'actor', doc: '个人线：这个选项现在选不了（还没领悟需要的技能）' },
   'journey.done':    { to: 'all',  doc: '某人的个人线走完了' },
   'journey.all':     { to: 'all',  doc: '三条个人线都走完了' },
+  'combat.proposed': { to: 'all',  doc: '战斗里有人提议使用主动技能 / 道具' },
   'combat.step':     { to: 'all',  doc: '战斗记录往下走了（句子在记录里，服务器按文案表挑）' },
   'combat.over':     { to: 'all',  doc: '这一战分出胜负' },
 };

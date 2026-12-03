@@ -37,7 +37,7 @@ export const ACTS = {
   picks:    { phase: 'picks',  args: { n: 'number', same: 'boolean?' }, doc: '出战时一回合能挑几次；same：只能反复打同一格' },
   kill:     { phase: 'attack', args: {}, doc: '出战时打中对手直接打倒' },
   base:     { phase: 'attack', args: { n: 'number' }, doc: '出战时基础伤害变成 n' },
-  plus:     { phase: 'attack', args: { n: 'number' }, doc: '出战时伤害 +n（误伤、被咬也算）' },
+  plus:     { phase: 'attack', args: { n: 'number', once: 'fight|round?' }, doc: '出战时伤害 +n（误伤、被咬也算）；once：这一战只在第一次打中对手时加' },
   spoil:    { phase: 'cache',  args: { n: 'number' }, doc: '出战时挑到补给格：不回血，改成对手 −n' },
   surge:    { phase: 'agree',  args: { n: 'number' }, doc: '大家答得一样时，对手多掉 n（要他还站着）' },
   bear:     { phase: 'bear',   args: {}, doc: '队伍一起挨打时，这个人一个人扛下全部（伤害 = 挨打人数）' },

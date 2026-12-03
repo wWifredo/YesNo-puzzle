@@ -35,8 +35,10 @@ export const COMMANDS = {
   'journey.next':   { who: 'any', args: {}, doc: '个人线：继续（下一节 / 回到选人）' },
 
   'combat.prompt':  { who: 'any', args: { yes: 'boolean' }, doc: '战斗：被问到的人拍板（推不推门、要不要重掷、用不用道具）；主持人可以替他点' },
-  'combat.tool':    { who: 'any', args: { tool: 'id', target: 'id' }, doc: '战斗：拿出能用的道具，对一个人（角色 ID）或对手（foe）' },
-  'combat.gamble':  { who: 'any', args: {}, doc: '战斗：发动赌命的技能' },
+  'combat.propose': { who: 'any', args: { kind: 'id', id: 'id' }, doc: '战斗：对主动技能 / 道具发起提案，全员同意才执行' },
+  'combat.vote':    { who: 'seat', args: { id: 'number', yes: 'boolean' }, doc: '战斗：同意或拒绝别人的提案' },
+  'combat.expire':  { who: 'system', args: { id: 'number' }, doc: '战斗：提案超时作废' },
+  'combat.tool':    { who: 'any', args: { tool: 'id', target: 'id' }, doc: '战斗：提案通过后，拿出道具选目标：一个人（角色 ID）或对手（foe）' },
   'slots.fighter':  { who: 'any', args: { pc: 'id' }, doc: '挑洞：定谁出战' },
   'slots.hit':      { who: 'any', args: { slot: 'number' }, doc: '挑洞：出战的人（或主持人）挑一格' },
   'quiz.next':      { who: 'any', args: {}, doc: '问答：出下一题' },

@@ -54,8 +54,8 @@ export default {
       return hit(ctx, C, f, S.layout[i], i);
     },
   },
-  // 出战的人才能赌
-  mayGamble: (ctx, C, g) => C.slots.fighter === g.pc && C.slots.phase === 'hit',
+  // 挑洞打起来之后就能赌：持有者还站着就行，不必是出战的人
+  mayGamble: (ctx, C, g) => C.slots.phase === 'hit' && H.alive(ctx, g.pc),
   beforeGamble(ctx) { H.scene(ctx); },
   answer() { return 'settle'; },
   // 一次结算完：出战的人倒了就换人；还能挑就接着挑；挑完了洗牌开下一回合
@@ -134,16 +134,16 @@ function newRound(ctx, C) {
   S.phase = 'hit';
 }
 
-// 出战者身上的攻击挂接
-function attack(ctx, f) {
-  const list = H.hooksOf(ctx, 'attack').filter(h => h.pc === f).map(h => ({ h, by: H.owned(ctx, h) })).filter(x => x.by);
+// 出战者身上的攻击挂接；带 once 的加伤，这一战用过就不再算
+function attack(ctx, C, f) {
+  const list = H.hooksOf(ctx, 'attack').filter(h => h.pc === f && !(h.once === 'fight' && C.used[h.id])).map(h => ({ h, by: H.owned(ctx, h) })).filter(x => x.by);
   const base = list.find(x => x.h.act === 'base');
   const plus = list.filter(x => x.h.act === 'plus');
   return { kill: list.find(x => x.h.act === 'kill'), base, plus, baseN: base ? base.h.n : 1, plusN: plus.reduce((s, x) => s + x.h.n, 0) };
 }
 
 function hit(ctx, C, f, content, i) {
-  const K = cfg(ctx), kind = K.kinds[content], A = attack(ctx, f), F = K.fighters?.[f] || {};
+  const K = cfg(ctx), kind = K.kinds[content], A = attack(ctx, C, f), F = K.fighters?.[f] || {};
   H.log(ctx, { t: 'art', k: content });
   if (kind === 'foe') {
     H.log(ctx, { t: 'say', k: 'foe', a: { pc: f } });
@@ -155,7 +155,7 @@ function hit(ctx, C, f, content, i) {
     let dmg = 1;
     const parts = [{ k: 'base', n: 1 }];
     if (A.base) { H.banner(ctx, A.base.h, A.base.by, 'ok', { n: A.base.h.n }); dmg = A.base.h.n; parts[0] = { by: A.base.by, k: 'base', n: dmg }; }
-    for (const x of A.plus) { H.banner(ctx, x.h, x.by, 'ok', { n: x.h.n }); dmg += x.h.n; parts.push({ by: x.by, n: x.h.n }); }
+    for (const x of A.plus) { H.banner(ctx, x.h, x.by, 'ok', { n: x.h.n }); dmg += x.h.n; parts.push({ by: x.by, n: x.h.n }); if (x.h.once === 'fight') C.used[x.h.id] = 1; }
     if (F.plus) { H.log(ctx, { t: 'banner', h: 'plus', v: 'ok', a: { pc: f, n: F.plus } }); dmg += F.plus; parts.push({ k: 'plus', n: F.plus }); }
     if (F.half) { dmg = Math.max(1, Math.floor(dmg / 2)); H.log(ctx, { t: 'banner', h: 'half', v: 'ok', a: { pc: f, n: dmg } }); parts.push({ k: 'half', n: dmg }); }
     H.foeHurt(ctx, dmg);

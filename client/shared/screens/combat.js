@@ -23,12 +23,13 @@ export default {
     seen = 0; scene = -1; primed = false;
     queue = []; playing = false; waiters = [];
     showHp = {}; showFoe = null; showGoal = null;
-    ctlSig = ''; zoneKey = ''; itemSig = ''; skillSig = ''; hostSig = '';
+    ctlSig = ''; zoneKey = ''; itemSig = ''; skillSig = ''; hostSig = ''; propSig = ''; propToolSeen = '';
     bet = { choice: null, stake: null, round: -1 };
     root = h('div', { id: 'combatMain' },
       h('div', { class: 'cb-bg', id: 'cbBg' }),
       h('header', { class: 'cb-head' }, h('div', { class: 'cb-t', id: 'cbT' }), h('div', { class: 'cb-s', id: 'cbS' }), ctx.host ? h('span', { id: 'hostBadge' }, '主持人版') : ''),
       h('div', { class: 'cb-status', id: 'cbStatus' }),
+      h('div', { id: 'cbProp' }),
       h('div', { id: 'cbFoe' }),
       h('div', { id: 'cbRound' }),
       h('div', { class: 'cb-log', id: 'cbLog' }),
@@ -51,7 +52,7 @@ export default {
     V = v; C = v.combat;
     if (!C) return;
     const k = v.stage?.id || '';
-    if (k !== stageKey) { stageKey = k; seen = 0; scene = -1; primed = false; queue = []; ctlSig = ''; zoneKey = ''; itemSig = ''; skillSig = ''; hostSig = ''; showGoal = null; bet = { choice: null, stake: null, round: -1 }; }
+    if (k !== stageKey) { stageKey = k; seen = 0; scene = -1; primed = false; queue = []; ctlSig = ''; zoneKey = ''; itemSig = ''; skillSig = ''; hostSig = ''; propSig = ''; propToolSeen = ''; showGoal = null; bet = { choice: null, stake: null, round: -1 }; }
     head();
     if (!primed) {
       // 刚进来（或重连、读档）：直接摆好这一幕，不重放；若有开局行动前结算 FX 则在首次进场时播放
@@ -246,9 +247,12 @@ async function flyBannerToLog(B) {
 
 async function banner(e) {
   const B = $('#cbBanner'), b = e.banner;
+  const nameEl = B.querySelector('.sb-name');
   B.querySelector('.sb-kind').textContent = b.kind || '';
-  B.querySelector('.sb-name').textContent = b.name || '';
-  B.querySelector('.sb-note').textContent = b.note || '';
+  nameEl.textContent = b.swap ? (b.note || '') : (b.name || '');
+  B.querySelector('.sb-note').textContent = b.swap ? (b.name || '') : (b.note || '');
+  // 亮答案横幅分两段出：先只出种类和下面的角色名，选项大字藏着，停一拍才渐入
+  nameEl.classList.toggle('pre', !!b.swap);
   B.classList.remove('show'); void B.offsetWidth; B.classList.add('show');
   if (e.fx?.target === 'goal') {
     await wait(1150);
@@ -270,7 +274,11 @@ async function banner(e) {
     await wait(120);
     return;
   }
-  await wait(1250);
+  if (b.swap) {
+    await wait(1500);
+    nameEl.classList.remove('pre');
+    await wait(1400); // 选项渐入 .5s，再停 .9s 才收
+  } else await wait(1250);
   await flyBannerToLog(B);
   await wait(120);
   for (const i of e.slots || []) {
@@ -320,7 +328,7 @@ function render() {
   status();
   foeBar();
   const M = masks();
-  const sig = JSON.stringify([C.mode, C.slots, C.quiz, C.wager, C.out, C.prompt && !playing, C.gamble, C.tools?.map(t => [t.id, t.live]), ctx.host ? C.host?.map : null, playing ? 'p' : '', [...M.ex], [...M.shown], [...M.rolls]]);
+  const sig = JSON.stringify([C.mode, C.slots, C.quiz, C.wager, C.out, C.prompt && !playing, C.prop, C.actives?.map(a => [a.id, a.mine]), C.tools?.map(t => [t.id, t.live]), ctx.host ? C.host?.map : null, playing ? 'p' : '', [...M.ex], [...M.shown], [...M.rolls]]);
   if (sig !== ctlSig) {
     ctlSig = sig;
     const z = $('#cbZone');
@@ -336,6 +344,7 @@ function render() {
     roundHead();
     nextRow();
     prompt();
+    propBar();
     if (stepChanged && !playing && !C.out) {
       if (C.mode === 'slots') setTimeout(() => $('#cbZone')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 120);
       else if (C.mode === 'quiz' && C.quiz?.q) setTimeout(() => $('.q-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
@@ -407,15 +416,7 @@ function slots(z, M) {
     return h('div', { class: 'hole-col' }, el, info);
   });
   z.replaceChildren(S.hud ? h('div', { class: 'fight-hud' }, S.hud, S.picksLeft > 1 ? h('span', { class: 'hud-n' }, ' ×' + S.picksLeft) : '') : '',
-    h('div', { class: 'holes' }, holes), S.mine ? confirmRow() : '', gambleBtn());
-}
-
-function gambleBtn() {
-  const g = C.gamble;
-  if (!g?.mine) return '';
-  const b = h('button', { class: 'btn ghost gamble press' }, g.label);
-  tap(b, () => { if (playing || b.disabled) return; b.disabled = true; ctx.send('combat.gamble').then(r => { if (r?.error) b.disabled = false; }); });
-  return h('div', { class: 'gamble-row' }, b);
+    h('div', { class: 'holes' }, holes), S.mine ? confirmRow() : '');
 }
 
 // 默契问答：一题一张卡，三个人各一栏作答；亮答案时一栏栏翻开
@@ -451,7 +452,6 @@ function quiz(z, M) {
   const nr = Q.nextReady;
   if (nr?.mine) kids.push(h('div', { class: 'vote-stat' }, h('span', {}, `已确认 ${nr.cast} / ${nr.total} `), h('span', { class: 'dots' }, h('i'), h('i'), h('i'))));
   else if (nr && nr.cast > 0) kids.push(h('div', { class: 'vote-stat' }, `已确认 ${nr.cast} / ${nr.total}`));
-  kids.push(gambleBtn());
   z.replaceChildren(...kids);
 }
 
@@ -460,7 +460,9 @@ function roundHead() {
   const box = $('#cbRound');
   if (C.mode !== 'wager') { box.replaceChildren(); return; }
   const W = C.wager;
-  box.replaceChildren(...W.head.map((t, i) => h('div', { class: 'rh-line', style: { animationDelay: i * 0.12 + 's' } }, t)));
+  const kids = W.head.map((t, i) => h('div', { class: 'rh-line', style: { animationDelay: i * 0.12 + 's' } }, t));
+  if (W.bet?.total > 0) kids.push(h('div', { class: 'rh-bet' }, (L().bet || '赌注') + ' ', h('b', {}, W.bet.total)));
+  box.replaceChildren(...kids);
 }
 
 function wager(z, M) {
@@ -497,12 +499,19 @@ function seatVote(ctl, W, s) {
     const el = h('button', { class: 'chip press' + (bet.choice === c.v ? ' sel' : '') }, c.label);
     return tap(el, () => { bet.choice = c.v; chips.querySelectorAll('.chip').forEach(x => x.classList.toggle('sel', x === el)); replay(el, 'pop'); go.disabled = false; });
   }));
+  const go = h('button', { class: 'btn press', disabled: !bet.choice }, L().vote);
+  if (W.allin) { // 强制全押：只选押法，注额就是全部生命
+    tap(go, () => bet.choice && send({ choice: bet.choice }, go));
+    ctl.append(chips, h('div', { class: 'stake-allin' }, L().allin), go);
+    return;
+  }
   const num = h('span', { class: 'stake-num' }, bet.stake);
   const set = n => { bet.stake = Math.max(1, Math.min(max, n)); num.textContent = bet.stake; replay(num, 'bump'); };
   const sb = (t, fn, wide) => tap(h('button', { class: 'stake-btn press' + (wide ? ' wide' : '') }, t), fn);
-  const go = h('button', { class: 'btn press', disabled: !bet.choice }, L().vote);
   tap(go, () => bet.choice && send({ choice: bet.choice, stake: bet.stake }, go));
-  ctl.append(chips, h('div', { class: 'stake-row' }, sb('−10', () => set(bet.stake - 10)), sb('−1', () => set(bet.stake - 1)), num, sb('+1', () => set(bet.stake + 1)), sb('+10', () => set(bet.stake + 10)), sb(L().all, () => set(max), true)), go);
+  ctl.append(chips,
+    W.min > 0 ? h('div', { class: 'stake-min' }, fill(L().minBet, { n: W.min })) : '',
+    h('div', { class: 'stake-row' }, sb('−10', () => set(bet.stake - 10)), sb('−1', () => set(bet.stake - 1)), num, sb('+1', () => set(bet.stake + 1)), sb('+10', () => set(bet.stake + 10)), sb(L().all, () => set(max), true)), go);
 }
 
 function seatRoll(ctl, W) {
@@ -557,25 +566,77 @@ function prompt() {
   openModal(kids, true);
 }
 
+// ---------- 提案投票栏：有人想用主动技能 / 道具，全员同意才执行（10 秒，超时作废） ----------
+let propSig = '', propTimer = null;
+function propBar() {
+  const bar = $('#cbProp'), P = C.prop;
+  const sig = P ? JSON.stringify([P.id, P.votes, P.canVote]) : '';
+  if (sig === propSig) return;
+  propSig = sig;
+  clearInterval(propTimer); propTimer = null;
+  if (!P) { bar.replaceChildren(); bar.classList.remove('show'); return; }
+  const rows = Object.entries(P.votes).map(([pc, x]) => {
+    const st = x === true ? h('span', { class: 'v-st ok' }, L().agree || '同意')
+      : x === false ? h('span', { class: 'v-st no' }, L().reject || '拒绝')
+        : h('span', { class: 'v-st' }, h('span', { class: 'dots' }, h('i'), h('i'), h('i')));
+    return h('div', { class: 'v-row' + (pc === me() ? ' me' : '') }, h('span', { class: 'v-name' }, nameOf(pc)), st);
+  });
+  const btns = P.canVote ? h('span', { class: 'v-btns' },
+    tap(h('button', { class: 'v-agree press' }, L().agree || '同意'), ev => { const b = ev.currentTarget; b.disabled = true; ctx.send('combat.vote', { id: P.id, yes: true }).then(r => { if (r?.error) b.disabled = false; }); }),
+    tap(h('button', { class: 'v-reject press' }, L().reject || '拒绝'), ev => { const b = ev.currentTarget; b.disabled = true; ctx.send('combat.vote', { id: P.id, yes: false }).then(r => { if (r?.error) b.disabled = false; }); })) : '';
+  bar.replaceChildren(
+    h('div', { class: 'cp-top' }, h('span', { class: 'cp-cd', id: 'cbPropCd' }), h('div', { class: 'cp-track' }, h('div', { id: 'cbPropFill' }))),
+    h('div', { class: 'cp-main' }, h('div', { class: 'cp-title' }, fill(L().propWant || '{pc} 想要使用 {name}', { pc: P.byName, name: P.name })), h('div', { class: 'cp-rows' }, rows), btns));
+  bar.classList.add('show');
+  if (P.deadline) {
+    const skew = Date.now() - (V?.now || Date.now()), total = 10000;
+    const tick = () => {
+      const left = Math.max(0, P.deadline + skew - Date.now());
+      const cd = $('#cbPropCd'), fl = $('#cbPropFill');
+      if (cd) cd.textContent = String(Math.ceil(left / 1000));
+      if (fl) fl.style.width = Math.min(100, (left / total) * 100) + '%';
+    };
+    tick(); propTimer = setInterval(tick, 100);
+  }
+}
+
+// 点开技能 / 道具的详情卡：是主动项、当前可用、且我有权发起时，卡上有「使用」按钮
+function openSkillCard(pc, c, kitId) {
+  const kids = [cardEl(c)];
+  const a = (C.actives || []).find(x => x.by === kitId && x.pc === pc);
+  if (a?.mine) {
+    const b = h('button', { class: 'btn big press' }, a.label);
+    kids.push(tap(b, () => { b.disabled = true; closeModal(); ctx.send('combat.propose', { kind: a.kind, id: a.id }); }));
+  }
+  openModal(kids);
+}
+
 // ---------- 道具栏：自己的食物（吃了回血）和战斗里能拿出来用的道具 ----------
-let itemSig = '';
+let itemSig = '', propToolSeen = '';
 function items() {
   const bar = $('#cbItems');
   const mine = (me() && V.kit?.[me()]?.items) || [];
   const tools = C.out ? [] : C.tools || [];
-  const sig = JSON.stringify([mine.map(i => i.id + i.usable), tools.map(t => [t.id, t.live]), !!C.out, (C.people.find(p => p.pc === me()) || {}).down]);
+  const sig = JSON.stringify([mine.map(i => i.id + i.usable), tools.map(t => [t.id, t.live]), (C.actives || []).map(a => [a.id, a.mine]), !!C.out, (C.people.find(p => p.pc === me()) || {}).down]);
   if (sig === itemSig) return;
   itemSig = sig;
   const down = C.people.find(p => p.pc === me())?.down;
   const list = [
     ...tools.map(t => tap(h('button', { class: 'item-card tool press' + (t.live ? '' : ' off') }, h('span', {}, t.name)), () => t.live && !playing && toolPick(t))),
     ...mine.filter(i => !(C.tools || []).some(t => t.card?.id === i.id)).map(it => tap(h('button', { class: 'item-card press' + (it.usable && !down && !C.out ? ' usable' : '') }, img(it.art), h('span', {}, it.name)), e => {
+      // 主动道具（例如放大缩小灯）：点开详情卡，卡上发起提案
+      const a = (C.actives || []).find(x => x.by === it.id && x.pc === me());
+      if (a) return openSkillCard(me(), { name: it.name, grade: it.grade, text: it.desc, art: it.art }, it.id);
       if (it.usable && !down && !C.out && !playing) return ctx.send('kit.use', { item: it.id });
       floatTip(e.clientX, e.clientY, it.desc);
     })),
   ];
   bar.classList.toggle('show', list.length > 0);
   bar.replaceChildren(...list);
+  // 提案刚通过的道具：直接进选目标（关掉弹窗重进、或本人没在场时不打扰）
+  const approved = tools.find(t => t.live);
+  if (!approved) propToolSeen = '';
+  else if (!playing && propToolSeen !== approved.id && !$('#cbModal').classList.contains('show')) { propToolSeen = approved.id; toolPick(approved); }
 }
 function toolPick(t) {
   openModal([cardEl(t.card), h('div', { class: 'tool-targets' }, t.targets.map(x => tap(h('button', { class: 'btn press' }, x.label), ev => {
@@ -592,8 +653,8 @@ function skills() {
   skillSig = sig;
   const rows = Object.entries(K).filter(([, x]) => x.skills.length || x.items.length).map(([pc, x]) => h('div', { class: 'sp-row' }, h('span', { class: 'sp-who' }, nameOf(pc)),
     h('span', { class: 'sp-list' }, [
-      ...x.skills.map(s => tap(h('button', { class: 'sp-skill press' }, img(s.art), s.name), () => openModal([cardEl({ name: s.name, grade: s.badge || s.grade, text: s.effect, art: s.art })]))),
-      ...x.items.map(it => tap(h('button', { class: 'sp-skill is-item press' }, img(it.art), it.name), () => openModal([cardEl({ name: it.name, grade: it.grade, text: it.desc, art: it.art })]))),
+      ...x.skills.map(s => tap(h('button', { class: 'sp-skill press' }, img(s.art), s.name), () => openSkillCard(pc, { name: s.name, grade: s.badge || s.grade, text: s.effect, art: s.art }, s.id))),
+      ...x.items.map(it => tap(h('button', { class: 'sp-skill is-item press' }, img(it.art), it.name), () => openSkillCard(pc, { name: it.name, grade: it.grade, text: it.desc, art: it.art }, it.id))),
     ])));
   $('#cbSkills').classList.toggle('show', rows.length > 0);
   $('#cbSkills').replaceChildren(...rows);
