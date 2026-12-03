@@ -767,7 +767,6 @@ function playRound(){
   beginRound();
 }
 function beginRound(){
-  window.scrollTo({ top: 0, behavior: "smooth" });
   state.round++;
   if (state.round > 1) $("#storyLog").innerHTML = "";
   state.roundStartHp = { ...state.hp };
@@ -776,6 +775,7 @@ function beginRound(){
   renderRoundDice();
   buildControls();
   syncHud();
+  setTimeout(() => { const rh = $("#roundHead"); if (rh) rh.scrollIntoView({ block: "center", behavior: "smooth" }); }, 60);
 }
 function buildControls(){
   const def = playDef();
