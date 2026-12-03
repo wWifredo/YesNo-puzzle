@@ -234,6 +234,11 @@ body.host-build #hostBadge{ display:inline-block; }
 .host-script .hs-t{ font-weight:900; margin-bottom:4px; }
 .host-script .hs-p{ line-height:1.9; white-space:pre-wrap; }
 .host-script .hs-note{ opacity:.75; font-size:.92em; line-height:1.8; margin-top:6px; }
+
+  #veil{ position:fixed; inset:0; background:#050505; opacity:0; pointer-events:none; transition:opacity .3s ease; z-index:390; }
+  #veil.on{ opacity:1; }
+  #trans{ transition:opacity .45s ease; opacity:0; }
+  #trans.vis{ opacity:1; }
 </style>
 </head>
 <body>
@@ -414,9 +419,10 @@ function showTrans(lines, btnText, cb, bgKey){
   const btn = $("#transBtn"); btn.textContent = btnText || "继续"; btn.style.display = "none";
   setTimeout(()=>{ btn.style.display = ""; btn.style.animation = "slinein.8s ease both"; }, 400 + lines.length * 1150);
   transCb = cb || null; tr.classList.add("on");
+  requestAnimationFrame(()=>{ requestAnimationFrame(()=>{ tr.classList.add("vis"); }); });
 }
 $("#transBtn").addEventListener("click", ()=>{
-  $("#trans").classList.remove("on");
+  const tr = $("#trans"); tr.classList.remove("vis"); setTimeout(()=>{ tr.classList.remove("on"); }, 420);
   if(transCb){ const cb = transCb; transCb = null; cb(); }
 });
 
@@ -483,8 +489,12 @@ $("#btnPickStart").addEventListener("click", ()=>{
   ], "去分别", ()=>{ showSelect(); }, "parting");
 });
 function showScr(id){
-  document.querySelectorAll(".scr").forEach(x=>x.classList.remove("on"));
-  $("#" + id).classList.add("on");
+  const cur = [...document.querySelectorAll(".scr")].find(s => s.classList.contains("on"));
+  const apply = () => { document.querySelectorAll(".scr").forEach(s => s.classList.toggle("on", s.id === id)); window.scrollTo(0, 0); };
+  if (!cur || cur.id === id){ apply(); return; }
+  const veil = $("#veil");
+  veil.classList.add("on");
+  setTimeout(() => { apply(); veil.classList.remove("on"); }, 300);
 }
 $("#titleScr").addEventListener("click", ()=>{ showScr("pickScr"); renderPicks(); });
 
@@ -1202,5 +1212,6 @@ function refreshAtlas(){
   if(ART3.parting){ const tb = $("#titleBg"); if(tb){ tb.src = ART3.parting; tb.style.display = ""; } }
 })();
 </script>
+<div id="veil"></div>
 </body>
 </html>
