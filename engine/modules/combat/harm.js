@@ -181,6 +181,7 @@ function saved(ctx, pc) {
 function finish(ctx, pc) {
   const C = ctx.state.combat;
   C.down[pc] = true;
+  if (!C.victim) C.victim = pc;
   setHp(ctx, pc, 0);
   log(ctx, { t: 'say', k: 'down', a: { pc } });
   log(ctx, { t: 'cast', k: 'down', a: { pc } });
@@ -206,7 +207,7 @@ export function opening(ctx) {
       const mx = Math.max(...pcsOf(ctx).map(p => hpOf(ctx, p)));
       if (mx > hpOf(ctx, h.pc)) { banner(ctx, h, by, 'ok', { pc: h.pc, n: mx }); setHp(ctx, h.pc, mx); }
     }
-    if (h.act === 'goal') { C.goal += h.delta; banner(ctx, h, by, 'ok', { n: C.goal }); }
+    if (h.act === 'goal') { const from = C.goal; C.goal += h.delta; banner(ctx, h, by, 'ok', { n: C.goal, fx: { target: 'goal', from, to: C.goal } }); }
   }
 }
 

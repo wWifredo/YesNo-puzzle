@@ -39,7 +39,7 @@ function beat(ev, { story, T, state, who }) {
   switch (kind) {
     case 'stage.enter': {
       if (ev.type === 'over') return { kind: 'over', data };
-      if (ev.type === 'gate') return { kind: 'gate', data, ...gateOf(t, ev.stage, who, fill) };
+      if (ev.type === 'gate') return { kind: 'gate', data, ...gateOf(t, ev.stage, who, fill, state.combat?.victim || null) };
       const module = ch.stages.find(s => s.id === ev.stage)?.module;
       return { kind: 'play', data, narr: module === 'hide' ? t.hide?.lines?.start : null };
     }

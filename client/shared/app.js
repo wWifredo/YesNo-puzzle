@@ -1,7 +1,7 @@
 // 客户端主程序：主持人页和玩家页共用。收到服务器的视图就换到对应的画面，收到节拍就排队播。
 // 这里只管“显示什么画面”，不判断任何游戏规则：能不能做由服务器说了算，被拒绝了就弹个提示。
 
-import { $, h } from './dom.js';
+import { $, h, wait } from './dom.js';
 import { connect } from './net.js';
 import { play, toast, idle } from './beats.js';
 import { setupSettings, setBgm, volume } from './settings.js';
@@ -77,11 +77,15 @@ export function start({ host }) {
     setBgm(V.bgm ? ctx.asset(V.bgm) : null);
     const key = pickScreen(V);
     if (key !== screenKey) {
+      const veil = $('#veil');
+      if (screenKey && veil) { veil.classList.add('on'); await wait(280); }
       screen?.unmount?.();
       app.replaceChildren();
       screenKey = key;
       screen = SCREENS[key];
       screen.mount(app, ctx);
+      window.scrollTo(0, 0);
+      if (veil) requestAnimationFrame(() => veil.classList.remove('on'));
     }
     screen.update(V, m.beats || []);
     if (m.beats?.length) play(m.beats, { before: b => screen.beat?.(b, V), after: b => screen.afterBeat?.(b, V) });
@@ -117,6 +121,7 @@ function pickScreen(v) {
 export function skeleton() {
   document.body.append(
     h('div', { id: 'app' }),
+    h('div', { id: 'veil' }),
     h('div', { id: 'narr' }),
     h('div', { id: 'cast' }),
     h('div', { id: 'bigClue' }, h('div', { class: 'bc-tag' }, '重 大 发 现'), h('div', { class: 'bc-title', id: 'bcTitle' }), h('div', { class: 'bc-sub', id: 'bcSub' })),

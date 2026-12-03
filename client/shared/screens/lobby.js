@@ -8,27 +8,38 @@ const drafts = {};
 export default {
   mount(el, c) {
     ctx = c; sig = '';
+    const inv = ctx.host ? h('div', { id: 'invitePanel', class: 'hidden' }, linksBox()) : '';
+    const bar = ctx.host
+      ? h('div', { id: 'pickBar' },
+        tap(h('button', { class: 'bigbtn press', id: 'inviteBtn' }, '邀 请 玩 家'), () => inv.classList.toggle('hidden')),
+        tap(h('button', { class: 'bigbtn press', id: 'pickStart', disabled: true }, '开始游戏（0/3）'), () => ctx.send('game.start')))
+      : h('div', { id: 'pickWait' }, '等待主持人开始游戏');
     root = h('div', { id: 'screenPick' },
       h('img', { class: 'bg', alt: '' }),
       h('div', { id: 'pickStatus' }),
       h('div', { class: 'pick-row', id: 'pickRow' }),
-      h('div', { id: 'pickReady', class: 'hidden' },
-        h('div', { class: 'ready-line' }, '全部就位'),
-        ctx.host ? h('div', { id: 'pickStartWrap', style: { display: 'block' } }, tap(h('button', { id: 'pickStart', class: 'press' }, '开 始 游 戏'), () => ctx.send('game.start')))
-          : h('div', { class: 'ready-wait' }, h('span', { class: 'dots' }, h('i'), h('i'), h('i')))),
+      bar,
+      inv,
     );
-    if (ctx.host) root.append(linksBox());
     el.append(root);
   },
   update(v) {
     const img = root.querySelector('img.bg');
     if (v.scene && !img.src) img.src = ctx.asset(v.scene);
+    if (v.lobbyArt && !root.style.getPropertyValue('--willowimg')) {
+      root.style.setProperty('--willowimg', `url("${ctx.asset(v.lobbyArt)}")`);
+    }
     const s = JSON.stringify([v.seats, v.spectators || 0, !!v.me?.watching, v.me?.watchName || '']);
     if (s === sig) return;
     sig = s;
-    const done = v.seats.filter(x => x.confirmed).length;
-    root.querySelector('#pickStatus').textContent = done < v.seats.length ? `已确认 ${done} / ${v.seats.length}` : '';
-    root.querySelector('#pickReady').classList.toggle('hidden', done < v.seats.length);
+    const done = v.seats.filter(x => x.confirmed).length, total = v.seats.length;
+    root.querySelector('#pickStatus').textContent = done < total ? `已确认 ${done} / ${total}` : '全部就位';
+    const startBtn = root.querySelector('#pickStart');
+    if (startBtn) {
+      startBtn.textContent = `开始游戏（${done}/${total}）`;
+      startBtn.disabled = done < total;
+      startBtn.classList.toggle('ready', done === total);
+    }
     const row = root.querySelector('#pickRow');
     row.replaceChildren(...v.seats.map((seat, i) => card(seat, i, v)), specCard(v));
   },

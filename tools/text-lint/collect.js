@@ -37,8 +37,12 @@ export function collectChapter(chId, T) {
   }
   for (const [id, s] of Object.entries(T.stages || {})) {
     add(`stages.${id}.title`, s.title, 'big');
-    for (const [i, l] of (s.all || []).entries()) add(`stages.${id}.all.${i}`, l.t);
-    for (const [pc, ls] of Object.entries(s.byPc || {})) for (const [i, l] of ls.entries()) add(`stages.${id}.${pc}.${i}`, l.t);
+    if (s.ending) { add(`stages.${id}.ending.title`, s.ending.title, 'big'); add(`stages.${id}.ending.sub`, s.ending.sub, 'big'); }
+    for (const [i, l] of (s.all || []).entries()) if (!l.gap) add(`stages.${id}.all.${i}`, l.t);
+    for (const [i, l] of (s.intro || []).entries()) if (!l.gap) add(`stages.${id}.intro.${i}`, l.t);
+    for (const [i, l] of (s.outro || []).entries()) if (!l.gap) add(`stages.${id}.outro.${i}`, l.t);
+    for (const [pc, ls] of Object.entries(s.byPc || {})) for (const [i, l] of ls.entries()) if (!l.gap) add(`stages.${id}.${pc}.${i}`, l.t);
+    for (const [pc, ls] of Object.entries(s.byVictim || {})) for (const [i, l] of ls.entries()) if (!l.gap) add(`stages.${id}.victim.${pc}.${i}`, l.t);
   }
   if (typeof T.faces === 'string') add('faces', T.faces);
   else for (const [pc, f] of Object.entries(T.faces || {})) add(`faces.${pc}`, f);

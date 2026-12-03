@@ -48,9 +48,9 @@ button{ cursor:pointer; }
 .wob.p{ background:none; -webkit-text-fill-color:currentColor; color:inherit; animation:none; }
 
 /* ---------- 按钮 ---------- */
-.btn, .blood-btn{ background:var(--verm); color:#fdf3df; border:2px solid #7c1d13; border-radius:10px; padding:10px 26px; font-size:16px; font-weight:800; letter-spacing:3px; box-shadow:0 3px 0 #7c1d13; transition:background .15s, box-shadow .15s, transform .35s var(--jelly); }
-.btn:hover, .blood-btn:hover{ background:var(--verm2); transform:translateY(-1px); box-shadow:0 4px 0 #7c1d13; }
-.btn:active, .blood-btn:active{ transform:translateY(2px) scale(.96); box-shadow:0 1px 0 #7c1d13; }
+.btn, .blood-btn{ font-family:"STZhongsong","Songti SC",serif; background:linear-gradient(180deg,#382d6b,#211a45); color:#efdfae; border:1.5px solid rgba(216,183,92,.8); border-radius:10px; padding:10px 26px; font-size:16px; font-weight:700; letter-spacing:.2em; box-shadow:0 6px 16px rgba(0,0,0,.45), inset 0 0 12px rgba(216,183,92,.14), inset 0 1px 0 rgba(255,240,200,.22); transition:filter .15s, box-shadow .15s, transform .35s var(--jelly); }
+.btn:hover, .blood-btn:hover{ filter:brightness(1.14); transform:translateY(-1px); border-color:#f0c75e; }
+.btn:active, .blood-btn:active{ transform:translateY(2px) scale(.96); }
 .btn.big, .blood-btn{ padding:13px 36px; font-size:18px; }
 .btn:disabled, .blood-btn:disabled{ opacity:.35; pointer-events:none; }
 

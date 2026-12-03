@@ -7,7 +7,7 @@
 
 import { fillNames } from './view.js';
 import { standing } from '../engine/modules/combat/quiz.js';
-import { rnd, fixHook } from '../engine/modules/combat/wager.js';
+import { rnd, fixHook, taskCtx } from '../engine/modules/combat/wager.js';
 import { eligible } from '../engine/modules/combat/slots.js';
 
 const KEYS = 'ABCDEF';
@@ -38,7 +38,13 @@ export function combatView(story, T, t, st, state, who, nm) {
     return fillNames(out, Object.fromEntries(pcs.map(p => [p, nm(p)])));
   };
   const R0 = C.wager ? cfg.wager.rounds[C.wager.idx] : null;
-  const choiceLabel = v => c.rounds?.[R0?.id]?.choices?.[v] || c.choices?.[v] || v;
+  const tc0 = C.wager && R0 ? taskCtx({ story, state, stage: () => st }, C, R0) : null;
+  const choiceLabel = v => {
+    if (tc0 && R0?.id === 'r.last' && tc0.th[v] != null && c.labels.thAt) return c.labels.thAt.replace('{n}', tc0.th[v]);
+    if (tc0 && R0?.id === 'r.six15' && v === 'n' && c.labels.pairChoice) return c.labels.pairChoice.replace('{a}', tc0.six15[0]).replace('{b}', tc0.six15[1]);
+    if (tc0 && R0?.id === 'r.three18' && v === 'n' && c.labels.pairChoice) return c.labels.pairChoice.replace('{a}', tc0.three18[0]).replace('{b}', tc0.three18[1]);
+    return c.rounds?.[R0?.id]?.choices?.[v] || c.choices?.[v] || v;
+  };
   const tally = x => Object.entries(x).map(([v, n]) => fill(c.labels.votes, { n }).replace('{label}', choiceLabel(v))).join(' · ');
   const diceText = d => Object.entries(d).map(([pc, v]) => `${nm(pc)} ${v.join('、')}`).join(' · ');
   const partsText = parts => parts.map(p => fill(p.by ? (p.k === 'base' ? c.parts.baseSkill : c.parts.skill) : c.parts[p.k], { n: p.n }, p.by)).join(' · ');
@@ -60,7 +66,7 @@ export function combatView(story, T, t, st, state, who, nm) {
     else if (e.t === 'banner') {
       const x = c.hooks?.[e.h] || {};
       const name = x.name ? fill(x.name, a) : kitName(e.by);
-      const show = note => x.kind && log.push({ n: e.n, kind: 'banner', banner: { kind: x.kind, name, note: fill(note, a, e.by) }, slots: a.slots || null, pc: a.pc || null });
+      const show = note => x.kind && log.push({ n: e.n, kind: 'banner', banner: { kind: x.kind, name, note: fill(note, a, e.by) }, slots: a.slots || null, pc: a.pc || null, fx: a.fx || null });
       if (e.v === 'ok') {
         show(x.tryNote || x.note);
         const m = a.mode && x[a.mode] ? x[a.mode] : x;
@@ -169,8 +175,26 @@ export function combatView(story, T, t, st, state, who, nm) {
   }
 
   function wagerView() {
-    const W = C.wager, R = R0, rt = c.rounds[R.id];
-    const head = [fill(c.labels.head, { n: W.round }).replace('{name}', rt.name) + rt.rule, rt.cond + (rt.last && W.last[R.dice] != null ? fill(c.labels.last, { n: W.last[R.dice] }) : '')];
+    const W = C.wager, R = R0, rt = c.rounds[R.id], tc = tc0;
+    const totalPcs = pcs.length;
+    const whoText = tc.aliveCount < totalPcs && c.labels.teamAlive
+      ? c.labels.teamAlive.replace('{n}', tc.aliveCount)
+      : (c.labels.teamAll || rt.rule);
+    const ruleText = tc.aliveCount < totalPcs && rt.rule && c.labels.teamAll
+      ? rt.rule.replace(c.labels.teamAll, whoText)
+      : rt.rule;
+    let condText = rt.cond;
+    if (tc.aliveCount < totalPcs && c.labels.teamAll) condText = condText.replace(c.labels.teamAll, whoText);
+    if (R.id === 'r.bigsmall' && c.labels.condBigSmall) condText = c.labels.condBigSmall.replace('{who}', whoText).replace('{big}', tc.bigAt).replace('{small}', tc.bigAt - 1);
+    else if (R.id === 'r.extreme' && c.labels.condExtreme) condText = c.labels.condExtreme.replace('{who}', whoText).replace('{lo}', tc.extLo).replace('{hi}', tc.extHi);
+    else if (R.id === 'r.six15' && c.labels.condPair) condText = c.labels.condPair.replace('{who}', whoText).replace('{a}', tc.six15[0]).replace('{b}', tc.six15[1]);
+    else if (R.id === 'r.middle' && c.labels.condMiddle) condText = c.labels.condMiddle.replace('{who}', whoText).replace('{lo}', tc.mid[0]).replace('{hi}', tc.mid[1]);
+    else if (R.id === 'r.curse' && c.labels.condCurse) condText = c.labels.condCurse.replace('{n}', tc.n);
+    else if (R.id === 'r.three18' && c.labels.condPair) condText = c.labels.condPair.replace('{who}', whoText).replace('{a}', tc.three18[0]).replace('{b}', tc.three18[1]);
+    else if (R.id === 'r.same' && tc.aliveCount === 1 && c.labels.sameOne) condText = c.labels.sameOne;
+    else if (R.id === 'r.vs2' && c.labels.condVs2) condText = c.labels.condVs2.replace('{n}', tc.n);
+    const lastTpl = tc.aliveCount < totalPcs ? (c.labels.lastAlive || c.labels.last) : c.labels.last;
+    const head = [fill(c.labels.head, { n: W.round }).replace('{name}', rt.name) + ruleText, condText + (rt.last && tc.last != null ? fill(lastTpl, { n: tc.last }) : '')];
     if (R.choices) head.push(c.labels.odds.replace('{list}', R.choices.map(x => `${choiceLabel(x.v)} ${x.odds}`).join(' · ')));
     const total = pcs.reduce((s, pc) => s + Math.max(0, hpOf(pc)), 0);
     const all = W.phase !== 'vote';
@@ -189,7 +213,7 @@ export function combatView(story, T, t, st, state, who, nm) {
       mineRoll: W.phase === 'roll' && !!W.cur && can(W.cur) && usable,
       fix: W.phase === 'roll' && W.cur && fixHook({ story, state, stage: () => st }, C, W.cur) ? true : false,
       next: W.phase === 'done' && usable && (host || (!!myPc && !W.ready?.[myPc])),
-      nextReady: W.phase === 'done' && usable ? { cast: pcs.filter(pc => W.ready?.[pc]).length, total: pcs.length, mine: !!(myPc && W.ready?.[myPc]) } : null,
+      nextReady: W.phase === 'done' && usable ? { cast: tc.alive.filter(pc => W.ready?.[pc]).length, total: tc.aliveCount, mine: !!(myPc && W.ready?.[myPc]) } : null,
     };
   }
 

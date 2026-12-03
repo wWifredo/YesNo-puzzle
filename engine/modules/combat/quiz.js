@@ -22,7 +22,8 @@ export default {
       if (!Q.ready) Q.ready = {};
       if (Q.ready[ctx.pc]) return { error: 'submitted' };
       Q.ready[ctx.pc] = true;
-      if (H.pcsOf(ctx).every(pc => Q.ready[pc])) return advance(ctx, C);
+      const alive = H.pcsOf(ctx).filter(pc => H.alive(ctx, pc));
+      if (alive.every(pc => Q.ready[pc])) return advance(ctx, C);
     },
     // 选择不参加（有这个技能的人自己，或主持人替他点）：只能在两题之间
     'quiz.sit'(ctx, C, a, { can }) {
@@ -48,12 +49,14 @@ export default {
   mayGamble: (ctx, C) => C.quiz.phase === 'ask',
   answer() { return 'settle'; },
   after(ctx, C) {
+    if (H.cfgOf(ctx).anyDeathLose && Object.keys(C.down).length > 0) return H.end(ctx, 'lose');
     const Q = C.quiz, S = standing(ctx, C);
     if (!S.length) return H.end(ctx, 'lose');
     if (Q.phase === 'ask' && S.every(pc => Q.answers[pc] != null)) {
       reveal(ctx, C, S);
       if (C.foe.hp <= 0) return H.end(ctx, 'win');
       if (!H.deaths(ctx)) return;
+      if (H.cfgOf(ctx).anyDeathLose && Object.keys(C.down).length > 0) return H.end(ctx, 'lose');
       if (!standing(ctx, C).length) return H.end(ctx, 'lose');
     }
   },

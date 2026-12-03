@@ -29,8 +29,9 @@ export function view(story, T, state, who) {
     stage: st ? { id: st.id, type: st.type, module: st.module || null, uses: st.uses || [] } : null,
     // 界面风格和背景音乐跟着章节走；还没开局时用第一章的
     theme: t?.themeAt?.[state.stage] || (t || T.chapters[story.chapters[0].id]).theme || null,
-    bgm: bgmOf(t, state),
+    bgm: bgmOf(t || T.chapters[story.chapters[0].id], state),
     scene: (t || T.chapters[story.chapters[0].id]).scene || null,
+    lobbyArt: (t || T.chapters[story.chapters[0].id]).lobbyArt || null,
     sfx: T.sfx || null, // 全局音效（例如扣血的闷响）
     seats: story.pcs.map(p => {
       const s = state.party.pcs[p.id];
@@ -38,7 +39,7 @@ export function view(story, T, state, who) {
     }),
   };
   if (!ch) return v;
-  if (st?.type === 'gate') v.gate = gateOf(t, st.id, who, fill);
+  if (st?.type === 'gate') v.gate = gateOf(t, st.id, who, fill, state.combat?.victim || null);
   if (t.head) v.head = { t: fill(t.head.t).replace('{title}', T.title), sub: fill(t.head.sub).replace('{title}', T.title) };
 
   // 卡：被困的人也看得到全部（原型如此），只是点了做不了；做不做得了由引擎判
@@ -141,13 +142,26 @@ function bgmOf(t, state) {
   return (pc && t.bgmBy[pc]) || t.bgm || null;
 }
 
-// 转场大字：按角色分开写的给本人那份；主持人看第一份不空的，外加给主持人的提示
-export function gateOf(t, stageId, who, fill) {
+// 转场大字：按角色分开写的给本人那份；按死者分开写的取 victim；主持人看第一份不空的，外加给主持人的提示
+export function gateOf(t, stageId, who, fill, victim = null) {
   const st = t.stages?.[stageId] || {};
   const host = who.role === 'host';
   let lines = st.all || [];
   if (st.byPc) lines = host ? Object.values(st.byPc).find(l => l.length) || [] : (who.pc ? st.byPc[who.pc] : null) ?? st.all ?? [];
-  return { stage: stageId, title: st.title || null, bg: st.bg ? t.art?.[st.bg] || null : st.title ? t.titleBg || null : null, lines: lines.map(l => ({ ...l, t: fill(l.t) })), btn: st.btn || '继 续', hostNote: host ? st.host || null : null };
+  else if (st.byVictim) {
+    const mid = (victim && st.byVictim[victim]) || Object.values(st.byVictim)[0] || [];
+    lines = [...(st.intro || []), { gap: true }, ...mid, { gap: true }, ...(st.outro || [])];
+  }
+  const ending = st.ending ? { ...st.ending, art: t.art?.[st.ending.art] || null } : null;
+  return {
+    stage: stageId,
+    title: st.title || null,
+    bg: st.bg ? t.art?.[st.bg] || null : st.title ? t.titleBg || null : null,
+    lines: lines.map(l => (l.gap ? { gap: true } : { ...l, t: fill(l.t) })),
+    btn: st.btn || '继 续',
+    hostNote: host ? st.host || null : null,
+    ending,
+  };
 }
 
 export function fillNames(s, names) {

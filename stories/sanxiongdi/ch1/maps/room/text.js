@@ -170,7 +170,7 @@ export const hide = {
     'spot.vase': { name: '花瓶', img: IMG('vase'), smashed: IMG('smash-vase') },
     'spot.suitcase': { name: '行李箱', img: IMG('suitcase'), smashed: IMG('smash-suitcase') },
   },
-  hammer: IMG('hammer'),
+  hammer: 'source/images/hammer.png',
   lines: {
     start: '他们屏住呼吸，各自找地方藏起来。',
     ready: '都藏好了。他举起了手里的东西。',

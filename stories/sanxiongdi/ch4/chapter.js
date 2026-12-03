@@ -32,6 +32,7 @@ const deathChain = p => [
 
 const boss1 = {
   mode: 'slots',
+  anyDeathLose: true,
   foe: { hp: 6 },
   lose: 'ch4.b1.lost',
   slots: {
@@ -93,6 +94,7 @@ const boss1 = {
 const OPTS = [2, 3, 2, 2, 3, 2, 2, 3, 2, 2, 3, 3, 2, 2, 2, 3, 2, 3, 2, 2];
 const boss2 = {
   mode: 'quiz',
+  anyDeathLose: true,
   foe: { hp: 4 },
   lose: 'ch4.b2.lost',
   quiz: { bank: OPTS.map((opts, i) => ({ id: `q.${String(i + 1).padStart(2, '0')}`, opts })) },
@@ -120,7 +122,7 @@ const boss2 = {
 
 // 三神：十五种玩法轮流（原型 v5），判定全看所有骰子的合计
 const R = (id, choices, win, extra = {}) => ({ id, dice: 1, choices, win, ...extra });
-const BS = { big: { gte: 11 }, small: { lte: 10 } };
+const BS = { big: { gte: 'bigAt' }, small: { lte: 'bigMax' } };
 const VS = { big: { gt: 'last' }, small: { lt: 'last' }, eq: { eq: 'last' } };
 const boss3 = {
   mode: 'wager',
@@ -134,16 +136,16 @@ const boss3 = {
       R('r.vs5', [{ v: 'big', odds: 2 }, { v: 'small', odds: 2 }, { v: 'eq', odds: 5 }], VS),
       R('r.vs10', [{ v: 'big', odds: 2 }, { v: 'small', odds: 2 }, { v: 'eq', odds: 10 }], VS),
       R('r.parity', [{ v: 'odd', odds: 2 }, { v: 'even', odds: 2 }], { odd: { odd: true }, even: { even: true } }),
-      R('r.extreme', [{ v: 'ext', odds: 5 }], { ext: { any: [{ lte: 5 }, { gte: 16 }] } }),
+      R('r.extreme', [{ v: 'ext', odds: 5 }], { ext: { any: [{ lte: 'extLo' }, { gte: 'extHi' }] } }),
       R('r.punish', null, null, { event: { odd: -5 } }),
       R('r.gift', null, null, { event: { odd: 5 } }),
-      R('r.six15', [{ v: 'n', odds: 5 }], { n: { in: [6, 15] } }),
-      R('r.middle', [{ v: 'mid', odds: 2 }], { mid: { between: [9, 12] } }),
+      R('r.six15', [{ v: 'n', odds: 5 }], { n: { in: 'six15' } }),
+      R('r.middle', [{ v: 'mid', odds: 2 }], { mid: { between: 'mid' } }),
       R('r.curse', [{ v: 'big', odds: 2 }, { v: 'small', odds: 2 }], BS, { curse: { face: 4, mult: 2 } }),
-      R('r.three18', [{ v: 'n', odds: 20 }], { n: { in: [3, 18] } }),
+      R('r.three18', [{ v: 'n', odds: 20 }], { n: { in: 'three18' } }),
       { id: 'r.same', dice: 2, choices: [{ v: 'same', odds: 10 }], win: { same: { same: true } } },
       { id: 'r.vs2', dice: 2, choices: [{ v: 'big', odds: 2 }, { v: 'small', odds: 2 }, { v: 'eq', odds: 10 }], win: VS },
-      R('r.last', [{ v: 't11', odds: 2 }, { v: 't13', odds: 3 }, { v: 't16', odds: 10 }], { t11: { gte: 11 }, t13: { gte: 13 }, t16: { gte: 16 } }),
+      R('r.last', [{ v: 't11', odds: 2 }, { v: 't13', odds: 3 }, { v: 't16', odds: 10 }], { t11: { gte: 't11' }, t13: { gte: 't13' }, t16: { gte: 't16' } }),
     ],
   },
   start: [{ id: 'b3.guangshu', by: SK.guangshu, pc: 'pc.b', act: 'goal', delta: -100 }],

@@ -1,26 +1,35 @@
 // 全黑转场：大字一行一行浮上来，主持人按“继续”才往下走；玩家这边只有等待的小点。
-// 也用在结局（over）：主持人那边换成“重新开始”。
+// 也用在结局（over）：若带有 ending 配置，则走「图上文下 · 可滚动」演出，主持人那边换成“重新开始”。
 
 import { h, tap } from '../dom.js';
 
 export function gateScreen({ over = false } = {}) {
-  let root, ctx, shown = '', armed = 0;
+  let root, ctx, shown = '', armed = 0, timers = [];
+  const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
+  const after = (ms, fn) => { timers.push(setTimeout(fn, ms)); };
+
   return {
     mount(el, c) {
-      ctx = c; shown = ''; armed = 0;
-      root = h('div', { id: 'screenScene', style: { display: 'flex' } });
+      ctx = c; shown = ''; armed = 0; clearTimers();
+      root = h('div', { id: 'screenScene' });
       el.append(root);
       document.addEventListener('keydown', key);
     },
-    unmount() { document.removeEventListener('keydown', key); },
+    unmount() { clearTimers(); document.removeEventListener('keydown', key); },
     update(v) {
       const g = v.gate;
       const id = (g?.stage || '') + (over ? ':over' : '');
       if (!g || id === shown) return;
       shown = id;
-      root.classList.remove('leaving');
-      const lines = g.lines.map((l, i) => h('div', { class: 'sl' + (l.small ? ' small' : '') + (!l.small && document.body.dataset.theme === 'blood' ? ' wobbled' : ''), style: { animationDelay: (g.title ? 0.9 : 0) + i * 0.85 + 's' } }, wobble(l)));
-      const delay = (g.title ? 0.9 : 0) + g.lines.length * 0.85 + 0.5 + 's';
+      clearTimers();
+      if (g.ending) { renderEnding(g); return; }
+      root.id = 'screenScene';
+      root.className = '';
+      root.removeAttribute('style');
+      root.style.opacity = '0';
+      root.style.display = 'flex';
+      const lines = g.lines.filter(l => !l.gap).map((l, i) => h('div', { class: 'sl' + (l.small ? ' small' : '') + (!l.small && document.body.dataset.theme === 'blood' ? ' wobbled' : ''), style: { animationDelay: (g.title ? 0.9 : 0) + i * 0.85 + 's' } }, wobble(l)));
+      const delay = (g.title ? 0.9 : 0) + lines.length * 0.85 + 0.5 + 's';
       let foot;
       if (ctx.host) foot = tap(h('button', { id: 'sceneBtn', class: 'blood-btn press', style: { animationDelay: delay } }, over ? '重 新 开 始' : g.btn), go);
       else foot = h('div', { class: 'scene-wait', style: { animationDelay: delay } }, h('span', { class: 'dots' }, h('i'), h('i'), h('i')));
@@ -30,15 +39,58 @@ export function gateScreen({ over = false } = {}) {
         foot,
         ctx.host && g.hostNote ? h('div', { class: 'host-note' }, g.hostNote) : '',
       );
+      requestAnimationFrame(() => requestAnimationFrame(() => { if (root?.isConnected) root.style.opacity = ''; }));
     },
   };
+
+  function renderEnding(g) {
+    const E = g.ending;
+    root.id = 'endingScr';
+    root.className = 'on';
+    root.removeAttribute('style');
+    if (E.bg) root.style.setProperty('--end-bg', E.bg);
+    if (E.ink) root.style.setProperty('--end-ink', E.ink);
+    if (E.accent) root.style.setProperty('--end-accent', E.accent);
+    const linesBox = h('div', { class: 'end-lines' });
+    const resetBtn = ctx.host ? tap(h('button', { class: 'btn big press', id: 'endResetBtn' }, '重 新 开 始'), go)
+      : h('div', { class: 'end-wait' }, h('span', { class: 'dots' }, h('i'), h('i'), h('i')));
+    const fin = h('div', { class: 'end-final' },
+      h('div', { class: 'end-title' }, E.title || ''),
+      h('div', { class: 'end-sub' }, E.sub || ''),
+      resetBtn,
+    );
+    const wrap = h('div', { class: 'end-wrap' },
+      E.art ? h('img', { class: 'end-art', src: ctx.asset(E.art), alt: '' }) : '',
+      linesBox,
+      fin,
+    );
+    root.replaceChildren(wrap);
+    root.scrollTop = 0;
+    let follow = true;
+    root.onscroll = () => { follow = (root.scrollHeight - root.scrollTop - root.clientHeight) < 360; };
+    const snap = el => { if (follow && el?.isConnected) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
+    let delay = 1200;
+    for (const item of g.lines || []) {
+      if (item.gap) {
+        linesBox.append(h('div', { class: 'end-line gap' }));
+        delay += 1300;
+        continue;
+      }
+      const p = h('div', { class: 'end-line' + (item.head ? ' head' : '') }, item.t);
+      linesBox.append(p);
+      after(delay, () => { p.classList.add('drop'); snap(p); });
+      delay += 680;
+    }
+    after(delay + 700, () => { fin.classList.add('show'); snap(fin); });
+  }
+
   function go(e) {
     // 重开要按两次，免得手滑
     if (over) {
-      const b = e?.currentTarget || document.getElementById('sceneBtn');
+      const b = e?.currentTarget || document.getElementById('endResetBtn') || document.getElementById('sceneBtn');
       if (Date.now() - armed < 3000) { ctx.reset(); return; }
       armed = Date.now();
-      if (b) { b.textContent = '再按一次重开'; setTimeout(() => { b.textContent = '重 新 开 始'; }, 3000); }
+      if (b) { b.textContent = '再按一次重开'; setTimeout(() => { if (b.isConnected) b.textContent = '重 新 开 始'; }, 3000); }
       return;
     }
     if (root.classList.contains('leaving')) return;

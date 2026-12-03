@@ -60,6 +60,7 @@ export default {
   answer() { return 'settle'; },
   // 一次结算完：出战的人倒了就换人；还能挑就接着挑；挑完了洗牌开下一回合
   after(ctx, C) {
+    if (H.cfgOf(ctx).anyDeathLose && Object.keys(C.down).length > 0) return H.end(ctx, 'lose');
     const S = C.slots;
     if (S.fighter && C.down[S.fighter]) {
       S.fighter = null;

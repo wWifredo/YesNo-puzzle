@@ -13,7 +13,7 @@ import { makeDie, rollDie } from '../fx/dice3d.js';
 let root, ctx, V = null, C = null;
 let stageKey = '', seen = 0, scene = -1, primed = false;
 let queue = [], playing = false, waiters = [];
-let showHp = {}, showFoe = null;
+let showHp = {}, showFoe = null, showGoal = null;
 let ctlSig = '', zoneKey = '', bet = { choice: null, stake: null, round: -1 };
 
 export default {
@@ -22,7 +22,7 @@ export default {
     ctx = c; stageKey = ''; V = C = null;
     seen = 0; scene = -1; primed = false;
     queue = []; playing = false; waiters = [];
-    showHp = {}; showFoe = null;
+    showHp = {}; showFoe = null; showGoal = null;
     ctlSig = ''; zoneKey = ''; itemSig = ''; skillSig = ''; hostSig = '';
     bet = { choice: null, stake: null, round: -1 };
     root = h('div', { id: 'combatMain' },
@@ -51,14 +51,25 @@ export default {
     V = v; C = v.combat;
     if (!C) return;
     const k = v.stage?.id || '';
-    if (k !== stageKey) { stageKey = k; seen = 0; scene = -1; primed = false; queue = []; ctlSig = ''; zoneKey = ''; itemSig = ''; skillSig = ''; hostSig = ''; bet = { choice: null, stake: null, round: -1 }; }
+    if (k !== stageKey) { stageKey = k; seen = 0; scene = -1; primed = false; queue = []; ctlSig = ''; zoneKey = ''; itemSig = ''; skillSig = ''; hostSig = ''; showGoal = null; bet = { choice: null, stake: null, round: -1 }; }
     head();
     if (!primed) {
-      // 刚进来（或重连、读档）：直接摆好这一幕，不重放
+      // 刚进来（或重连、读档）：直接摆好这一幕，不重放；若有开局行动前结算 FX 则在首次进场时播放
       scene = C.scene;
       showHp = Object.fromEntries(C.people.map(p => [p.pc, p.hp]));
       showFoe = C.foe?.hp ?? null;
-      $('#cbLog').replaceChildren(...C.log.filter(e => ['art', 'say', 'sys'].includes(e.kind)).map(e => logEl(e, true)));
+      const preFx = C.scene === 0 && !C.out && (C.wager?.round || 1) === 1 && !C.wager?.seats?.some(s => s.voted)
+        ? C.log.find(e => e.kind === 'banner' && e.fx?.target === 'goal') : null;
+      if (preFx) {
+        showGoal = preFx.fx.from;
+        const preSys = C.log.filter(e => e.n > preFx.n && e.kind === 'sys' && e.n <= preFx.n + 2);
+        const skip = new Set([preFx.n, ...preSys.map(x => x.n)]);
+        $('#cbLog').replaceChildren(...C.log.filter(e => !skip.has(e.n) && ['art', 'say', 'sys'].includes(e.kind)).map(e => logEl(e, true)));
+        queue.push(preFx, ...preSys);
+      } else {
+        showGoal = C.goal ?? null;
+        $('#cbLog').replaceChildren(...C.log.filter(e => ['art', 'say', 'sys'].includes(e.kind)).map(e => logEl(e, true)));
+      }
       seen = C.log.reduce((m, e) => Math.max(m, e.n), 0);
       primed = true;
     } else {
@@ -122,7 +133,7 @@ function foeBar() {
   const box = $('#cbFoe');
   if (C.mode === 'wager') {
     const W = C.wager;
-    const sig = 'w' + W.round + '|' + W.total + '|' + C.goal;
+    const sig = 'w' + W.round + '|' + W.total + '|' + (showGoal ?? C.goal);
     if (box.dataset.sig === sig) return;
     box.dataset.sig = sig;
     if (!box.classList.contains('cb-stage')) box.className = 'cb-stage fresh';
@@ -131,7 +142,7 @@ function foeBar() {
       h('div', { class: 'boss-nums' },
         h('span', {}, (L().round || '') + ' ', h('b', {}, W.round)),
         h('span', {}, (L().total || '') + ' ', h('b', { id: 'cbTotal' }, total())),
-        h('span', {}, (L().goal || '') + ' ', h('b', {}, C.goal)))));
+        h('span', { id: 'cbGoalChip' }, (L().goal || '') + ' ', h('b', { id: 'cbGoalNum' }, showGoal ?? C.goal)))));
     return;
   }
   if (!C.foe) { box.replaceChildren(); box.className = ''; return; }
@@ -191,11 +202,20 @@ async function step(e) {
     case 'sys': log.append(logEl(e)); scrollEnd(); return wait(420);
     case 'cast': cast(e.text); return wait(320);
     case 'hp': {
+      const seatEl = C?.mode === 'wager' ? $(`#cbZone .seat[data-pc="${e.pc}"]`) : null;
+      if (seatEl) seatEl.classList.add('settling');
       showHp[e.pc] = (showHp[e.pc] ?? 0) + e.d;
       bumpHp(e.pc, e.d > 0);
+      if (seatEl && e.d !== 0) {
+        const fl = h('div', { class: 'hp-float ' + (e.d > 0 ? 'pos' : 'neg') }, (e.d > 0 ? '+' : '−') + Math.abs(e.d));
+        seatEl.append(fl);
+        setTimeout(() => fl.remove(), 1150);
+      }
       if (C?.mode === 'wager') { const t = $('#cbTotal'); if (t) { t.textContent = total(); replay(t, e.d > 0 ? 'bump' : 'drop'); } }
       if (e.d < 0) { const s = V?.sfx?.hurt; hurt(-e.d, { sound: s && { ...s, src: ctx.asset(s.src) }, volume: volume() }); }
-      return wait(e.d < 0 ? 420 : 300);
+      await wait(C?.mode === 'wager' ? 880 : (e.d < 0 ? 420 : 300));
+      if (seatEl) seatEl.classList.remove('settling');
+      return;
     }
     case 'foe': showFoe = (showFoe ?? 0) + e.d; foeShow(true); return wait(520);
     case 'banner': return banner(e);
@@ -205,16 +225,54 @@ async function step(e) {
 }
 function scrollEnd() { setTimeout(() => $('#cbLog')?.lastElementChild?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 60); }
 
-// 横幅：屏幕中间弹出“被动技能 · 名字 · 效果”，停一下收起；排掉的洞一个个闪掉，亮出来的答案翻开
+// 横幅：屏幕中间弹出“技能/判定 · 名字 · 效果”，随后缩小飞入历史记录；若带 fx（如行动前达标线变更）走标准生效演出
+async function flyBannerToLog(B) {
+  const log = $('#cbLog');
+  const r1 = B.getBoundingClientRect();
+  const r2 = log?.getBoundingClientRect();
+  if (r2 && r1.width) {
+    const dx = (r2.left + r2.width / 2) - (r1.left + r1.width / 2);
+    const dy = (r2.top + 26) - (r1.top + r1.height / 2);
+    B.style.transition = 'transform .55s ease, opacity .55s ease';
+    B.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.22)`;
+    B.style.opacity = '0.12';
+  }
+  await wait(580);
+  B.classList.remove('show');
+  B.style.transition = '';
+  B.style.transform = '';
+  B.style.opacity = '';
+}
+
 async function banner(e) {
   const B = $('#cbBanner'), b = e.banner;
   B.querySelector('.sb-kind').textContent = b.kind || '';
   B.querySelector('.sb-name').textContent = b.name || '';
   B.querySelector('.sb-note').textContent = b.note || '';
   B.classList.remove('show'); void B.offsetWidth; B.classList.add('show');
+  if (e.fx?.target === 'goal') {
+    await wait(1150);
+    const chip = $('#cbGoalChip');
+    if (chip) chip.classList.add('cb-fx-hit');
+    if (root) root.classList.add('fxshake');
+    const from = e.fx.from, to = e.fx.to, steps = 10;
+    for (let i = 1; i <= steps; i++) {
+      showGoal = Math.round(from + (to - from) * (i / steps));
+      const num = $('#cbGoalNum');
+      if (num) num.textContent = showGoal;
+      await wait(55);
+    }
+    showGoal = to;
+    await wait(300);
+    if (chip) chip.classList.remove('cb-fx-hit');
+    if (root) root.classList.remove('fxshake');
+    await flyBannerToLog(B);
+    await wait(120);
+    return;
+  }
   await wait(1250);
-  B.classList.remove('show');
-  await wait(200);
+  await flyBannerToLog(B);
+  await wait(120);
   for (const i of e.slots || []) {
     const el = $(`#cbZone .hole[data-i="${i}"]`);
     if (el) { el.classList.add('excluded'); replay(el, 'just-ex'); }
@@ -268,7 +326,8 @@ function render() {
     const z = $('#cbZone');
     // 换了一步（换人、换题、换回合）才让按钮重新弹进来；同一步里刷新不重放
     const zk = [C.mode, C.slots?.phase, C.slots?.round, C.slots?.fighter, C.quiz?.phase, C.quiz?.round, C.wager?.round, C.wager?.phase, C.wager?.cur].join('|');
-    z.classList.toggle('enter', zk !== zoneKey);
+    const stepChanged = zk !== zoneKey;
+    z.classList.toggle('enter', stepChanged);
     zoneKey = zk;
     if (C.out && !playing) z.replaceChildren(); // 打完了：只留记录，等主持人往下走
     else if (C.mode === 'slots') slots(z, M);
@@ -277,6 +336,11 @@ function render() {
     roundHead();
     nextRow();
     prompt();
+    if (stepChanged && !playing && !C.out) {
+      if (C.mode === 'slots') setTimeout(() => $('#cbZone')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 120);
+      else if (C.mode === 'quiz' && C.quiz?.q) setTimeout(() => $('.q-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
+      else if (C.mode === 'wager' && C.wager?.phase === 'vote') setTimeout(() => $('#cbRound')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
+    }
   }
   items();
   skills();
@@ -367,7 +431,8 @@ function quiz(z, M) {
       else if (col.state === 'down') body.append(h('div', { class: 'col-off' }, L().down));
       else if (col.answer != null && !(hide && Q.phase === 'shown')) {
         const o = Q.q.opts[col.answer];
-        body.append(h('div', { class: 'ans-chip' + (Q.phase === 'shown' ? '' : ' mine') }, o.key + ' · ' + o.text));
+        if (ctx.host && Q.phase !== 'shown') body.append(h('div', { class: 'col-done host-see' }, `${L().answered} · ${o.key} ${o.text}`));
+        else body.append(h('div', { class: 'ans-chip' + (Q.phase === 'shown' ? '' : ' mine') }, o.key + ' · ' + o.text));
       } else if (col.mine) {
         const opts = Q.q.opts.map(o => {
           const b = h('button', { class: 'opt-btn press' }, h('b', {}, o.key), ' ', o.text);

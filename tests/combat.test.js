@@ -48,9 +48,8 @@ test('鼠鼠大王：猫打中它 = 基础 1 + 天敌克制 1 + 喵吼功 1；�
   assert.equal(t.C().foe.hp, 3);
   const f = t.C().log.find(e => e.k === 'formula');
   assert.ok(f.host, '伤害构成只给主持人');
-  const u = fight('ch4.b1', { hp: { 'pc.a': 0 } });
-  u.C().down['pc.a'] = true;
-  u.do(P['pc.c'], 'slots.fighter', { pc: 'pc.c' });
+  const u = fight('ch4.b1');
+  u.do(HOST, 'slots.fighter', { pc: 'pc.c' });
   u.do(P['pc.c'], 'slots.hit', { slot: slotOf(u, 'hole.king') });
   assert.equal(u.C().foe.hp, 5);
 });
@@ -89,10 +88,9 @@ test('鼠鼠大王：误伤到龟，龟倒下时猫可以推任意门（只有�
 });
 
 test('鼠鼠大王：居合直接打倒；赢了狗没掉过血吐天纳地 +10；主持人继续到「王冠滚落」', () => {
-  const t = fight('ch4.b1', { skills: { 'pc.c': ['skill.c.ninja.1.b'], 'pc.b': ['skill.b.dogtaoist.1.b'] }, hp: { 'pc.a': 0 } });
-  t.C().down['pc.a'] = true;
+  const t = fight('ch4.b1', { skills: { 'pc.c': ['skill.c.ninja.1.b'], 'pc.b': ['skill.b.dogtaoist.1.b'] } });
   const b0 = t.hp('pc.b');
-  t.do(P['pc.c'], 'slots.fighter', { pc: 'pc.c' });
+  t.do(HOST, 'slots.fighter', { pc: 'pc.c' });
   assert.equal(t.do(HOST, 'stage.next').error, 'not-yet');
   t.do(P['pc.c'], 'slots.hit', { slot: slotOf(t, 'hole.king') });
   assert.equal(t.C().out, 'win');
@@ -101,12 +99,13 @@ test('鼠鼠大王：居合直接打倒；赢了狗没掉过血吐天纳地 +10�
   assert.equal(t.s.stage, 'ch4.b1.won');
 });
 
-test('鼠鼠大王：能上的人都倒下就输，走到输的那几幕，最后结束整局', () => {
-  const t = fight('ch4.b1', { hp: { 'pc.a': 1, 'pc.c': 0, 'pc.b': 1 } });
-  t.C().down['pc.c'] = true;
-  t.do(P['pc.a'], 'slots.fighter', { pc: 'pc.a' });
+test('鼠鼠大王：任一人最终倒下即判负并记录死者，走到结局零，最后结束整局', () => {
+  const t = fight('ch4.b1', { hp: { 'pc.a': 10, 'pc.c': 10, 'pc.b': 1 } });
+  t.do(HOST, 'slots.fighter', { pc: 'pc.a' });
   t.do(P['pc.a'], 'slots.hit', { slot: slotOf(t, 'hole.choco') });
   assert.equal(t.C().out, 'lose');
+  assert.equal(t.C().victim, 'pc.b');
+  assert.equal(t.do(HOST, 'slots.fighter', { pc: 'pc.c' }).error, 'not-now');
   t.do(HOST, 'stage.next'); assert.equal(t.s.stage, 'ch4.b1.lost');
   t.do(HOST, 'stage.next'); assert.equal(t.s.stage, 'ch4.b1.fell');
   t.do(HOST, 'stage.next'); assert.equal(t.s.phase, 'over');
@@ -121,9 +120,8 @@ test('鼠鼠大王：放大缩小灯只能用一次；缩小打掉对手两成�
 });
 
 test('鼠鼠大王：高压水炮一回合连打同一个洞三次', () => {
-  const t = fight('ch4.b1', { skills: { 'pc.c': ['skill.c.watercannon.1.a'] }, hp: { 'pc.a': 0 } });
-  t.C().down['pc.a'] = true;
-  t.do(P['pc.c'], 'slots.fighter', { pc: 'pc.c' });
+  const t = fight('ch4.b1', { skills: { 'pc.c': ['skill.c.watercannon.1.a'] } });
+  t.do(HOST, 'slots.fighter', { pc: 'pc.c' });
   const i = free(t, 'hole.hoard');
   t.do(P['pc.c'], 'slots.hit', { slot: i });
   const other = [0, 1, 2, 3, 4].find(x => x !== i && !t.C().slots.excluded[x]);
@@ -262,4 +260,39 @@ test('三神：生命见底先过救人链（机械躯体），全倒下就输',
   assert.equal(t.C().out, 'lose');
   t.do(HOST, 'stage.next'); assert.equal(t.s.stage, 'ch4.b3.lost');
   t.do(HOST, 'stage.next'); assert.equal(t.s.stage, 'ch4.end2');
+});
+
+test('百变小鹦：任一人最终倒下即判负进入结局一', () => {
+  const t = fight('ch4.b2', { hp: { 'pc.a': 1, 'pc.b': 10, 'pc.c': 10 } });
+  t.do(HOST, 'quiz.next');
+  t.do(P['pc.a'], 'quiz.answer', { opt: 0 });
+  t.do(P['pc.b'], 'quiz.answer', { opt: 1 });
+  t.do(P['pc.c'], 'quiz.answer', { opt: 1 });
+  assert.equal(t.C().out, 'lose');
+  assert.equal(t.C().victim, 'pc.a');
+  t.do(HOST, 'stage.next'); assert.equal(t.s.stage, 'ch4.b2.lost');
+  t.do(HOST, 'stage.next'); assert.equal(t.s.stage, 'ch4.b2.fell');
+});
+
+test('三神：粒子光束炮带行动前 fx；人数减少时按存活者缩放门槛、算上轮基准，剩 1 人时同数判两颗骰子相等', () => {
+  const t = fight('ch4.b3', { skills: { 'pc.b': ['skill.b.steel.2.c'] }, hp: { 'pc.a': 20, 'pc.b': 20, 'pc.c': 20 } });
+  const fxLog = t.C().log.find(e => e.h === 'b3.guangshu');
+  assert.deepEqual(fxLog.a.fx, { target: 'goal', from: 1000, to: 900 });
+  // 先跑一回合 1 颗骰子记录 prevSums
+  for (const pc of ['pc.a', 'pc.b', 'pc.c']) t.do(P[pc], 'wager.vote', { choice: 'big', stake: 1 });
+  for (const pc of ['pc.a', 'pc.b', 'pc.c']) t.do(P[pc], 'wager.roll', {});
+  assert.ok(t.C().wager.prevSums[1]['pc.a'] >= 1);
+  // 模拟 pc.b 和 pc.c 阵亡，只剩 pc.a 1 人
+  t.C().down['pc.b'] = true; t.C().down['pc.c'] = true;
+  t.s.party.pcs['pc.b'].hp = 0; t.s.party.pcs['pc.c'].hp = 0;
+  t.do(P['pc.a'], 'wager.next'); // 只有存活的 pc.a 确认就能进下一回合
+  assert.equal(t.C().wager.phase, 'vote');
+  assert.equal(t.C().wager.round, 2);
+  // 跳到同数轮（idx 12，每人 2 颗骰子），1 人时按两颗骰子是否相等判胜负
+  t.C().wager.idx = 12;
+  t.do(P['pc.a'], 'wager.vote', { choice: 'same', stake: 1 });
+  t.do(P['pc.a'], 'wager.roll', {});
+  const d = t.C().wager.dice['pc.a'];
+  assert.equal(d.length, 2);
+  assert.equal(t.hp('pc.a') > 19, d[0] === d[1]);
 });

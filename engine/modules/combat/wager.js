@@ -11,7 +11,7 @@ import * as H from './harm.js';
 export default {
   start(ctx, C, cfg) {
     C.goal = cfg.goal;
-    C.wager = { round: 0, idx: 0, phase: 'vote', votes: {}, ready: {}, bet: null, queue: [], cur: null, dice: {}, sums: {}, last: {}, start: {}, total: null };
+    C.wager = { round: 0, idx: 0, phase: 'vote', votes: {}, ready: {}, bet: null, queue: [], cur: null, dice: {}, sums: {}, last: {}, prevSums: {}, start: {}, total: null };
     H.opening(ctx);
     H.log(ctx, { t: 'art', k: 'open' });
     H.log(ctx, { t: 'say', k: 'open' });
@@ -61,7 +61,7 @@ export default {
       if (!W.ready) W.ready = {};
       if (W.ready[ctx.pc]) return { error: 'submitted' };
       W.ready[ctx.pc] = true;
-      if (H.pcsOf(ctx).every(pc => W.ready[pc])) return newRound(ctx, C);
+      if (living(ctx).every(pc => W.ready[pc])) return newRound(ctx, C);
     },
   },
   mayGamble: () => false,
@@ -89,7 +89,27 @@ export default {
 
 const cfg = ctx => H.cfgOf(ctx).wager;
 export const rnd = (ctx, C) => cfg(ctx).rounds[C.wager.idx];
-const living = ctx => H.pcsOf(ctx).filter(pc => !ctx.state.combat.down[pc]);
+export const living = ctx => H.pcsOf(ctx).filter(pc => !ctx.state.combat.down[pc]);
+
+// 任务系统按当前存活人数实时缩放的判定上下文（与玩家状态严格分开）
+export function taskCtx(ctx, C, R) {
+  const W = C.wager;
+  const alive = living(ctx), aliveCount = alive.length;
+  const diceEach = R.dice || 1, n = aliveCount * diceEach;
+  const prev = W.prevSums?.[diceEach] || null;
+  const last = prev ? alive.reduce((s, pc) => s + (prev[pc] || 0), 0)
+    : (aliveCount === H.pcsOf(ctx).length ? (W.last?.[diceEach] ?? null) : null);
+  return {
+    alive, aliveCount, diceEach, n, last,
+    bigAt: Math.floor(3.5 * n) + 1,
+    extLo: Math.floor(5 * n / 3),
+    extHi: Math.ceil(16 * n / 3),
+    six15: [2 * n, 5 * n],
+    mid: [3 * n, 4 * n],
+    three18: [n, 6 * n],
+    th: { t11: Math.ceil(11 * n / 3), t13: Math.ceil(13 * n / 3), t16: Math.ceil(16 * n / 3) },
+  };
+}
 // 这一回合轮到他时能不能自己定点数
 export const fixHook = (ctx, C, pc) => H.hooksOf(ctx, 'fix').find(h => h.pc === pc && h.at.includes(C.wager.idx) && H.owned(ctx, h)) || null;
 
@@ -127,26 +147,48 @@ function nextRoller(ctx, C) {
 
 function test(p, c) {
   if (p.any) return p.any.some(x => test(x, c));
-  const ref = v => (v === 'last' ? c.last : v);
-  if (p.gte != null && !(c.T >= p.gte)) return false;
-  if (p.lte != null && !(c.T <= p.lte)) return false;
+  const ref = v => {
+    if (v === 'last') return c.last;
+    if (v === 'bigAt') return c.bigAt;
+    if (v === 'bigMax') return c.bigAt - 1;
+    if (v === 'extLo') return c.extLo;
+    if (v === 'extHi') return c.extHi;
+    if (typeof v === 'string' && c.th?.[v] != null) return c.th[v];
+    return v;
+  };
+  if (p.gte != null && !(c.T >= ref(p.gte))) return false;
+  if (p.lte != null && !(c.T <= ref(p.lte))) return false;
   if (p.gt != null && !(c.T > ref(p.gt))) return false;
   if (p.lt != null && !(c.T < ref(p.lt))) return false;
   if (p.eq != null && !(c.T === ref(p.eq))) return false;
   if (p.odd && c.T % 2 !== 1) return false;
   if (p.even && c.T % 2 !== 0) return false;
-  if (p.between && !(c.T >= p.between[0] && c.T <= p.between[1])) return false;
-  if (p.in && !p.in.includes(c.T)) return false;
-  if (p.same && new Set(Object.values(c.sums)).size !== 1) return false;
+  if (p.between) {
+    const [lo, hi] = Array.isArray(p.between) ? p.between : c[p.between];
+    if (!(c.T >= lo && c.T <= hi)) return false;
+  }
+  if (p.in) {
+    const arr = Array.isArray(p.in) ? p.in : c[p.in];
+    if (!arr.includes(c.T)) return false;
+  }
+  if (p.same) {
+    const vals = Object.values(c.sums);
+    if (c.rolled.length === 1) {
+      const d = c.dice[c.rolled[0]] || [];
+      if (!(d.length === 2 && d[0] === d[1])) return false;
+    } else if (new Set(vals).size !== 1) return false;
+  }
   return true;
 }
 
 function settleRound(ctx, C) {
   const W = C.wager, R = rnd(ctx, C), rolled = Object.keys(W.dice);
+  const tc = taskCtx(ctx, C, R);
   const T = rolled.reduce((s, pc) => s + W.sums[pc], 0);
   W.total = T; W.phase = 'settle';
   H.log(ctx, { t: 'say', k: 'rolled', a: { dice: W.dice, n: T } });
-  const last = W.last[R.dice] ?? null;
+  if (!W.prevSums) W.prevSums = {};
+  W.prevSums[R.dice] = Object.fromEntries(rolled.map(pc => [pc, W.sums[pc]]));
   W.last[R.dice] = T;
   if (R.event) {
     const d = T % 2 === 1 ? R.event.odd : R.event.even;
@@ -160,7 +202,8 @@ function settleRound(ctx, C) {
     H.log(ctx, { t: 'banner', h: 'curseAll', v: 'ok' });
     for (const pc of rolled) H.addHp(ctx, pc, -H.hpOf(ctx, pc)); // 全员归零：手镯也救不了（原型）
   } else {
-    const B = W.bet, won = test(R.win[B.v], { T, last, sums: W.sums });
+    const B = W.bet, won = test(R.win[B.v], { ...tc, T, sums: W.sums, dice: W.dice, rolled });
+    H.log(ctx, { t: 'banner', h: won ? 'verdictWin' : 'verdictLose', v: 'ok', a: { n: T, v: B.v } });
     H.log(ctx, { t: 'say', k: won ? 'hit' : 'miss', a: { n: T, v: B.v } });
     for (const pc of rolled) {
       const paid = Math.min(B.stake, H.hpOf(ctx, pc));

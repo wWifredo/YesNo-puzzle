@@ -8,6 +8,7 @@ export default {
   theme: 'paper', // 界面风格：client/shared/style/paper.css
   bgm: 'source/bgm/三兄弟大冒险2-第一章BGM.mp3',
   scene: 'source/images/scene.jpg',
+  lobbyArt: 'source/images/willow.jpg',
   head: { t: '{title} · 第一章', sub: '密 室' }, // 原型的页眉
   // 主持人宣读稿（手册原文，原型主持人版照抄）：只发给主持人；at 是哪一段在哪一幕显示
   read: {

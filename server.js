@@ -6,11 +6,34 @@ const http = require("http"), fs = require("fs"), path = require("path"), os = r
 const { exec, spawn } = require("child_process");
 
 const PUB = path.join(__dirname, "apps", "desktop", "pages"), WIN = path.join(__dirname, "apps", "desktop", "win");
-const BUILD = (() => { try { const h = require("crypto").createHash("sha1"); for (const f of [__filename, path.join(PUB, "start.html"), path.join(PUB, "install.html")]) h.update(fs.readFileSync(f)); const wv = path.join(WIN, "JbsWindow.exe"); if (fs.existsSync(wv)) h.update(fs.readFileSync(wv)); return h.digest("hex").slice(0, 12); } catch { return "dev"; } })();
 const DATA = process.env.JBS_DATA || path.join(os.homedir(), ".jubensha-workshop");
 fs.mkdirSync(DATA, { recursive: true });
 const CFG_F = path.join(DATA, "config.json");
 const readJSON = (f, d) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return d; } };
+const BUILD_TIME = readJSON(path.join(__dirname, "apps", "desktop", "build.json"), {}).time || "";
+const BUILD = (() => {
+  try {
+    const h = crypto.createHash("sha1");
+    h.update(BUILD_TIME);
+    const files = [
+      __filename,
+      path.join(PUB, "start.html"), path.join(PUB, "install.html"),
+      path.join(WIN, "JbsWindow.exe"),
+      path.join(__dirname, "server", "index.js"),
+      path.join(__dirname, "server", "view.js"),
+      path.join(__dirname, "server", "combat-view.js"),
+      path.join(__dirname, "client", "shared", "app.js"),
+      path.join(__dirname, "client", "shared", "screens", "lobby.js"),
+      path.join(__dirname, "client", "shared", "screens", "gate.js"),
+      path.join(__dirname, "client", "shared", "screens", "combat.js"),
+      path.join(__dirname, "engine", "modules", "combat", "index.js"),
+      path.join(__dirname, "stories", "sanxiongdi", "ch4", "chapter.js"),
+      path.join(__dirname, "stories", "sanxiongdi", "ch4", "text.js"),
+    ];
+    for (const f of files) if (fs.existsSync(f)) h.update(fs.readFileSync(f));
+    return h.digest("hex").slice(0, 12);
+  } catch { return "dev"; }
+})();
 // 打包成 Windows exe 时没有黑窗口：日志写进数据目录
 const IS_GUI = !!process.pkg && process.platform === "win32";
 if (IS_GUI) {
@@ -24,7 +47,6 @@ if (IS_GUI) {
 const LOCAL = process.env.LOCALAPPDATA || path.join(os.homedir(), "AppData", "Local");
 const DEF_DIR = path.join(LOCAL, "剧本杀工坊"), PTR = path.join(DEF_DIR, "install.json"), EXE_NAME = "剧本杀工坊.exe";
 const UNINST = "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\JBSWorkshop";
-const BUILD_TIME = readJSON(path.join(__dirname, "apps", "desktop", "build.json"), {}).time || "";
 let installedNote = process.env.JBS_INSTALLED || "", MODE = "app", installHow = "";
 const installDir = () => { const d = readJSON(PTR, {}).dir; if (d && fs.existsSync(path.join(d, EXE_NAME))) return d; return fs.existsSync(path.join(DEF_DIR, EXE_NAME)) ? DEF_DIR : ""; };
 const verOf = dir => readJSON(path.join(dir, "version.json"), {}).time || "";
@@ -69,6 +91,7 @@ async function launcher() {
   return "install";
 }
 async function doInstall(dir, desktop, menu) {
+  await quitRunning();
   const exe = path.join(dir, EXE_NAME), existed = !!installDir();
   try { fs.mkdirSync(dir, { recursive:true }); } catch (e) { return { ok:false, code:["EPERM", "EACCES"].includes(e.code) ? "perm" : "mkdir" }; }
   let done = false, perm = false;
@@ -78,6 +101,7 @@ async function doInstall(dir, desktop, menu) {
   if (!done) return { ok:false, code:perm ? "perm" : "copy" };
   try { fs.writeFileSync(path.join(dir, "icon.ico"), fs.readFileSync(path.join(PUB, "icon.ico"))); } catch {}
   fs.writeFileSync(path.join(dir, "version.json"), JSON.stringify({ time:BUILD_TIME, build:BUILD }));
+  try { fs.unlinkSync(path.join(CLIENT_DIR, "ver.txt")); } catch {}
   try { fs.mkdirSync(DEF_DIR, { recursive:true }); fs.writeFileSync(PTR, JSON.stringify({ dir, desktop:!!desktop, menu:!!menu })); } catch {}
   await makeShortcuts(dir, desktop, menu); await registerUninstall(dir);
   installHow = existed ? "update" : "new"; return { ok:true, how:installHow, dir };
@@ -320,7 +344,7 @@ const handle = async (req, res) => {
     if (p === "/" || p === "/index.html") return go(isLocal(req) ? "/start" : "/game");
     if (p === "/start") return isLocal(req) ? serveStart(req, res) : go("/game");
     if (p === "/api/quit" && req.method === "POST") { if (!isLocal(req)) return json(res, 403, { code:"local_only" }); json(res, 200, { ok:true }); setTimeout(() => process.exit(0), 300); return; }
-    if (p === "/api/ping") return json(res, 200, { app:"jbs-workshop", build:BUILD });
+    if (p === "/api/ping") return json(res, 200, { app:"jbs-workshop", build:BUILD, ver:BUILD_TIME });
     if (p === "/api/live") return liveEvents(req, res, url);
     if (p === "/game" || p.startsWith("/game/")) { await gameReady; return game ? game.handle(req, res, url) : json(res, 503, { code:"game_unavailable" }); }
     if (p.startsWith("/api/")) {
@@ -344,7 +368,7 @@ server.on("error", async e => {
     // 已经开着一个工坊：直接打开它，不再起第二个
     let info = null; try { const r = await fetch(`http://127.0.0.1:${PORT}/api/ping`, { signal:AbortSignal.timeout(1500) }); info = await r.json(); } catch {}
     if (info?.app === "jbs-workshop") {
-      if (info.build === BUILD) { if (!process.env.JBS_NO_OPEN) openApp(`http://localhost:${PORT}/`, true); setTimeout(() => process.exit(0), 1500); return; }
+      if (info.build === BUILD && (info.ver || "") === BUILD_TIME) { if (!process.env.JBS_NO_OPEN) openApp(`http://localhost:${PORT}/`, true); setTimeout(() => process.exit(0), 1500); return; }
       if (!replaced.has(PORT)) { replaced.add(PORT); console.log("关闭旧版本工坊", info.build || "(旧)", "端口", PORT);
         try { await fetch(`http://127.0.0.1:${PORT}/api/quit`, { method:"POST", headers:{ "content-type":"application/json" }, body:"{}", signal:AbortSignal.timeout(2000) }); } catch {}
         for (let i = 0; i < 40; i++) { await new Promise(r => setTimeout(r, 150)); try { await fetch(`http://127.0.0.1:${PORT}/api/ping`, { signal:AbortSignal.timeout(400) }); } catch { break; } }
