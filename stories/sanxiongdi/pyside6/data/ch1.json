@@ -1,0 +1,2229 @@
+{
+ "id": "ch1",
+ "entry": {
+  "trapped": [
+   "pc.a",
+   "pc.b"
+  ],
+  "cards": [
+   "obj.pool",
+   "obj.wardrobe",
+   "obj.suitcase"
+  ]
+ },
+ "exit": {
+  "carry": [
+   "party.name",
+   "party.hp"
+  ]
+ },
+ "vote": {
+  "seconds": 10
+ },
+ "stages": [
+  {
+   "id": "ch1.intro",
+   "type": "gate",
+   "module": null
+  },
+  {
+   "id": "ch1.escape",
+   "type": "play",
+   "module": "combo"
+  },
+  {
+   "id": "ch1.intruder",
+   "type": "gate",
+   "module": null
+  },
+  {
+   "id": "ch1.hide",
+   "type": "play",
+   "module": "hide"
+  },
+  {
+   "id": "ch1.end",
+   "type": "gate",
+   "module": null
+  }
+ ],
+ "theme": "paper",
+ "scene": "source/images/scene.jpg",
+ "lobbyArt": "source/images/willow.jpg",
+ "head": {
+  "t": "{title} · 第一章",
+  "sub": "密 室"
+ },
+ "title": "三兄弟大冒险 2",
+ "seats": {
+  "pc.a": "角色一",
+  "pc.b": "角色二",
+  "pc.c": "角色三"
+ },
+ "pcs": [
+  {
+   "id": "pc.a",
+   "hp": 12
+  },
+  {
+   "id": "pc.b",
+   "hp": 13
+  },
+  {
+   "id": "pc.c",
+   "hp": 17
+  }
+ ],
+ "revive": {
+  "cost": 2,
+  "hp": 1,
+  "floor": 1
+ },
+ "system": {
+  "revive": "{pc}倒下了——同伴们凑了 2 点生命，把他拉了回来",
+  "rejected": "提案被拒绝",
+  "expired": "超时未表决，提案作废",
+  "gain": "获得：{card}",
+  "gone": "{card}消失",
+  "broken": "{card}已损坏",
+  "hp": "{pc} 生命 {delta}",
+  "free": "{pc} 已脱困",
+  "learn": "{pc} 获得技能「{skill}」",
+  "synergy": "合成！{pc} 获得「{skill}」",
+  "item": "{pc} 获得道具「{item}」",
+  "used": "{pc} 使用了「{item}」",
+  "lineDone": "{pc} 成为「{title}」",
+  "allDone": "三条个人线 · 完",
+  "tablet": "{pc} 得到一块石板 · {grade}级",
+  "tabletPlain": "{pc} 得到一块石板",
+  "confirmed": "{pc} 已经看完"
+ },
+ "cards": {
+  "pc.a": {
+   "id": "pc.a",
+   "kind": "pc",
+   "name": "{pc.a}",
+   "desc": "",
+   "img": ""
+  },
+  "pc.b": {
+   "id": "pc.b",
+   "kind": "pc",
+   "name": "{pc.b}",
+   "desc": "",
+   "img": ""
+  },
+  "pc.c": {
+   "id": "pc.c",
+   "kind": "pc",
+   "name": "{pc.c}",
+   "desc": "",
+   "img": ""
+  },
+  "obj.pool": {
+   "id": "obj.pool",
+   "kind": "obj",
+   "name": "水潭",
+   "desc": "一汪深水，看不见底",
+   "img": "source/images/card-pool.jpg"
+  },
+  "obj.suitcase": {
+   "id": "obj.suitcase",
+   "kind": "obj",
+   "name": "行李箱",
+   "desc": "标签还没摘的新箱子",
+   "img": "source/images/card-suitcase.jpg"
+  },
+  "obj.wardrobe": {
+   "id": "obj.wardrobe",
+   "kind": "obj",
+   "name": "衣柜",
+   "desc": "老式木衣柜，门关着",
+   "img": "source/images/card-wardrobe.jpg"
+  },
+  "obj.box": {
+   "id": "obj.box",
+   "kind": "obj",
+   "name": "木盒",
+   "desc": "从水底摸上来的盒子",
+   "img": "source/images/card-box.jpg"
+  },
+  "obj.monitor": {
+   "id": "obj.monitor",
+   "kind": "obj",
+   "name": "显示器",
+   "desc": "从水底搬上来的显示器",
+   "img": "source/images/card-monitor.jpg"
+  },
+  "obj.key": {
+   "id": "obj.key",
+   "kind": "obj",
+   "name": "钥匙",
+   "desc": "藏在行李箱里的钥匙",
+   "img": "source/images/card-key.jpg"
+  },
+  "obj.vase": {
+   "id": "obj.vase",
+   "kind": "obj",
+   "name": "花瓶",
+   "desc": "暗间里的花瓶",
+   "img": "source/images/card-vase.jpg"
+  },
+  "obj.cage": {
+   "id": "obj.cage",
+   "kind": "obj",
+   "name": "囚笼",
+   "desc": "暗间里的大铁笼",
+   "img": "source/images/card-cage.jpg"
+  },
+  "obj.computer": {
+   "id": "obj.computer",
+   "kind": "obj",
+   "name": "电脑",
+   "desc": "暗间里的台式电脑",
+   "img": "source/images/card-computer.jpg"
+  },
+  "obj.door": {
+   "id": "obj.door",
+   "kind": "obj",
+   "name": "大门",
+   "desc": "暗间墙上，锁着",
+   "img": "source/images/card-door.jpg"
+  },
+  "obj.heart": {
+   "id": "obj.heart",
+   "kind": "obj",
+   "name": "红水晶爱心",
+   "desc": "一颗红水晶，形状像心",
+   "img": "source/images/card-heart.jpg"
+  },
+  "note.first": {
+   "id": "note.first",
+   "kind": "obj",
+   "hint": {
+    "group": "letters",
+    "at": "first"
+   },
+   "name": "字条 · 首",
+   "desc": "第一个字母好像是 {hint}",
+   "img": "source/images/card-ticket.jpg"
+  },
+  "note.last": {
+   "id": "note.last",
+   "kind": "obj",
+   "hint": {
+    "group": "letters",
+    "at": "last"
+   },
+   "name": "字条 · 尾",
+   "desc": "最后一个字母好像是 {hint}",
+   "img": "source/images/card-ticket.jpg"
+  },
+  "clue.e": {
+   "id": "clue.e",
+   "kind": "clue",
+   "name": "纸条（E）",
+   "desc": "",
+   "img": "source/images/card-note-E.jpg"
+  },
+  "clue.c": {
+   "id": "clue.c",
+   "kind": "clue",
+   "name": "划痕（C）",
+   "desc": "",
+   "img": "source/images/card-note-C.jpg"
+  },
+  "clue.h": {
+   "id": "clue.h",
+   "kind": "clue",
+   "name": "屏幕（H）",
+   "desc": "",
+   "img": "source/images/card-note-H.jpg"
+  },
+  "clue.o": {
+   "id": "clue.o",
+   "kind": "clue",
+   "name": "纸条（O）",
+   "desc": "",
+   "img": "source/images/card-note-O.jpg"
+  }
+ },
+ "deckOrder": [
+  "obj.suitcase",
+  "obj.pool",
+  "obj.wardrobe",
+  "obj.box",
+  "obj.monitor",
+  "obj.key",
+  "obj.vase",
+  "obj.cage",
+  "obj.computer",
+  "obj.door",
+  "obj.heart",
+  "note.first",
+  "note.last"
+ ],
+ "tokenGroups": {
+  "letters": {
+   "values": [
+    "E",
+    "C",
+    "H",
+    "O"
+   ],
+   "lock": "lock.door"
+  }
+ },
+ "locks": {
+  "lock.suitcase": {
+   "id": "lock.suitcase",
+   "card": "obj.suitcase",
+   "code": "000",
+   "charset": "digits",
+   "onOpen": [
+    {
+     "free": {
+      "pc": "pc.a"
+     }
+    },
+    {
+     "flag": {
+      "flag": "ch1.suitcase-open"
+     }
+    },
+    {
+     "gain": {
+      "card": "obj.key"
+     }
+    }
+   ],
+   "title": "行 李 箱",
+   "hint": "新箱子，标签还没摘。",
+   "opened": {
+    "narr": "锁开了。箱盖掀起，你的同伴从里面坐起来，头发上还沾着一根线头。箱子夹层里，藏着一把钥匙。",
+    "big": {
+     "title": "同伴获救！",
+     "sub": "行李箱打开了——里面的同伴重获自由。"
+    }
+   }
+  },
+  "lock.door": {
+   "id": "lock.door",
+   "card": "obj.door",
+   "code": "ECHO",
+   "charset": "letters",
+   "onOpen": [
+    {
+     "flag": {
+      "flag": "ch1.door-open"
+     }
+    },
+    {
+     "stageDone": {}
+    }
+   ],
+   "title": "大 门",
+   "hint": "锁着。",
+   "opened": {
+    "narr": "四个字母按下去，门锁里传来一声脆响。门开了一条缝，外面的光漏进来，细细的一条。",
+    "cast": "大门已打开"
+   }
+  }
+ },
+ "lockFail": {
+  "cast": "密码不对"
+ },
+ "reach": {},
+ "combos": [
+  {
+   "pair": [
+    "pc.c",
+    "obj.pool"
+   ],
+   "variants": [
+    {
+     "id": "pool-c.deep",
+     "if": [
+      {
+       "has": {
+        "card": "obj.box"
+       }
+      },
+      {
+       "notHas": {
+        "card": "obj.monitor"
+       }
+      },
+      {
+       "trapped": {
+        "pc": "pc.b"
+       }
+      }
+     ],
+     "effects": []
+    },
+    {
+     "id": "pool-c.heavy",
+     "if": [
+      {
+       "has": {
+        "card": "obj.box"
+       }
+      },
+      {
+       "notHas": {
+        "card": "obj.monitor"
+       }
+      },
+      {
+       "free": {
+        "pc": "pc.b"
+       }
+      }
+     ],
+     "effects": []
+    },
+    {
+     "id": "pool-c.box",
+     "effects": [
+      {
+       "gain": {
+        "card": "obj.box"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "pair": [
+    "pc.a",
+    "obj.pool"
+   ],
+   "variants": [
+    {
+     "id": "pool-a",
+     "effects": [
+      {
+       "hp": {
+        "pc": "pc.a",
+        "delta": -1
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "pair": [
+    "pc.b",
+    "obj.pool"
+   ],
+   "variants": [
+    {
+     "id": "pool-b",
+     "effects": [
+      {
+       "gain": {
+        "card": "obj.monitor"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "pair": [
+    "obj.pool",
+    "obj.suitcase"
+   ],
+   "variants": [
+    {
+     "id": "pool-suitcase",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "pair": [
+    "obj.pool",
+    "obj.wardrobe"
+   ],
+   "variants": [
+    {
+     "id": "pool-wardrobe",
+     "effects": [
+      {
+       "hp": {
+        "pc": "actor",
+        "delta": -1
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "pair": [
+    "obj.monitor",
+    "obj.pool"
+   ],
+   "variants": [
+    {
+     "id": "pool-monitor",
+     "effects": [
+      {
+       "lose": {
+        "card": "obj.monitor",
+        "how": "gone"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "pair": [
+    "obj.computer",
+    "obj.pool"
+   ],
+   "variants": [
+    {
+     "id": "pool-computer",
+     "effects": [
+      {
+       "hp": {
+        "pc": "actor",
+        "delta": 1
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "pair": [
+    "obj.key",
+    "obj.pool"
+   ],
+   "variants": [
+    {
+     "id": "pool-key",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "pair": [
+    "obj.cage",
+    "obj.pool"
+   ],
+   "variants": [
+    {
+     "id": "pool-cage.b",
+     "if": {
+      "trapped": {
+       "pc": "pc.b"
+      }
+     },
+     "effects": [
+      {
+       "hp": {
+        "pc": "actor",
+        "delta": -2
+       }
+      }
+     ]
+    },
+    {
+     "id": "pool-cage",
+     "effects": [
+      {
+       "hp": {
+        "pc": "actor",
+        "delta": -1
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "pair": [
+    "obj.pool",
+    "obj.vase"
+   ],
+   "variants": [
+    {
+     "id": "pool-vase",
+     "effects": [
+      {
+       "hp": {
+        "pc": "actor",
+        "delta": -1
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "pair": [
+    "obj.box",
+    "obj.pool"
+   ],
+   "variants": [
+    {
+     "id": "pool-box",
+     "effects": [
+      {
+       "lose": {
+        "card": "obj.box",
+        "how": "gone"
+       }
+      },
+      {
+       "respawn": {
+        "card": "obj.box",
+        "after": 2,
+        "unlessToken": "E"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "pair": [
+    "pc.c",
+    "obj.suitcase"
+   ],
+   "variants": [
+    {
+     "id": "suitcase-c.open",
+     "if": {
+      "flag": {
+       "flag": "ch1.suitcase-open"
+      }
+     },
+     "effects": []
+    },
+    {
+     "id": "suitcase-c",
+     "effects": [
+      {
+       "openLock": {
+        "lock": "lock.suitcase"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "pair": [
+    "pc.a",
+    "obj.suitcase"
+   ],
+   "variants": [
+    {
+     "id": "suitcase-a",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "pair": [
+    "pc.b",
+    "obj.suitcase"
+   ],
+   "variants": [
+    {
+     "id": "mark-b",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "pair": [
+    "obj.monitor",
+    "obj.suitcase"
+   ],
+   "variants": [
+    {
+     "id": "suitcase-monitor",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "pair": [
+    "obj.computer",
+    "obj.suitcase"
+   ],
+   "variants": [
+    {
+     "id": "suitcase-computer",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "pair": [
+    "obj.key",
+    "obj.suitcase"
+   ],
+   "variants": [
+    {
+     "id": "suitcase-key",
+     "effects": [
+      {
+       "lose": {
+        "card": "obj.key",
+        "how": "gone",
+        "silent": true
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "pair": [
+    "obj.cage",
+    "obj.suitcase"
+   ],
+   "variants": [
+    {
+     "id": "suitcase-cage.b",
+     "if": {
+      "trapped": {
+       "pc": "pc.b"
+      }
+     },
+     "effects": [
+      {
+       "hp": {
+        "pc": "pc.b",
+        "delta": -1
+       }
+      }
+     ]
+    },
+    {
+     "id": "suitcase-cage",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "pair": [
+    "obj.suitcase",
+    "obj.wardrobe"
+   ],
+   "variants": [
+    {
+     "id": "suitcase-wardrobe",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "pair": [
+    "obj.suitcase",
+    "obj.vase"
+   ],
+   "variants": [
+    {
+     "id": "suitcase-vase",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "pair": [
+    "obj.box",
+    "obj.suitcase"
+   ],
+   "variants": [
+    {
+     "id": "suitcase-box",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "pair": [
+    "pc.c",
+    "obj.wardrobe"
+   ],
+   "variants": [
+    {
+     "id": "wardrobe-c.again",
+     "if": {
+      "has": {
+       "card": "obj.cage"
+      }
+     },
+     "effects": []
+    },
+    {
+     "id": "wardrobe-c",
+     "effects": [
+      {
+       "flag": {
+        "flag": "ch1.hidden-room"
+       }
+      },
+      {
+       "gain": {
+        "card": "obj.cage"
+       }
+      },
+      {
+       "gain": {
+        "card": "obj.vase"
+       }
+      },
+      {
+       "gain": {
+        "card": "obj.computer"
+       }
+      },
+      {
+       "gain": {
+        "card": "obj.door"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "pair": [
+    "pc.a",
+    "obj.wardrobe"
+   ],
+   "variants": [
+    {
+     "id": "wardrobe-a",
+     "effects": [
+      {
+       "token": {
+        "group": "letters",
+        "value": "C",
+        "card": "clue.c"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "pair": [
+    "pc.b",
+    "obj.wardrobe"
+   ],
+   "variants": [
+    {
+     "id": "mark-b",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "pair": [
+    "obj.monitor",
+    "obj.wardrobe"
+   ],
+   "variants": [
+    {
+     "id": "wardrobe-monitor",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "pair": [
+    "obj.computer",
+    "obj.wardrobe"
+   ],
+   "variants": [
+    {
+     "id": "wardrobe-computer",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "pair": [
+    "obj.key",
+    "obj.wardrobe"
+   ],
+   "variants": [
+    {
+     "id": "wardrobe-key.empty",
+     "if": {
+      "flag": {
+       "flag": "ch1.heart-taken"
+      }
+     },
+     "effects": []
+    },
+    {
+     "id": "wardrobe-key",
+     "effects": [
+      {
+       "flag": {
+        "flag": "ch1.heart-taken"
+       }
+      },
+      {
+       "gain": {
+        "card": "obj.heart"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "pair": [
+    "obj.cage",
+    "obj.wardrobe"
+   ],
+   "variants": [
+    {
+     "id": "wardrobe-cage.b",
+     "if": {
+      "trapped": {
+       "pc": "pc.b"
+      }
+     },
+     "effects": [
+      {
+       "hp": {
+        "pc": "actor",
+        "delta": -2
+       }
+      }
+     ]
+    },
+    {
+     "id": "wardrobe-cage",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "pair": [
+    "obj.vase",
+    "obj.wardrobe"
+   ],
+   "variants": [
+    {
+     "id": "wardrobe-vase",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "pair": [
+    "obj.box",
+    "obj.wardrobe"
+   ],
+   "variants": [
+    {
+     "id": "wardrobe-box",
+     "effects": [
+      {
+       "hp": {
+        "pc": "others",
+        "delta": -0.5
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "pair": [
+    "pc.a",
+    "obj.box"
+   ],
+   "variants": [
+    {
+     "id": "box-a",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "pair": [
+    "pc.c",
+    "obj.box"
+   ],
+   "variants": [
+    {
+     "id": "box-c",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "pair": [
+    "pc.b",
+    "obj.box"
+   ],
+   "variants": [
+    {
+     "id": "box-b.again",
+     "if": {
+      "token": {
+       "group": "letters",
+       "value": "E"
+      }
+     },
+     "effects": []
+    },
+    {
+     "id": "box-b",
+     "effects": [
+      {
+       "token": {
+        "group": "letters",
+        "value": "E",
+        "card": "clue.e"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "pair": [
+    "obj.box",
+    "obj.cage"
+   ],
+   "variants": [
+    {
+     "id": "box-cage.again",
+     "if": [
+      {
+       "trapped": {
+        "pc": "pc.b"
+       }
+      },
+      {
+       "token": {
+        "group": "letters",
+        "value": "E"
+       }
+      }
+     ],
+     "effects": []
+    },
+    {
+     "id": "box-cage.b",
+     "if": {
+      "trapped": {
+       "pc": "pc.b"
+      }
+     },
+     "effects": [
+      {
+       "token": {
+        "group": "letters",
+        "value": "E",
+        "card": "clue.e"
+       }
+      }
+     ]
+    },
+    {
+     "id": "box-cage",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "pair": [
+    "obj.box",
+    "obj.key"
+   ],
+   "variants": [
+    {
+     "id": "box-key",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "pair": [
+    "obj.box",
+    "obj.monitor"
+   ],
+   "variants": [
+    {
+     "id": "box-monitor",
+     "if": {
+      "token": {
+       "group": "letters",
+       "value": "H"
+      }
+     },
+     "effects": [
+      {
+       "lose": {
+        "card": "obj.monitor",
+        "how": "broken"
+       }
+      }
+     ]
+    },
+    {
+     "id": "box-monitor.noH",
+     "effects": [
+      {
+       "lose": {
+        "card": "obj.monitor",
+        "how": "broken"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "pair": [
+    "obj.box",
+    "obj.computer"
+   ],
+   "variants": [
+    {
+     "id": "box-computer",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "pair": [
+    "obj.box",
+    "obj.vase"
+   ],
+   "variants": [
+    {
+     "id": "box-vase",
+     "effects": [
+      {
+       "token": {
+        "group": "letters",
+        "value": "O",
+        "card": "clue.o"
+       }
+      },
+      {
+       "lose": {
+        "card": "obj.vase",
+        "how": "broken"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "pair": [
+    "pc.a",
+    "obj.computer"
+   ],
+   "variants": [
+    {
+     "id": "computer-broken",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "pair": [
+    "pc.c",
+    "obj.computer"
+   ],
+   "variants": [
+    {
+     "id": "computer-broken",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "pair": [
+    "pc.b",
+    "obj.computer"
+   ],
+   "variants": [
+    {
+     "id": "mark-b",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "pair": [
+    "obj.computer",
+    "obj.monitor"
+   ],
+   "variants": [
+    {
+     "id": "computer-monitor",
+     "effects": [
+      {
+       "flag": {
+        "flag": "ch1.computer-on"
+       }
+      },
+      {
+       "token": {
+        "group": "letters",
+        "value": "H",
+        "card": "clue.h"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "pair": [
+    "obj.computer",
+    "obj.key"
+   ],
+   "variants": [
+    {
+     "id": "computer-key",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "pair": [
+    "obj.cage",
+    "obj.computer"
+   ],
+   "variants": [
+    {
+     "id": "cage-computer.b",
+     "if": {
+      "trapped": {
+       "pc": "pc.b"
+      }
+     },
+     "effects": []
+    },
+    {
+     "id": "cage-computer",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "pair": [
+    "obj.computer",
+    "obj.vase"
+   ],
+   "variants": [
+    {
+     "id": "computer-vase.before",
+     "if": {
+      "notFlag": {
+       "flag": "ch1.computer-on"
+      }
+     },
+     "effects": [
+      {
+       "hp": {
+        "pc": "actor",
+        "delta": -1
+       }
+      },
+      {
+       "token": {
+        "group": "letters",
+        "value": "O",
+        "card": "clue.o"
+       }
+      },
+      {
+       "lose": {
+        "card": "obj.vase",
+        "how": "broken"
+       }
+      }
+     ]
+    },
+    {
+     "id": "computer-vase.done",
+     "if": {
+      "has": {
+       "card": "note.first"
+      }
+     },
+     "effects": []
+    },
+    {
+     "id": "computer-vase.after",
+     "effects": [
+      {
+       "gain": {
+        "card": "note.first"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "pair": [
+    "obj.cage",
+    "obj.key"
+   ],
+   "variants": [
+    {
+     "id": "cage-key.b",
+     "if": {
+      "trapped": {
+       "pc": "pc.b"
+      }
+     },
+     "effects": [
+      {
+       "free": {
+        "pc": "pc.b"
+       }
+      }
+     ]
+    },
+    {
+     "id": "cage-key",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "pair": [
+    "obj.key",
+    "obj.monitor"
+   ],
+   "variants": [
+    {
+     "id": "key-monitor",
+     "if": {
+      "token": {
+       "group": "letters",
+       "value": "H"
+      }
+     },
+     "effects": [
+      {
+       "lose": {
+        "card": "obj.monitor",
+        "how": "broken"
+       }
+      }
+     ]
+    },
+    {
+     "id": "key-monitor.noH",
+     "effects": [
+      {
+       "lose": {
+        "card": "obj.monitor",
+        "how": "broken"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "pair": [
+    "obj.key",
+    "obj.vase"
+   ],
+   "variants": [
+    {
+     "id": "key-vase",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "pair": [
+    "pc.b",
+    "obj.key"
+   ],
+   "variants": [
+    {
+     "id": "key-b",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "pair": [
+    "pc.a",
+    "obj.key"
+   ],
+   "variants": [
+    {
+     "id": "key-a",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "pair": [
+    "pc.c",
+    "obj.key"
+   ],
+   "variants": [
+    {
+     "id": "key-c",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "pair": [
+    "pc.a",
+    "obj.monitor"
+   ],
+   "variants": [
+    {
+     "id": "monitor-a",
+     "if": {
+      "token": {
+       "group": "letters",
+       "value": "H"
+      }
+     },
+     "effects": [
+      {
+       "lose": {
+        "card": "obj.monitor",
+        "how": "gone"
+       }
+      }
+     ]
+    },
+    {
+     "id": "monitor-a.noH",
+     "effects": [
+      {
+       "lose": {
+        "card": "obj.monitor",
+        "how": "gone"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "pair": [
+    "pc.b",
+    "obj.monitor"
+   ],
+   "variants": [
+    {
+     "id": "monitor-b",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "pair": [
+    "pc.c",
+    "obj.monitor"
+   ],
+   "variants": [
+    {
+     "id": "monitor-c",
+     "effects": [
+      {
+       "hp": {
+        "pc": "pc.c",
+        "delta": 1
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "pair": [
+    "obj.cage",
+    "obj.monitor"
+   ],
+   "variants": [
+    {
+     "id": "cage-monitor",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "pair": [
+    "obj.monitor",
+    "obj.vase"
+   ],
+   "variants": [
+    {
+     "id": "monitor-vase",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "pair": [
+    "pc.a",
+    "obj.vase"
+   ],
+   "variants": [
+    {
+     "id": "vase-a.again",
+     "if": {
+      "token": {
+       "group": "letters",
+       "value": "O"
+      }
+     },
+     "effects": []
+    },
+    {
+     "id": "vase-a",
+     "effects": [
+      {
+       "token": {
+        "group": "letters",
+        "value": "O",
+        "card": "clue.o"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "pair": [
+    "pc.b",
+    "obj.vase"
+   ],
+   "variants": [
+    {
+     "id": "mark-b",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "pair": [
+    "pc.c",
+    "obj.vase"
+   ],
+   "variants": [
+    {
+     "id": "vase-c",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "pair": [
+    "obj.cage",
+    "obj.vase"
+   ],
+   "variants": [
+    {
+     "id": "cage-vase.b",
+     "if": {
+      "trapped": {
+       "pc": "pc.b"
+      }
+     },
+     "effects": []
+    },
+    {
+     "id": "cage-vase",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "pair": [
+    "pc.a",
+    "obj.cage"
+   ],
+   "variants": [
+    {
+     "id": "cage-a.b",
+     "if": {
+      "trapped": {
+       "pc": "pc.b"
+      }
+     },
+     "effects": []
+    },
+    {
+     "id": "cage-a",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "pair": [
+    "pc.c",
+    "obj.cage"
+   ],
+   "variants": [
+    {
+     "id": "cage-c.b",
+     "if": {
+      "trapped": {
+       "pc": "pc.b"
+      }
+     },
+     "effects": []
+    },
+    {
+     "id": "cage-c",
+     "effects": [
+      {
+       "gain": {
+        "card": "note.last"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "pair": [
+    "pc.b",
+    "obj.cage"
+   ],
+   "variants": [
+    {
+     "id": "mark-b",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "pair": [
+    "pc.a",
+    "pc.b"
+   ],
+   "variants": [
+    {
+     "id": "ab",
+     "effects": [
+      {
+       "hp": {
+        "pc": "pc.a",
+        "delta": -1
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "pair": [
+    "pc.a",
+    "pc.c"
+   ],
+   "variants": [
+    {
+     "id": "ac.c",
+     "if": {
+      "actor": {
+       "pc": "pc.c"
+      }
+     },
+     "effects": []
+    },
+    {
+     "id": "ac",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "pair": [
+    "pc.b",
+    "pc.c"
+   ],
+   "variants": [
+    {
+     "id": "bc.c",
+     "if": {
+      "actor": {
+       "pc": "pc.c"
+      }
+     },
+     "effects": [
+      {
+       "hp": {
+        "pc": "pc.b",
+        "delta": 1
+       }
+      }
+     ]
+    },
+    {
+     "id": "bc",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "pair": [
+    "obj.heart",
+    "pc.a"
+   ],
+   "variants": [
+    {
+     "id": "heart.eat",
+     "effects": [
+      {
+       "hp": {
+        "pc": "pc.a",
+        "delta": 1
+       }
+      },
+      {
+       "lose": {
+        "card": "obj.heart",
+        "how": "gone"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "pair": [
+    "obj.heart",
+    "pc.b"
+   ],
+   "variants": [
+    {
+     "id": "heart.eat",
+     "effects": [
+      {
+       "hp": {
+        "pc": "pc.b",
+        "delta": 1
+       }
+      },
+      {
+       "lose": {
+        "card": "obj.heart",
+        "how": "gone"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "pair": [
+    "obj.heart",
+    "pc.c"
+   ],
+   "variants": [
+    {
+     "id": "heart.eat",
+     "effects": [
+      {
+       "hp": {
+        "pc": "pc.c",
+        "delta": 1
+       }
+      },
+      {
+       "lose": {
+        "card": "obj.heart",
+        "how": "gone"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "pair": [
+    "obj.door",
+    "*"
+   ],
+   "instant": true,
+   "variants": [
+    {
+     "id": "door",
+     "effects": [
+      {
+       "openLock": {
+        "lock": "lock.door"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "combosText": {
+  "combo.none": {
+   "narr": "什么都没有发生。"
+  },
+  "obj.box.returns": {
+   "narr": "木盒被水冲回了岸边。"
+  },
+  "pool-c.deep": {
+   "narr": "水太深了，凭你似乎无法获得。水底似乎有什么东西。"
+  },
+  "pool-c.heavy": {
+   "narr": "水底那个大家伙，得让力气大的人来搬。"
+  },
+  "pool-c.box": {
+   "narr": "水比看上去深。你的手在潭底摸到一个硬邦邦的盒子，抱起来，分量不轻。潭底更深处，似乎还沉着个更大的家伙。"
+  },
+  "pool-a": {
+   "narr": "他跳进了水里。水花响了好一阵，他一声没吭，最后是被人捞上来的。"
+  },
+  "pool-b": {
+   "narr": "你们两个一起使劲，那个大家伙终于离开水底，被拖上了岸，水淋了一地。"
+  },
+  "pool-suitcase": {
+   "narr": "行李箱被做成了一艘小船，还起了个名字。可惜还没出发，它就沉了。"
+  },
+  "pool-wardrobe": {
+   "narr": "搬衣柜的人手一滑，柜角磕在头上，眼前一黑。"
+  },
+  "pool-monitor": {
+   "narr": "脑子一抽，显示器被扔回了水潭，咕嘟咕嘟沉了下去。"
+  },
+  "pool-computer": {
+   "narr": "电脑被扔进水潭。不一会儿，水面浮起一个人影，开口问：你掉的是金电脑，还是银电脑？——你说了实话。他点点头，夸你诚实。"
+  },
+  "pool-key": {
+   "narr": "钥匙在水面上连跳三下，沉了。岸上的人表面夸你，背地里摇头。"
+  },
+  "pool-cage.b": {
+   "narr": "有人想把整只笼子浸进水潭。笼子里的人破口大骂，趁笼子倾斜咬了搬笼人一口。"
+  },
+  "pool-cage": {
+   "narr": "空笼子被扔进水潭。河神浮上来，问你掉的是金笼子还是银笼子。你刚说完实话，迎面就是一耳光。"
+  },
+  "pool-vase": {
+   "narr": "有人拿花瓶接了满满一瓶水，一口干掉，还招呼大家一起喝。到了晚上，他的肚子先投了降。"
+  },
+  "pool-box": {
+   "narr": "脑子一抽，木盒被扔回了水潭，沉了下去。"
+  },
+  "suitcase-c": {
+   "narr": "行李箱上了锁，是三位密码。箱子还很新，标签都没摘。"
+  },
+  "suitcase-c.open": {
+   "narr": "什么都没有发生。"
+  },
+  "suitcase-a": {
+   "narr": "他钻进行李箱里又钻出来：还是外面宽敞。"
+  },
+  "mark-b": {
+   "narr": "他绕着{it}嗅了又嗅，在上面留了个记号。具体有什么用，谁也不知道。"
+  },
+  "suitcase-monitor": {
+   "narr": "这个组合奇妙得让人沉默。有人小声建议：要不先去看看脑子。"
+  },
+  "suitcase-computer": {
+   "narr": "把电脑往行李箱边一靠——像是要出差。有人说：早点回来，顺便看看脑子。"
+  },
+  "suitcase-key": {
+   "narr": "脑子一抽，钥匙被放回了行李箱里，箱盖合上了。"
+  },
+  "suitcase-cage.b": {
+   "narr": "有人举起行李箱想砸开笼子——没砸中笼子，砸中了笼子里的人的脑壳。"
+  },
+  "suitcase-cage": {
+   "narr": "行李箱被锁进了空笼子里。看着它，大家莫名觉得安全多了。"
+  },
+  "suitcase-wardrobe": {
+   "narr": "行李箱被放进衣柜，顺手把整间屋子都打扫了。三个多小时之后，动手的人才想起来：这不是他的房间。"
+  },
+  "suitcase-vase": {
+   "narr": "花瓶被放进行李箱，有人打算拿它去鉴宝。旁边的人看了看瓶底的价格标签，劝他把钱省下来看看脑子。"
+  },
+  "suitcase-box": {
+   "narr": "看着木盒把别的东西锁在里面，有人于心不忍，决定让它也尝尝被锁的滋味——木盒被锁进了行李箱。"
+  },
+  "wardrobe-c": {
+   "narr": "衣柜底下有个按钮。衣柜无声地滑开，后面是一间小屋——笼子、花瓶，还有一台电脑。笼子里关着你的同伴。",
+   "cast": "暗间已打开",
+   "big": {
+    "title": "发现了同伴！",
+    "sub": "衣柜后的暗间里立着一座囚笼——失散的同伴，就关在里面。"
+   }
+  },
+  "wardrobe-c.again": {
+   "narr": "衣柜滑开着，暗间就在后面。"
+  },
+  "wardrobe-a": {
+   "narr": "他退后两步才看清——衣柜门上有人划了一个字母，划痕很旧：C。"
+  },
+  "wardrobe-monitor": {
+   "narr": "天才的组合！精彩的排列！能想到这个组合的人，智商异于常人——作者的崇拜，如约而至。",
+   "cast": "彩蛋：作者的崇拜"
+  },
+  "wardrobe-computer": {
+   "narr": "电脑被放进衣柜，按下了开机。什么都没发生。身后有人憋笑憋得脸都红了。"
+  },
+  "wardrobe-key": {
+   "narr": "钥匙打开了衣柜的暗格。里面躺着一颗红水晶做的心，捏在手里，心口跟着热了一下。"
+  },
+  "wardrobe-key.empty": {
+   "narr": "什么都没有发生。"
+  },
+  "wardrobe-cage.b": {
+   "narr": "有人觉得笼子关得还不够严实，把整只笼子锁进了衣柜。笼子里的人察觉意图，隔着栏杆咬了他一口。"
+  },
+  "wardrobe-cage": {
+   "narr": "有人觉得空笼子挺可爱，从衣柜里拿了件衣服给它穿上——并不合身。"
+  },
+  "wardrobe-vase": {
+   "narr": "有人觉得花瓶挺可爱，从衣柜里拿了件衣服给它穿上——并不合身。身后的人默默决定离他远点。"
+  },
+  "wardrobe-box": {
+   "narr": "木盒被放进衣柜。放的人高傲地讲了个冷笑话，旁边的同伴冻感冒了。"
+  },
+  "box-a": {
+   "narr": "他用尽了全力，木盒纹丝不动。这盒子不是靠蛮力开的——至少不是他的蛮力。"
+  },
+  "box-c": {
+   "narr": "他用尽了全力，木盒纹丝不动。看来得找个牙口好的。"
+  },
+  "box-b": {
+   "narr": "木盒递到他面前。他凑上去，咔地一声咬开了——里面躺着一张纸条：E。"
+  },
+  "box-b.again": {
+   "narr": "什么都没有发生。"
+  },
+  "box-cage.b": {
+   "narr": "木盒被递到笼子边。笼子里的人接过去，咔地一声咬开了——里面躺着一张纸条：E。"
+  },
+  "box-cage.again": {
+   "narr": "什么都没有发生。"
+  },
+  "box-cage": {
+   "narr": "木盒被关进了空笼子。关它的人还放了狠话，不许任何人放它出来。"
+  },
+  "box-key": {
+   "narr": "钥匙插进木盒，型号对不上。看来这盒子不是用常规方式打开的。"
+  },
+  "box-monitor": {
+   "narr": "木盒抡起来砸向显示器——显示器碎了。"
+  },
+  "box-computer": {
+   "narr": "什么都没有发生。辛苦了。（作者：这个组合，我真没想到怎么编。）"
+  },
+  "box-vase": {
+   "narr": "花瓶抡向木盒——木盒没事，花瓶碎了。碎片里躺着一个字母：O。"
+  },
+  "computer-broken": {
+   "narr": "他想打开电脑，折腾了半天：电脑是坏的，他也不会修。"
+  },
+  "computer-monitor": {
+   "narr": "检查之后发现，电脑没问题，坏的是屏幕。换上显示器，屏幕亮了起来——黑底上只有一个白字：H。"
+  },
+  "computer-key": {
+   "narr": "钥匙被插进电脑。什么都没有发生。"
+  },
+  "cage-computer.b": {
+   "narr": "电脑被递进笼子，给里面的人解闷。他对着黑屏，陷入了沉思。"
+  },
+  "cage-computer": {
+   "narr": "电脑被关进空笼子。这件杰作被命名为：赛博监狱。"
+  },
+  "computer-vase.before": {
+   "narr": "有人记得小时候电视没信号就要拍一拍，于是拿花瓶砸向电脑——花瓶碎了，手也划破了。碎片里躺着一个字母：O。"
+  },
+  "computer-vase.after": {
+   "narr": "他把花瓶摆到电脑旁边。屏幕的光照进瓶身——瓶子里面，藏着一张字条。"
+  },
+  "computer-vase.done": {
+   "narr": "花瓶还摆在电脑旁边。字条已经拿走了。"
+  },
+  "cage-key.b": {
+   "narr": "钥匙转了两圈，笼门弹开。你的同伴钻出来，先抖了抖身上的灰。",
+   "big": {
+    "title": "同伴获救！",
+    "sub": "囚笼打开了——同伴重获自由。"
+   }
+  },
+  "cage-key": {
+   "narr": "空笼子被重新锁上了。锁它的人很满意。"
+  },
+  "key-monitor": {
+   "narr": "有人试图用钥匙撬开显示器——显示器坏了。"
+  },
+  "key-vase": {
+   "narr": "有人试图用钥匙打开花瓶。旁人决定改天带他去看看脑子。"
+  },
+  "key-b": {
+   "narr": "他把钥匙含在了嘴里——从小就有的毛病。"
+  },
+  "key-a": {
+   "narr": "他拿钥匙挠了挠后背，很舒爽。"
+  },
+  "key-c": {
+   "narr": "他掂了掂钥匙：这应该是用来打开某扇门的。"
+  },
+  "monitor-a": {
+   "narr": "看着别人辛苦搬上来的显示器，有人觉得它太出风头，把它砸了。"
+  },
+  "monitor-b": {
+   "narr": "他研究了半天：这台显示器居然是防水的，很高级。"
+  },
+  "monitor-c": {
+   "narr": "他从显示器的反光里看了看自己的脸，心情大好。"
+  },
+  "cage-monitor": {
+   "narr": "显示器被关进空笼子。有人认为，这就是它的正确用法。"
+  },
+  "monitor-vase": {
+   "narr": "冥冥之中有个声音说：去试试显示器和衣柜。",
+   "cast": "获得提醒：显示器 ＋ 衣柜"
+  },
+  "vase-a": {
+   "narr": "他把脑袋探进花瓶里——瓶身深处，有一个字母：O。"
+  },
+  "vase-a.again": {
+   "narr": "什么都没有发生。"
+  },
+  "vase-c": {
+   "narr": "他把花瓶翻来覆去看了半天，没看出什么玄机。看来得让别人试试。"
+  },
+  "cage-vase.b": {
+   "narr": "花瓶被递进笼子。里面的人一脸疑惑——递花瓶的人贴心地解释：人有三急，关键时刻可以不丢体面。他感动坏了。"
+  },
+  "cage-vase": {
+   "narr": "花瓶被关进空笼子。除了嘲笑，什么都没发生。"
+  },
+  "cage-a.b": {
+   "narr": "他看着笼子里的人，哈哈大笑：小样，还困着呐？"
+  },
+  "cage-c.b": {
+   "narr": "他蹲在笼子边：别急，伙计，我们会想办法救你出去的！"
+  },
+  "cage-a": {
+   "narr": "他把自己关进了空笼子，哈哈大笑：真好玩！嘿嘿，到你们救我了！"
+  },
+  "cage-c": {
+   "narr": "他在笼子下面仔细检查——底下压着一张字条。"
+  },
+  "ab": {
+   "narr": "一个嘲笑对方身材不健身，另一个一点就着。两人打了起来——挑事的那个惨败。"
+  },
+  "ac": {
+   "narr": "他看着同伴哈哈大笑：你长得真奇怪啊！同伴并没有理会他。"
+  },
+  "ac.c": {
+   "narr": "「现在还不是松懈的时候，要努力呀！」被劝的人撇撇嘴，腹诽道：真是个装货。"
+  },
+  "bc": {
+   "narr": "「嘿！谢谢你救我出来。」「没事的！我们一起弄清，我们为什么会在这里，才是关键！」"
+  },
+  "bc.c": {
+   "narr": "「伙计，我看你骨骼精奇，不如教你一套强身健体的方式如何？」对方开心地学了，身上添了力气。"
+  },
+  "box-monitor.noH": {
+   "narr": "木盒抡起来砸向显示器——显示器碎了。",
+   "cast": "显示器没了，那个字母只能靠猜了"
+  },
+  "key-monitor.noH": {
+   "narr": "有人试图用钥匙撬开显示器——显示器坏了。",
+   "cast": "显示器没了，那个字母只能靠猜了"
+  },
+  "monitor-a.noH": {
+   "narr": "看着别人辛苦搬上来的显示器，有人觉得它太出风头，把它砸了。",
+   "cast": "显示器没了，那个字母只能靠猜了"
+  },
+  "heart.eat": {
+   "narr": "他把红水晶吃了下去，身上添了些力气。"
+  },
+  "door": {
+   "narr": ""
+  }
+ },
+ "refused": {
+  "self-trapped": {
+   "cast": "被困中，无法行动"
+  },
+  "not-own": {
+   "cast": "请选择自己的角色"
+  }
+ },
+ "tokensText": {
+  "letters": {
+   "big": {
+    "title": "线索集齐！",
+    "sub": "E、C、H、O——四个字母凑齐了。大门的密码，就藏在这四个字母里。"
+   }
+  }
+ },
+ "hostNotes": {},
+ "read": {
+  "sections": {
+   "room": {
+    "t": "【密室 · 开场】",
+    "p": "你们醒来后发现被困在一个密室当中，你好像听到了有人在哭泣，密室的布局很奇怪，有一汪水潭、一个行李箱、一个衣柜。欢迎来到三兄弟大冒险2。",
+    "note": "目前角色A、角色B 无法行动，由角色C 与主持人对话触发关键词，拯救伙伴并逃脱。玩法：道具+道具可以组合关键词，人+道具也可以；某人单独提到某道具，也算人+道具。玩家死亡时，其他玩家可共消耗 2 点生命值复活该玩家，复活后生命值 1。"
+   },
+   "hide": {
+    "t": "【藏匿 · 开场】",
+    "p": "你们刚准备逃走，外面传来了脚步声，一个黑色兜帽拿着一把你从未见过的武器向房间内走来，你认为来者不善，决定先藏起来。",
+    "note": "玩法：藏匿在一个区域，黑色兜帽将进行区域摧毁，若你身在其中，生命值 −1；共 8 处藏身区域，共 5 次攻击；区域被摧毁后重新选择；区域并无区别，玩家可藏在同一区域；一次未被攻击到的玩家获得生命值 +3。本桌流程：玩家选位并锁定后，由主持人选择砸点。"
+   },
+   "hideEnd": {
+    "t": "【藏匿 · 结束语】",
+    "p": "兜帽男见找不到你们了，也没仔细搜索，自顾自地说了一句：该来的逃不掉，我找不找得到你，你也在这里了，而后消失不见。"
+   }
+  },
+  "at": {
+   "ch1.intro": [
+    "room"
+   ],
+   "ch1.escape": [
+    "room"
+   ],
+   "ch1.intruder": [
+    "hide"
+   ],
+   "ch1.hide": [
+    "hide",
+    "hideEnd"
+   ],
+   "ch1.end": [
+    "hideEnd"
+   ]
+  }
+ },
+ "gates": {
+  "ch1.intro": {
+   "btn": "开 始 游 戏",
+   "all": [
+    {
+     "t": "醒来时，屋里只有一潭水、一只行李箱、一座衣柜。"
+    },
+    {
+     "t": "远处有人在哭。"
+    }
+   ],
+   "host": "只有角色三能动。角色一在行李箱里，角色二在暗间的囚笼里。"
+  },
+  "ch1.intruder": {
+   "btn": "开 始",
+   "all": [
+    {
+     "t": "门开了一条缝，外面的光漏进来。"
+    },
+    {
+     "t": "脚步声。一个黑兜帽的男人走了进来，手里拿着从没见过的武器。"
+    }
+   ]
+  },
+  "ch1.end": {
+   "btn": "继 续",
+   "all": [
+    {
+     "t": "该来的逃不掉，我找不找得到你，你也在这里了。"
+    },
+    {
+     "t": "—— 第一章 · 完 ——",
+     "small": true
+    }
+   ]
+  }
+ },
+ "hide": {
+  "spots": [
+   "spot.pool",
+   "spot.wardrobe",
+   "spot.room",
+   "spot.cage",
+   "spot.desk",
+   "spot.corner",
+   "spot.vase",
+   "spot.suitcase"
+  ],
+  "rounds": 5,
+  "hit": -1,
+  "bonus": 3,
+  "spotsText": {
+   "spot.pool": {
+    "name": "水潭",
+    "img": "source/images/pool.jpg",
+    "smashed": "source/images/smash-pool.jpg"
+   },
+   "spot.wardrobe": {
+    "name": "衣柜",
+    "img": "source/images/wardrobe.jpg",
+    "smashed": "source/images/smash-wardrobe.jpg"
+   },
+   "spot.room": {
+    "name": "小房间",
+    "img": "source/images/room.jpg",
+    "smashed": "source/images/smash-room.jpg"
+   },
+   "spot.cage": {
+    "name": "囚笼",
+    "img": "source/images/cage.jpg",
+    "smashed": "source/images/smash-cage.jpg"
+   },
+   "spot.desk": {
+    "name": "电脑桌",
+    "img": "source/images/computer.jpg",
+    "smashed": "source/images/smash-desk.jpg"
+   },
+   "spot.corner": {
+    "name": "墙角",
+    "img": "source/images/corner.jpg",
+    "smashed": "source/images/smash-corner.jpg"
+   },
+   "spot.vase": {
+    "name": "花瓶",
+    "img": "source/images/vase.jpg",
+    "smashed": "source/images/smash-vase.jpg"
+   },
+   "spot.suitcase": {
+    "name": "行李箱",
+    "img": "source/images/suitcase.jpg",
+    "smashed": "source/images/smash-suitcase.jpg"
+   }
+  },
+  "hammer": "source/images/hammer.png",
+  "lines": {
+   "start": "你们屏住呼吸，各自找地方藏起来。",
+   "ready": "都藏好了。他举起了手里的东西。",
+   "sweep": "他的目光扫过屋子……",
+   "hit": "{spot}被砸得粉碎——{who}被砸中了。",
+   "miss": "{spot}被砸得粉碎。里面没有人。",
+   "again": "他环视四周，又举起了手里的东西。",
+   "gone": "他转了一圈，什么也没找到，影子一样消失了。"
+  },
+  "pop": {
+   "hit": "砸中了 {who}！",
+   "miss": "里面空空如也"
+  }
+ }
+}
