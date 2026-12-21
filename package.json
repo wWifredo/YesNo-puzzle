@@ -2,27 +2,26 @@
   "name": "game-table",
   "version": "1.0.0",
   "private": true,
-  "description": "剧本杀工坊：本地运行的《三兄弟大冒险2》联网版（主持人和玩家分开）",
-  "main": "server.js",
-  "bin": "server.js",
+  "description": "龟探社 · 真人主持的海龟汤推理游戏",
+  "main": "soup/desktop.js",
+  "bin": "soup/desktop.js",
   "scripts": {
-    "start": "node server.js",
+    "start": "node soup/desktop.js",
+    "legacy": "node server.js",
     "test": "node --test \"tests/**/*.test.js\"",
-    "exe": "node apps/desktop/build/stamp.js && npx -y @yao-pkg/pkg@6.25.0 . --targets node22-win-x64 --no-bytecode --public-packages \"*\" --public --compress GZip --output dist/GameTable.exe && python3 apps/desktop/build/gui_exe.py dist/GameTable.exe"
+    "exe": "npx -y @yao-pkg/pkg@6.25.0 . --targets node22-win-x64 --no-bytecode --public-packages \"*\" --public --compress GZip --output dist/GameTable.exe && python apps/desktop/build/gui_exe.py dist/GameTable.exe"
   },
   "pkg": {
     "assets": [
-      "apps/desktop/pages/**/*",
+      "soup/web/**/*",
+      "soup/packs/*.json",
       "apps/desktop/win/**/*",
-      "apps/desktop/build.json",
-      "server/**/*",
-      "engine/**/*",
-      "client/**/*",
-      "stories/**/*.js",
-      "stories/**/package.json",
-      "stories/**/source/images/**/*",
-      "stories/**/source/images-b64/**/*",
-      "stories/**/source/bgm/**/*"
+      "apps/desktop/pages/icon.ico",
+      "engine/package.json",
+      "engine/modules/soup.js"
     ]
+  },
+  "dependencies": {
+    "qrcode-generator": "2.0.4"
   }
 }
