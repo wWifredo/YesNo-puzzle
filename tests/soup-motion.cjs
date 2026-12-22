@@ -20,15 +20,24 @@ async function run() {
     page.setDefaultTimeout(5000);
     const host = async (cmd,body) => {
       table.save(true,null,cmd,{id,...body});
-      await page.evaluate(()=>sync(true));
+      await page.evaluate(async () => (await import('/connection.js')).sync(true));
     };
     await page.goto('http://127.0.0.1:'+port);
     await page.fill('#code',code);
     await page.fill('#name','小满');
     await page.click('#join button');
     await page.waitForSelector('#scene.opening');
-    await page.click('#question');
+    for (const [width,height] of [[568,320],[844,390],[390,844]]) {
+      await page.setViewportSize({width,height});
+      await page.waitForFunction(()=>{
+        const card=document.querySelector('.opening .splash')?.getBoundingClientRect();
+        return card && card.top>=0 && card.left>=0 && card.bottom<=innerHeight && card.right<=innerWidth;
+      });
+    }
+    await page.touchscreen.tap(195,422);
     assert.equal(await page.locator('#scene').count(),0);
+    assert.ok(await page.isVisible('.case-title'));
+    await page.click('#question');
     await page.fill('#question','输入中的草稿');
     await host('advance',{act:1});
     assert.equal(await page.locator('#scene').count(),0);
@@ -41,10 +50,24 @@ async function run() {
       await page.fill('#question','第'+qid+'问？');
       await page.click('#ask button');
       await page.waitForSelector('#q'+qid+' .pending');
+      await page.click('[data-act=catchUp]');
       await host('answer',{qid,answer});
       const sel = '#q'+qid+' .react .ans';
       await page.waitForSelector(sel);
+      assert.equal(await page.locator('#q'+qid+' .react').evaluate(el=>getComputedStyle(el,'::before').animationName),'answerStreak');
+      assert.equal(await page.locator(sel+' .medal').count(),1);
+      assert.equal(await page.locator('.face').count(),0);
       assert.equal(await page.locator(sel).evaluate(el=>getComputedStyle(el).animationName),['approve','reject','aside'][i]);
+      for (const parent of [sel,'#reel .reply'+i]) {
+        const strokes = await page.locator(parent+' .answer-mark').evaluate(svg=>
+          [...svg.children].map(el=>[getComputedStyle(el).animationName,getComputedStyle(el).animationDelay]));
+        assert.deepEqual(strokes,[
+          [['draw','0.24s']],
+          [['draw','0.24s'],['draw','0.47s']],
+          [['offTrack','0.18s'],['dotHop','0.63s'],['dotHop','0.77s'],['dotHop','0.91s']]
+        ][i]);
+      }
+      await page.click('[data-act=catchUp]');
     }
     await host('hint',{index:0,qid:3});
     await page.waitForSelector('.hint.found');
@@ -56,6 +79,8 @@ async function run() {
     assert.match(await page.inputValue('#note'),/第3问/);
     await page.reload();
     await page.waitForSelector('#q3 .ans');
+    assert.equal(await page.locator('.ans .answer-mark *').evaluateAll(nodes=>
+      nodes.every(el=>getComputedStyle(el).animationName==='none')),true);
     assert.equal(await page.locator('#scene,.react,.found,.collect,.mine,.incoming').count(),0);
     await page.emulateMedia({reducedMotion:'reduce'});
     await host('advance',{act:3});

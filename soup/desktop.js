@@ -8,7 +8,7 @@ const { serve } = require('./http');
 function fail(message) {
   console.error(message);
   spawnSync('powershell.exe', ['-NoProfile','-Command',
-    "Add-Type -AssemblyName PresentationFramework; [System.Windows.MessageBox]::Show($env:SOUP_ERROR, '龟探社')"],
+    "Add-Type -AssemblyName PresentationFramework; [System.Windows.MessageBox]::Show($env:SOUP_ERROR, '疑案放映社')"],
     { windowsHide:true, env:{...process.env,SOUP_ERROR:message} });
   process.exit(1);
 }
@@ -34,4 +34,4 @@ async function run() {
     process.exit(0);
   });
 }
-run().catch(e => fail(e.code === 'EADDRINUSE' ? '玩家端口已被占用，请检查是否已经打开龟探社，或设置 WAN_PORT。' : '无法启动，请检查存档、目录权限和端口设置。'));
+run().catch(e => fail(e.code === 'EADDRINUSE' ? '玩家端口已被占用，请检查是否已经打开疑案放映社，或设置 WAN_PORT。' : '无法启动，请检查存档、目录权限和端口设置。'));

@@ -1,0 +1,339 @@
+/* 开场先读画面，再让斜切的特写带出汤面。事件结束或跳过就移除 #scene。 */
+#scene{
+  --accent:var(--ink-fx,var(--sun));--night:#0c172d;
+  overflow:clip;isolation:isolate;z-index:8;background:none;pointer-events:auto;cursor:pointer;
+}
+#scene.opening{--flip:.95s 2.91s cubic-bezier(.4,.03,.43,.98) both;animation:openSequence 5.2s both}
+#scene.chapter{animation:turnSequence 3.8s both}
+#scene.critical{animation:evidenceSequence 3.8s both}
+#scene.ending{animation:closeSequence 3.7s both}
+.backprint,.rip{position:absolute;inset:0;pointer-events:none;z-index:-1}
+.backprint{
+  background:radial-gradient(ellipse at center,#0d193554 0%,#08142dda 95%),
+    radial-gradient(#cbdffe49 1px,transparent 1.7px) 0 0/6px 6px,
+    linear-gradient(#0d18397a,#0d1839a3),var(--panel,none) center/cover,var(--night)}
+.backprint:before,.backprint:after{content:"";position:absolute;inset:0;background:var(--accent);
+  clip-path:polygon(0 0,59% 0,23% 3%,34% 4%,0 8%);
+  animation:inkEdge .64s cubic-bezier(.17,.91,.19,1) backwards}
+.backprint:after{rotate:180deg;animation-delay:.09s}
+.rip:before,.rip:after{content:"";position:absolute;inset:-4%;background:
+  repeating-linear-gradient(112deg,#0c1b3580 0 9px,transparent 10px 17px),var(--ink);
+  clip-path:polygon(0 0,60% 0,51% 41%,55% 35%,41% 100%,0 100%);
+  animation:tearWest .66s cubic-bezier(.68,0,.21,1) both}
+.rip:after{rotate:180deg;animation-name:tearEast}
+#scene.opening .backprint{animation:recede 3.86s both}
+#scene.opening .splash{animation:openCard 5.2s both}
+#scene.opening .shot .art{animation:pushIn 3.45s ease-in-out both}
+#scene.opening .splash-copy strong{animation:inkTitle .55s .24s both}
+#scene.opening .splash-copy small{animation:writeAcross .5s .58s both}
+#scene.opening .splash-copy span{animation-delay:.45s}
+#scene.opening .shot:after{animation-delay:.11s}
+#scene .splash{filter:drop-shadow(-6px 8px 0 var(--accent))}
+@keyframes inkEdge{from{transform:translateX(-82%)}}
+@keyframes tearWest{0%,14%{translate:0}100%{translate:-65% 0}}
+@keyframes tearEast{0%,14%{translate:0}100%{translate:65% 0}}
+@keyframes openSequence{0%,74%{opacity:1;pointer-events:auto}75%,100%{opacity:0;pointer-events:none}}
+@keyframes recede{from{transform:scale(1.13)}to{transform:scale(1)}}
+@keyframes pushIn{from{transform:scale(1.01)}52%{transform:scale(1.13)}85%,100%{transform:scale(1.24)}}
+@keyframes inkTitle{0%{opacity:0;transform:skewX(-14deg) translateY(35%) scale(1.42)}
+  54%{opacity:1;transform:skewX(-7deg) scale(.96)}}
+@keyframes writeAcross{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+@keyframes openCard{
+  0%{transform:translate(16vw,7vh) rotate(9deg) scale(.66);opacity:0}
+  9%{transform:rotate(-4deg) scale(1.015);opacity:1}
+  14%,31%{transform:rotate(-3deg) scale(1)}
+  40%{transform:rotate(-1deg) scale(1.065)}
+  54%,100%{transform:rotate(-3deg) scale(1)}
+}
+
+/* 整张纸沿 45° 折线移动，正面反向抵消位移，让原画保持在原处。 */
+.turn-sheet{position:absolute;inset:0;clip-path:polygon(0 0,calc(100% + 100dvh) 0,0 calc(100% + 100vw));
+  animation:turnPaper var(--flip)}
+.turn-face{position:absolute;inset:0;display:grid;place-items:center;isolation:isolate;
+  animation:holdFace var(--flip)}
+.fold-back{position:absolute;left:100%;top:100%;width:100dvh;height:100vw;z-index:2;
+  background:radial-gradient(#17264226 1.1px,transparent 1.5px) 0 0/6px 6px,
+    linear-gradient(135deg,var(--accent),transparent 34%),var(--paper);
+  box-shadow:inset 0 0 0 4px var(--night),inset 0 0 0 11px var(--paper),inset 0 0 0 14px var(--night),
+    -6px -8px 22px #06132977;
+  animation:turnPaper var(--flip)}
+.fold-back svg{position:absolute;top:6vmin;left:6vmin;rotate:-14deg;width:16vmin;height:16vmin;
+  padding:2.3vmin;border:.9vmin double var(--night);border-radius:50%;opacity:.72}
+/* 折痕贴着裁边走，阴影投到下一页。 */
+.crease{position:absolute;left:0;top:0;width:200%;height:200%;pointer-events:none;
+  background:linear-gradient(135deg,transparent calc(50% - 12vmin),#ba853530 calc(50% - 9vmin),
+    #fffef6e6 calc(50% - 5vmin),#e7d2a9 calc(50% - 1.6vmin),#a68a6b calc(50% - 4px),
+    var(--night) calc(50% - 2px) 50%,#08152b66 50.05%,transparent calc(50% + 7vmin));
+  animation:turnCrease var(--flip)}
+@keyframes turnCrease{
+  from{opacity:0;transform:translate(0,0)}
+  7%,94%{opacity:1}
+  to{opacity:0;transform:translate(-50%,-50%)}
+}
+@keyframes turnPaper{to{transform:translate(-100%,-100%)}}
+@keyframes holdFace{to{transform:translate(100%,100%)}}
+
+/* 插画按最终尺寸排在纸下，翻页退净才出字。 */
+.table.introduced,.table.introduced .case,.table.introduced .case-art .art,.table.introduced .chat{animation:none}
+#app:has(>.opening){--read-at:3.94s}
+#app:has(>.opening) :is(header,.case-copy){animation:revealPaper .25s var(--read-at) backwards}
+#app:has(>.opening) .case-art .ribbon{animation:stamp .36s var(--read-at) backwards}
+#app:has(>.opening) .case-title{animation:writeAcross .32s var(--read-at) backwards}
+#app:has(>.opening) .surface{animation:printLines .62s calc(var(--read-at) + .22s) steps(var(--rows,4),end) backwards}
+#app:has(>.opening) #act{animation:arrive .32s 4.56s backwards}
+#app:has(>.opening) .chat{animation:openDesk .58s 4.58s cubic-bezier(.24,.85,.24,1) backwards}
+#app:has(>.opening) .side{animation:openSheet .47s 4.68s ease-out backwards}
+#app:has(>.opening) .chat-head{animation:writeAcross .32s 4.74s backwards}
+#app:has(>.opening) #bottom{animation:arrive .31s 4.84s backwards}
+#app:has(>.opening) .chat .detective{animation:impact .45s 4.72s backwards}
+@keyframes revealPaper{from{opacity:0;visibility:hidden}}
+@keyframes openSheet{from{clip-path:polygon(0 0,0 0,0 100%,0 100%)}to{clip-path:polygon(0 0,113% 0,100% 100%,0 100%)}}
+@keyframes openDesk{from{clip-path:polygon(0 0,100% 0,100% 0,0 0)}to{clip-path:polygon(0 0,100% 0,100% 100%,0 137%)}}
+@keyframes printLines{from{clip-path:inset(0 0 100%)}to{clip-path:inset(0)}}
+
+/* 通用题包的胶片放大镜和标题各自入画。 */
+.rush-cut{
+  position:absolute;inset:50% -7% auto;height:clamp(155px,min(28vw,37dvh),420px);
+  translate:0 -50%;rotate:-5deg;isolation:isolate;
+  --cut-in:1.76s;--cut-time:1.45s;
+  animation:slashAcross var(--cut-time) var(--cut-in) both;
+}
+.rush-cut:before{content:"";position:absolute;inset:-13% -1%;z-index:-3;background:var(--accent);
+  clip-path:polygon(0 16%,28% 9%,18% 8%,90% 1%,67% 5%,100% 5%,100% 84%,55% 91%,83% 92%,0 99%)}
+.rush-cut:after{content:"";position:absolute;inset:0;z-index:-2;
+  background:radial-gradient(#fff2 1.3px,transparent 2px) 0 0/6px 6px,
+    linear-gradient(113deg,var(--paper) 0 47%,var(--night) 47% 100%);
+  border-block:clamp(4px,.58vw,10px) solid var(--night);
+  box-shadow:0 -4px var(--paper),0 4px var(--paper),0 10px var(--night)}
+.speed{position:absolute;inset:2% -6%;z-index:-1;overflow:hidden}
+.speed:before,.speed:after{content:"";position:absolute;inset:-15% -25%;
+  background:repeating-linear-gradient(0deg,var(--accent) 0 1px,transparent 1.5px 11px,white 11px 12px,transparent 12px 46px);
+  clip-path:polygon(0 0,100% 0,100% 27%,65% 18%,71% 20%,34% 11%,12% 80%,65% 89%,54% 94%,100% 67%,100% 100%,0 100%);
+  animation:streak .36s steps(5) var(--cut-in) infinite}
+.speed:after{inset:-18% -50%;opacity:.6;scale:-1 1;animation-duration:.57s}
+.gaze{position:absolute;left:1%;inset-block:2%;width:52%;overflow:hidden;
+  clip-path:polygon(0 0,100% 0,85% 57%,92% 48%,78% 100%,0 100%);
+  background:var(--accent)}
+.gaze .crest{position:absolute;width:auto;height:85%;left:52%;top:50%;translate:-50% -50%;
+  border-radius:0;border:0;rotate:6deg;animation:hunt var(--cut-time) var(--cut-in) both}
+.gaze:after{content:"";position:absolute;inset:0;
+  background:linear-gradient(94deg,var(--night),transparent 17%,transparent 75%,var(--accent) 91%),radial-gradient(#09132f55 1px,transparent 1.6px) 0 0/4px 4px;
+  mix-blend-mode:multiply;pointer-events:none}
+.gaze i{position:absolute;z-index:1;left:34%;top:24%;width:20%;aspect-ratio:1;background:white;
+  clip-path:polygon(0 50%,44% 45%,50% 0,55% 45%,100% 50%,56% 54%,50% 100%,45% 55%);
+  animation:glint .62s calc(var(--cut-in) + .3s) both}
+.impact-word{position:absolute;left:49%;top:50%;translate:0 -50%;transform:skewX(-12deg);
+  white-space:nowrap;display:flex;align-items:center;line-height:1;
+  font-size:min(8.45vw,14dvh);letter-spacing:-.025em;font-weight:1000;
+  color:var(--paper);text-shadow:.035em .05em var(--night),.07em .09em var(--accent);
+  -webkit-text-stroke:.075em var(--night);paint-order:stroke fill;
+  animation:strikeType .46s calc(var(--cut-in) + .11s) both}
+.impact-word b{font-weight:1000;rotate:2deg}
+.impact-word b:nth-child(2){rotate:-7deg;translate:0 -7%;color:var(--accent);font-size:1.14em}
+.impact-word b:nth-child(3){rotate:5deg;translate:0 6%}
+.impact-word b:nth-child(4){rotate:-4deg}
+.impact-word i{color:var(--sun);font-size:1.36em;rotate:9deg;line-height:.9;animation:bang .45s calc(var(--cut-in) + .31s) both}
+.cut-tag{position:absolute;left:51%;top:2%;padding:.24em .96em;color:var(--night);background:var(--accent);
+  font-size:clamp(13px,1.4vw,24px);font-weight:1000;line-height:1.38;white-space:nowrap;
+  max-width:39%;overflow:hidden;text-overflow:ellipsis;transform:skew(-10deg) rotate(2deg);
+  border:3px solid var(--night);box-shadow:3px 3px var(--paper);
+  animation:writeAcross .31s calc(var(--cut-in) + .24s) backwards}
+.cut-tag svg{vertical-align:middle;margin-right:.45em;animation:var(--flourish) 1s calc(var(--cut-in) + .26s) both}
+@keyframes slashAcross{
+  0%{clip-path:polygon(0 48%,0 42%,0 63%,0 57%);transform:translateX(-8%)}
+  14%{clip-path:polygon(0 -22%,100% -22%,100% 132%,0 132%);transform:translateX(1%)}
+  22%,81%{clip-path:polygon(0 -22%,100% -22%,100% 132%,0 132%);transform:none}
+  100%{clip-path:polygon(100% 37%,100% 46%,100% 60%,100% 66%);transform:translateX(6%)}
+}
+@keyframes streak{from{translate:-10% 0}to{translate:12% 0}}
+@keyframes hunt{0%{transform:translateX(-13%) scale(.85)}20%{transform:translateX(1%)}28%{transform:none}100%{transform:translateX(-2%) scale(1.11)}}
+@keyframes strikeType{0%{opacity:0;scale:1.7;translate:24% -50%}46%{opacity:1;scale:.94;translate:-1% -50%}73%{scale:1.03}100%{scale:1}}
+@keyframes glint{0%,100%{opacity:0;rotate:-55deg;scale:0}45%{opacity:1;rotate:0deg;scale:1}}
+@keyframes bang{0%{opacity:0;scale:2.8}48%{scale:.92}100%{scale:1;opacity:1}}
+
+/* 换幕让上一页的画面退到暗处，卷宗里仍保留完整正文。 */
+#scene.chapter .backprint{animation:chapterPan 3.8s both}
+#scene.chapter .splash{animation-duration:3.8s}
+#scene.chapter .splash-copy strong{animation:inkTitle .54s .27s backwards}
+#scene.chapter .splash-copy small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+  overflow:hidden;overflow-wrap:anywhere;font-weight:650;line-height:1.5;animation:writeAcross .78s .74s backwards}
+#scene.chapter .shot .art{animation-duration:3.8s}
+@keyframes turnSequence{0%,100%{opacity:0}7%,86%{opacity:1}}
+@keyframes chapterPan{0%{transform:scale(1.28) translateX(-8%)}100%{transform:scale(1.08) translateX(4%)}}
+
+/* 普通线索在对话区展开。关键标记留在问题和线索册，重连后仍可辨认。 */
+.hint-send{display:flex;gap:9px;flex-wrap:wrap}
+.hint-send button{flex:1;white-space:nowrap;padding:6px 4px;font-size:14px;gap:3px;flex-direction:column}
+.hint-send button span{display:flex;align-items:center;gap:4px}
+.hint-send button svg{width:16px;height:16px}
+.hint-send .dark svg{fill:var(--sun);stroke:var(--sun)}
+.hint.important,.clue.important{background:linear-gradient(110deg,#fffadc,#ffedaa);border:3px solid var(--ink);
+  border-left:8px solid var(--ink);box-shadow:3px 4px var(--ink)}
+.important>b{display:flex;align-items:center;gap:5px;width:fit-content;margin-bottom:6px;
+  padding:2px 9px;color:var(--paper);background:var(--ink);transform:rotate(-1.5deg);font-size:13px}
+.important>b svg{stroke:var(--sun);fill:var(--sun)}
+.cutin.evidence{--accent:#ffe898;background:repeating-linear-gradient(169deg,#fff1b0 0 11px,#ffe993 11px 14px)}
+.cutin.evidence.decisive{--accent:var(--ink-fx,var(--sun));background:var(--accent)}
+.cutin.evidence .line{position:relative;flex:1;isolation:isolate;animation:tearNote .6s cubic-bezier(.21,.87,.25,1.08) both}
+.cutin.evidence .line:before{content:'';position:absolute;inset:-5px -12px -6px -15px;
+  background:var(--paper);z-index:-1;rotate:-1deg;
+  clip-path:polygon(2% 0,100% 0,98% 23%,100% 37%,98% 57%,100% 66%,98% 100%,0 100%)}
+.cutin.evidence .line b{background:var(--ink);color:var(--paper);width:fit-content;padding:1px 8px;
+  transform:skewX(-9deg);animation:bang .43s .27s backwards}
+.cutin.evidence .line strong{animation:writeAcross .68s .53s backwards}
+.cutin.evidence .actor i{animation:bang .5s .26s backwards}
+.cutin.evidence.decisive .tempo{animation-duration:3.9s}
+@keyframes tearNote{from{opacity:.2;transform:translate(16%,-24%) rotate(7deg);clip-path:inset(0 96% 0 0)}
+  to{opacity:1;transform:none;clip-path:inset(-15px)}}
+
+/* 关键线索分两拍。先划过眼神，再甩出有问题编号的证词纸条。 */
+.critical .rush-cut,.ending .rush-cut{--cut-in:.16s;--cut-time:3.45s}
+.critical .rush-cut{top:37%;rotate:-4deg}
+.critical .gaze .crest{translate:-50% -41%;rotate:3deg}
+.critical .gaze i{left:58%;top:16%}
+.burst-rays{position:absolute;inset:0;opacity:.49;pointer-events:none;
+  background:repeating-conic-gradient(from 7deg at 50% 55%,var(--accent) 0 .32deg,transparent .45deg 6deg,#fff 6.2deg 6.6deg,transparent 6.8deg 17deg);
+  mask-image:radial-gradient(ellipse at 50% 55%,transparent 25%,#0009 75%,#000);
+  animation:lightBurst 1.2s .37s both}
+@keyframes lightBurst{from{scale:1.95;opacity:0}34%{scale:1;opacity:.86}to{scale:1.28;opacity:.24}}
+.critical .slip{position:absolute;top:62%;width:min(78vw,810px);padding:clamp(14px,2vw,25px) 5%;
+  background:linear-gradient(100deg,#ffdc6680,transparent 21%),var(--paper);border:4px solid var(--night);
+  box-shadow:6px 7px var(--night),10px 11px var(--accent);rotate:-2deg;
+  animation:slipOut 3.8s both}
+.slip:before,.slip:after{content:"";position:absolute;top:0;left:3%;width:14%;height:1.3em;
+  translate:0 -50%;rotate:-8deg;background:repeating-linear-gradient(-56deg,#ffdb5cd1 0 6px,#f5ba36e6 6px 9px)}
+.slip:after{left:auto;right:4%;rotate:7deg}
+.slip strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;
+  color:var(--night);text-align:center;font-size:clamp(18px,min(2.3vw,4dvh),36px);font-weight:950;
+  line-height:1.45;overflow-wrap:anywhere;text-wrap:balance;animation:writeAcross .58s .91s backwards}
+@keyframes evidenceSequence{0%,100%{opacity:0}6%,88%{opacity:1}}
+@keyframes slipOut{0%,16%{transform:translateY(30vh) rotate(8deg);opacity:0}
+  25%{transform:translateY(-8%) rotate(-1deg);opacity:1}32%,87%{transform:none;opacity:1}100%{transform:translateX(65vw) rotate(9deg);opacity:0}}
+
+/* 结局留在阅读弹窗的顶层，合拢的画格让位给可翻页的汤底。 */
+dialog:has(.verdict.finale){transform:none;animation:none;transition:none}
+dialog:has(>#scene.ending){overflow:visible}
+dialog:has(>#scene.ending) .finale,dialog:has(>#scene.ending) .finale *,
+dialog:has(>#scene.ending) .finale:before,dialog:has(>#scene.ending) .finale:after,
+dialog:has(>#scene.ending) .paper{animation-play-state:paused}
+#scene.ending{background:var(--night)}
+.ending .backprint{animation:chapterPan 3.7s both}
+.last-page{position:absolute;inset:0 -10%;display:flex;gap:1.2%;transform:skew(-12deg);
+  mask-image:linear-gradient(black,transparent 51%,black)}
+.last-page i{flex:1;background:linear-gradient(#0b162b34,#0b162b91),
+  radial-gradient(#0713278a 1px,transparent 1.8px) 0 0/5px 5px,var(--panel,none) 22% center/cover;
+  border-inline:5px solid var(--paper);animation:shutter 3.7s both}
+.last-page i:nth-child(2){background-position:center;--shutter:100%;animation-duration:3.52s;animation-delay:.1s}
+.last-page i:last-child{background-position:77% center;animation-duration:3.4s;animation-delay:.2s}
+@keyframes shutter{0%{translate:0 var(--shutter,-100%)}14%{translate:0 0}75%{translate:0 0}100%{translate:0 var(--shutter,-100%)}}
+.ending .rush-cut{rotate:4deg;top:45%;--cut-time:3.1s}
+.ending .case-seal{position:absolute;top:64%;right:14%;color:#ab1b33;line-height:1;
+  padding:.12em .34em .18em;border:.105em double currentColor;outline:4px solid var(--paper);
+  font-size:clamp(32px,min(7vw,11dvh),110px);font-weight:1000;letter-spacing:.06em;
+  text-shadow:1px 1px currentColor;rotate:-13deg;box-shadow:7px 8px var(--night);
+  background:radial-gradient(#7d1b282b 1px,transparent 1.4px) 0 0/4px 4px,var(--paper);
+  animation:sealCase .53s 1.58s cubic-bezier(.24,.76,.23,1.2) backwards}
+@keyframes sealCase{0%{scale:3;opacity:0;rotate:14deg}53%{opacity:1;scale:.89;rotate:-15deg}100%{scale:1}}
+@keyframes closeSequence{0%,84%{clip-path:polygon(0 0,115% 0,100% 100%,-15% 100%)}
+  100%{clip-path:polygon(115% 0,115% 0,100% 100%,100% 100%)}}
+@media(max-width:700px){
+  .rush-cut{height:clamp(130px,36vw,225px);rotate:-8deg}
+  .gaze{width:57%;left:-8%}
+  .gaze .crest{height:75%;left:55%}
+  .impact-word{left:46%;font-size:9.35vw}
+  .cut-tag{top:3%;left:47%;max-width:43%;font-size:12px;border-width:2px}
+  .critical .rush-cut{top:39%}
+  .critical .slip{width:86vw;top:56%}
+  .slip strong{-webkit-line-clamp:5}
+  .ending .case-seal{top:59%;right:10%;font-size:12vw}
+  .ending .rush-cut{rotate:6deg}
+  .cutin.evidence .line:before{inset:-4px -6px -4px -10px}
+}
+@media(max-height:520px){
+  .rush-cut{height:39dvh}
+  .impact-word{font-size:min(8.6vw,14dvh)}
+  .cut-tag{top:0;font-size:12px;line-height:1.1;border-width:2px}
+  .critical .rush-cut{top:33%}
+  .critical .slip{top:60%;padding:10px 5%}
+  .slip strong{font-size:16px;-webkit-line-clamp:3}
+  .ending .case-seal{top:65%;font-size:12dvh}
+  #scene.chapter .splash-copy{padding-block:12px}
+  #scene.chapter .splash-copy strong{font-size:min(4.6vw,7dvh)}
+}
+/* 每案一张两列三行的原画。只取当前画格，留出出血边，转屏时仍以主体为中心。 */
+#scene[data-theme=coast]{--scenes:url(/panels/coast-scenes.webp)}
+#scene[data-theme=phone]{--scenes:url(/panels/phone-scenes.webp)}
+#scene[data-theme=rail]{--scenes:url(/panels/rail-scenes.webp)}
+#scene[data-theme=garden]{--scenes:url(/panels/glass-scenes.webp)}
+#scene[data-theme=stage]{--scenes:url(/panels/stage-scenes.webp)}
+.chapter[data-act="2"]{--cell:100% 0%}
+.chapter[data-act="3"]{--cell:0% 50%}
+.chapter[data-act="4"]{--cell:100% 50%}
+.critical{--cell:0% 100%}
+.ending{--cell:100% 100%}
+.still{position:absolute;inset:0;overflow:hidden;container-type:size;background:var(--panel) center/cover}
+.still:before{content:"";position:absolute;left:50%;top:50%;translate:-50% -50%;
+  width:max(103cqw,154.5cqh);aspect-ratio:1.5;background:var(--scenes) var(--cell,0% 0%)/200% 300% no-repeat}
+.still:after{content:"";position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen}
+[data-theme=coast] .still:after{background:linear-gradient(104deg,transparent 34%,#ffe38788 44%,#ffcc4522 48%,transparent 66%);
+  animation:lightPass 2.8s ease-out infinite}
+[data-theme=phone] .still:after{inset:-130px -40px;background:repeating-linear-gradient(102deg,transparent 0 16px,#ade7ff3b 17px,transparent 18px 44px);
+  mask-image:repeating-linear-gradient(5deg,#000 0 2%,transparent 8% 19%);animation:rain .72s linear infinite}
+[data-theme=rail] .still:after{inset:-95px -115px;background:radial-gradient(ellipse at 21% 16%,#fff9 1px,transparent 3px) 0 0/54px 87px,
+  radial-gradient(circle at 63% 65%,#fff8 1.5px,transparent 3px) 0 0/108px 87px;animation:nightSnow 1.46s linear infinite}
+[data-theme=garden] .still:after{background:radial-gradient(circle at 17% 49%,#fff9ad 1px,transparent 4px) 0 0/93px 117px,
+  linear-gradient(127deg,transparent 24%,#ffde7a50 42%,transparent 53%);animation:pollen 3.5s ease-in-out infinite}
+[data-theme=stage] .still:after{inset:-35%;background:conic-gradient(from 164deg at 50% 0,#ffeaa500,#ffe5a95e 16deg,transparent 32deg);
+  transform-origin:top;animation:followSpot 3.4s ease-in-out infinite}
+@keyframes lightPass{from{translate:-72% 0}to{translate:72% 0}}
+
+#scene.opening:not([data-theme=paper]) .splash{width:min(89vw,112dvh,970px)}
+#scene.opening:not([data-theme=paper]) .splash-copy{padding-right:7%}
+#scene.opening:not([data-theme=paper]) .splash-copy strong{font-size:clamp(22px,min(7.7vw,9dvh),68px)}
+.rush-cut .still{inset:2% 48% 2% 0;clip-path:polygon(0 0,100% 0,88% 56%,94% 48%,81% 100%,0 100%)}
+.rush-cut .still:after{animation-delay:var(--cut-in)}
+#scene.opening:has(.still) .rush-cut{height:min(36vw,46dvh);min-height:148px}
+/* 关键线索用完整的横幅照片，避免斜切掉物件数量。 */
+.critical .rush-cut:has(.still){inset:36% auto auto;width:min(90vw,123dvh,1350px);height:min(30vw,41dvh,450px);
+  rotate:-2deg;animation:uncover .53s var(--cut-in) ease-out backwards}
+.critical .still{inset:0 50% 0 0;clip-path:none;border:4px solid var(--night)}
+.critical .rush-cut:has(.still) .impact-word{left:52%;font-size:min(7.9vw,10.6dvh,115px)}
+.critical .rush-cut:has(.still) .cut-tag{top:6%;left:53%}
+#scene.chapter:has(.still) .splash{width:min(89vw,1020px);grid-template-columns:52% 48%;min-height:min(30vw,49dvh,325px)}
+#scene.chapter:has(.still) .splash-copy{display:grid;align-content:center;padding-inline:8%}
+#scene.chapter:has(.still) .splash-copy strong{font-size:clamp(20px,min(3.6vw,7dvh),40px)}
+#scene.chapter:has(.still) .splash-copy small{font-size:clamp(14px,1.45vw,18px);-webkit-line-clamp:3}
+.shot .still{animation:uncover .48s .53s cubic-bezier(.2,.75,.25,1) backwards}
+.shot .still:before{animation:chapterFocus 3.1s .53s ease-out backwards}
+@keyframes chapterFocus{from{scale:1.16;translate:-46% -50%}}
+
+/* 结案留一张远景，标题和印章落在画框外沿。 */
+.last-shot{--cut-in:.32s;position:absolute;width:min(79vw,106dvh,1120px);aspect-ratio:1.55;rotate:-3deg;
+  background:var(--night);border:6px solid var(--night);box-shadow:0 0 0 6px var(--paper),13px 16px var(--accent);
+  animation:uncover .64s cubic-bezier(.17,.82,.22,1) backwards}
+.last-shot .still:before{animation:chapterFocus 3.7s ease-out backwards}
+.last-shot .impact-word{left:-4%;top:94%;font-size:min(8.5vw,11dvh)}
+.last-shot .cut-tag{left:3%;top:-3%;max-width:90%;font-size:clamp(14px,1.7vw,25px)}
+.last-shot~.case-seal{top:73%;right:10%}
+@media(max-aspect-ratio:1/1){
+  #scene.chapter:has(.still) .splash{display:block;width:86vw}
+  #scene.chapter:has(.still) .shot{aspect-ratio:1.6}
+  #scene.chapter:has(.still) .splash-copy{padding:23px 6% 17px;border-left:0;border-top:4px solid var(--ink)}
+  #scene.chapter:has(.still) .splash-copy strong{font-size:6vw}
+  .last-shot{width:86vw;aspect-ratio:1.17}
+  .last-shot .impact-word{top:101%;font-size:10vw}
+  .last-shot~.case-seal{top:calc(50% + 15vw);right:6%;font-size:10vw}
+}
+@media(max-aspect-ratio:4/5){
+  .critical .rush-cut:has(.still){top:31%;width:84vw;height:56vw}
+  .critical .still{inset:0}
+  .critical .rush-cut:has(.still) .impact-word{left:4%;top:96%;font-size:11vw}
+  .critical .rush-cut:has(.still) .cut-tag{left:4%;top:-4%;font-size:clamp(13px,3vw,20px)}
+  .critical:has(.still) .slip{top:calc(31% + 39vw)}
+}
+@media(max-height:520px){
+  #scene.opening:not([data-theme=paper]) .splash-copy{padding-block:14px}
+  #scene.chapter:has(.still) .splash-copy small{-webkit-line-clamp:2}
+  .last-shot~.case-seal{right:17%;font-size:11dvh}
+}
+@media(prefers-reduced-motion:reduce){#scene{display:none}}

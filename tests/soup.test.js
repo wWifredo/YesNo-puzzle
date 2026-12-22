@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { game } from '../soup/game.js';
@@ -25,7 +25,7 @@ async function setup(t) {
   const {room} = await host('state');
   const user = await call(port)('join',{code:room.code,name:'侦探一号'});
   return {dir,host,player:call(port,user.token),guest:call(port),desktop:call(local),room,
-    wrongPort:call(port,token),user,ticket:table.ticket,port};
+    wrongPort:call(port,token),user,ticket:table.ticket,port,local,asPlayer:key=>call(port,key)};
 }
 
 test('主持入口只收一次性凭证，玩家拿不到未公开的汤底、关键词、邀请码或别人的身份', async t => {
@@ -40,8 +40,54 @@ test('主持入口只收一次性凭证，玩家拿不到未公开的汤底、�
   const value = JSON.stringify(await player('state'));
   for (const hidden of [room.truth,room.code,room.clues[0].text,user.token,'library','keys'])
     assert.equal(value.includes(hidden),false);
-  for (const file of ['/packs/首辑.json','/table.json','/host','/game.js'])
+  for (const file of ['/packs/首辑.json','/table.json','/host','/game.js','/store.js','/validation.js','/view.js','/packs.js'])
     assert.equal((await fetch('http://127.0.0.1:'+port+file)).status,404);
+});
+
+test('只有主持人能发关键线索，普通线索兼容旧存档，未发内容保持私密', async t => {
+  const {host,player,room:{id,clues},dir,user} = await setup(t);
+  await player('ask',{id,text:'那盏灯还亮着吗？'});
+  const clue = {id,qid:1,index:0,important:true};
+  await player('hint',clue,403);
+  await host('hint',clue,400);
+  await host('answer',{id,qid:1,answer:'是'});
+  await host('hint',{...clue,important:'false'},400);
+  await host('hint',{...clue,index:4},400);
+  assert.deepEqual((await player('state')).room.sent,[]);
+  await host('hint',clue);
+  await host('hint',{...clue,important:false},400);
+  await host('hint',{id,qid:1,index:1});
+  const sent = [
+    {qid:1,index:0,text:clues[0].text,important:true},
+    {qid:1,index:1,text:clues[1].text}
+  ];
+  const visible = (await player('state')).room;
+  assert.deepEqual(visible.sent,sent);
+  assert.equal(JSON.stringify(visible).includes(clues[2].text),false);
+  assert.deepEqual(game(dir).view(false,user.token).room.sent,sent);
+});
+
+test('十首循环曲与两段短乐支持手机试读、并发按段读取和无效范围处理，只开放指定文件', async t => {
+  const {port,local} = await setup(t);
+  const base = p => 'http://127.0.0.1:'+p+'/music/';
+  const tracks = ['lobby','coast','phone','rail','garden','stage','selection','reading','pursuit','credits','critical','finale'];
+  const sources = tracks.map(track=>readFileSync(new URL('../soup/web/music/'+track+'.mp3',import.meta.url)));
+  await Promise.all(Array.from({length:48},async (_,i)=>{
+    const k = i%tracks.length, file = sources[k];
+    const start = i===0 ? 0 : i*100, end = start+1;
+    const res=await fetch(base(i<tracks.length?local:port)+tracks[k]+'.mp3?v=2',{headers:{Range:'bytes='+start+'-'+end}});
+    assert.equal(res.status,206);
+    assert.equal(res.headers.get('content-type'),'audio/mpeg');
+    assert.equal(res.headers.get('content-range'),'bytes '+start+'-'+end+'/'+file.length);
+    assert.deepEqual(Buffer.from(await res.arrayBuffer()),file.subarray(start,end+1));
+  }));
+  const url=base(port)+'lobby.mp3';
+  const read=range=>fetch(url,{headers:{Range:range}});
+  assert.equal((await read('bytes=9999999999-')).status,416);
+  assert.equal((await read('bytes=128-1')).status,416);
+  assert.deepEqual(Buffer.from(await (await read('bytes=-10')).arrayBuffer()),sources[0].subarray(-10));
+  assert.equal((await fetch(base(port)+'hidden.mp3')).status,404);
+  assert.deepEqual(Buffer.from(await (await fetch(url)).arrayBuffer()),sources[0]);
 });
 
 test('五道长汤都能从开局推到第四幕，未公开材料、主持手册和进度不发给玩家', async t => {
@@ -176,4 +222,87 @@ test('批量导入完整校验，重复与无效题不写入，穿透地址生�
   assert.match(s.qr,/^data:image\/gif;base64,/);
   assert.equal(game(dir).view(true).library.length,5);
   assert.equal(s.library.at(-1).title,'试题');
+});
+
+test('玩家刷新先核对身份，换局后不能继续读到上一局汤底和主持笔记', async t => {
+  const { host, player, guest, room:{id} } = await setup(t);
+  await host('note',{id,text:'主持人记录'});
+  const { version } = await player('state');
+  assert.deepEqual(await player('state',{version}), {version});
+  await guest('state',{version},401);
+  await host('reveal',{id});
+  const revealed = await player('state',{version});
+  assert.ok(revealed.room.truth);
+  assert.equal(revealed.room.note,undefined);
+  await host('start',{id,index:'1'},400);
+  await host('start',{id,index:1});
+  const next = await player('state',{version:revealed.version});
+  assert.deepEqual(Object.keys(next).sort(), ['room','version']);
+  assert.deepEqual(Object.keys(next.room).sort(), [
+    'cover','difficulty','id','me','pages','players','questions','revealed','sent','surface','tag','title'
+  ]);
+  assert.equal(next.room.pages.length,1);
+});
+
+test('临时存档无法写入时，内存、版本号和磁盘存档都保留上一次成功的内容', () => {
+  const dir = mkdtempSync(join(tmpdir(),'soup-write-'));
+  const table = game(dir);
+  table.save(true,null,'start',{id:null,index:0});
+  const {id} = table.view(true).room;
+  table.save(true,null,'note',{id,text:'原笔记'});
+  const { version } = table.view(true);
+  mkdirSync(join(dir,'table.json.tmp'));
+  assert.throws(() => table.save(true,null,'note',{id,text:'写入失败的笔记'}));
+  assert.equal(table.view(true).version,version);
+  assert.equal(table.view(true).room.note,'原笔记');
+  assert.equal(game(dir).view(true).room.note,'原笔记');
+});
+
+test('主持窗口和玩家入口都能加载完整的浏览器模块，兼容穿透入口', async t => {
+  const {port, local} = await setup(t);
+  const web = new URL('../soup/web/',import.meta.url);
+  const assets = readdirSync(web).filter(name => /\.(js|css)$/.test(name));
+  for (const endpoint of [port,local]) {
+    const base = 'http://127.0.0.1:'+endpoint;
+    for (const route of ['/', '/game', '/game/']) {
+      const page = await fetch(base+route);
+      assert.equal(page.status,200);
+      assert.match(await page.text(), /<script type="module" src="\/app\.js">/);
+    }
+    for (const file of assets) {
+      const response = await fetch(base+'/'+file);
+      assert.equal(response.status,200,file);
+      assert.match(response.headers.get('content-type'),file.endsWith('.js')?/javascript/:/text\/css/);
+      assert.equal(await response.text(),readFileSync(new URL(file,web),'utf8'));
+    }
+  }
+});
+
+test('48 人同时提问，主持人倒序作答，全部玩家收到相同问答和线索', async t => {
+  const {host, player, guest, asPlayer, room:{code,id}} = await setup(t);
+  const others = await Promise.all(Array.from({length:47},(_,i) =>
+    guest('join',{code,name:'队员'+i})));
+  const clients = [player,...others.map(u=>asPlayer(u.token))];
+  await guest('join',{code,name:'满员测试'},400);
+  await Promise.all(clients.map((client,i)=>client('ask',{id,text:'第'+i+'条问题？'})));
+  await player('ask',{id,text:'未回答前重复提交'},400);
+  const initial = (await host('state')).room;
+  assert.equal(initial.questions.length,48);
+  assert.equal(new Set(initial.questions.map(q=>q.pc)).size,48);
+  const answers = ['是','否','无关'];
+  for (const q of initial.questions.toReversed()) {
+    await host('answer',{id,qid:q.qid,answer:answers[q.qid%3]});
+  }
+  await host('hint',{id,qid:31,index:0});
+  const final = (await host('state')).room;
+  for (const q of final.questions) assert.equal(q.answer, answers[q.qid%3]);
+  await Promise.all(clients.map(async client=>{
+    const data = (await client('state')).room;
+    assert.deepEqual(data.questions,final.questions);
+    assert.deepEqual(data.sent,final.sent);
+    assert.equal(data.sent[0].qid,31);
+    assert.equal(data.truth,undefined);
+  }));
+  await player('ask',{id,text:'回答后可以继续问吗？'});
+  assert.equal((await host('state')).room.questions.length,49);
 });

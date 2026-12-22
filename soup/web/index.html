@@ -4,14 +4,25 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#ffcc28">
-  <title>龟探社 · Yes/No Puzzle</title>
+  <title>疑案放映社 · Yes/No Puzzle</title>
   <link rel="stylesheet" href="/style.css">
-  <link rel="preload" href="/covers.webp" as="image" fetchpriority="low">
-  <link rel="preload" href="/portraits.webp" as="image" fetchpriority="low">
-  <script defer src="/app.js"></script>
+  <link rel="stylesheet" href="/paper.css">
+  <link rel="stylesheet" href="/performance.css">
+  <link rel="stylesheet" href="/themes.css">
+  <link rel="stylesheet" href="/cuts.css">
+  <link rel="stylesheet" href="/audio.css">
+  <link rel="preload" href="/library.webp" as="image" fetchpriority="low">
+  <link rel="preload" href="/hero.webp" as="image" fetchpriority="low">
+  <script type="module" src="/app.js"></script>
 </head>
 <body>
   <div id="app"><p class="loading">正在翻开案卷…</p></div>
+  <audio id="bgm" loop hidden></audio>
+  <div id="mixer" popover class="panel" hidden>
+    <button type="button" class="plain" aria-label="关闭音量设置">×</button>
+    <label for="music">背景音乐 <output id="musicValue"></output><input type="range" id="music" min="0" max="100" value="32"></label>
+    <label for="effects">交互音效 <output id="effectsValue"></output><input type="range" id="effects" min="0" max="100" value="38"></label>
+  </div>
   <dialog id="dialog"></dialog>
   <div id="status" role="status"></div>
   <div id="toast" role="status"></div>

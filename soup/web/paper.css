@@ -1,0 +1,88 @@
+/* 游戏画面保留触控、键盘和滚轮，只收起系统滚动条。 */
+*{scrollbar-width:none;-webkit-tap-highlight-color:transparent}
+*::-webkit-scrollbar{display:none;width:0;height:0}
+input,textarea{appearance:none;-webkit-appearance:none}
+input::-webkit-search-cancel-button{appearance:none}
+body:has(dialog[open]){overflow:hidden}
+dialog{margin:auto;padding:0;width:min(92%,530px);max-height:92dvh;color:inherit;overflow:hidden;opacity:0;transform:translateY(12px) rotate(1.3deg) scale(.96);transition:opacity .15s,transform .16s,display .16s allow-discrete,overlay .16s allow-discrete}
+dialog[open]{display:flex;flex-direction:column;opacity:1;transform:none;animation:inkIn .32s cubic-bezier(.2,.8,.27,1.15)}
+dialog::backdrop{background:#061934ae;backdrop-filter:blur(5px);opacity:0;transition:opacity .16s,display .16s allow-discrete,overlay .16s allow-discrete}
+dialog[open]::backdrop{opacity:1}
+@starting-style{dialog[open]::backdrop{opacity:0}}
+.dialog-head{flex:none;background:radial-gradient(#c47a113d 1.5px,transparent 1.6px) right/8px 8px,var(--sun)}
+.dialog-head button{background:var(--paper);border:2px solid;box-shadow:2px 2px;border-radius:50%;padding:6px}
+.dialog-head h2{font-style:italic}
+.dialog-body{overflow:auto;overscroll-behavior:contain;min-height:0;animation:inkBody .26s ease-out}
+.dialog-body:has(.reader){display:flex;flex:1;overflow:hidden}
+.dialog-body:has(.unresolved) .actions{position:sticky;bottom:0;padding:12px 0;background:var(--paper);border-top:2px dashed}
+.dialog-body .actions button{flex:1}
+dialog:has(.reader){width:min(94%,690px);height:min(91dvh,840px)}
+.reader{width:100%;min-width:0;display:flex;flex-direction:column;background:linear-gradient(90deg,#f4deb5,transparent 2.5%),var(--paper)}
+.reader .verdict{height:clamp(80px,18dvh,175px);flex:none;aspect-ratio:auto}
+.reader .verdict .art{inset:auto;left:50%;top:50%;translate:-50% -50%;width:100%;aspect-ratio:1.55}
+.book-tabs{display:flex;gap:8px;overflow-x:auto;flex:none;padding:12px 4%;border-bottom:2px dashed #a89269;position:relative}
+.book-tabs button{flex:none;border:2px solid;min-height:34px}
+.book-tabs button[aria-pressed=true]{background:var(--ink);color:var(--sun);border-color:var(--ink);box-shadow:2px 3px var(--sun);transform:rotate(-2deg)}
+.paper{margin:clamp(14px,3dvh,27px) 5%;overflow:hidden;flex:1;min-height:0;touch-action:pan-y pinch-zoom;position:relative}
+.paper:focus-visible{outline:2px dashed #875710;outline-offset:5px}
+.leaves{width:100%;height:100%;column-count:1;column-fill:auto;column-gap:0;overflow-wrap:anywhere}
+.leaves h3{margin:0 0 .6em;font-size:clamp(18px,3vw,24px);line-height:1.35;break-after:avoid;box-decoration-break:clone;text-decoration:underline 6px #ffcb268c;text-underline-offset:-2px;text-decoration-skip-ink:none}
+.leaves p{margin:0;font-size:clamp(16px,1.45vw,19px);line-height:1.85;orphans:2;widows:2}
+.pagebar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;border-top:2px dashed #ad976c;background:#fff4d7;padding:14px 5% 18px}
+.pagebar button:first-child{justify-self:start}
+.pagebar button:not(:first-child){justify-self:end}
+.pagebar button{min-width:98px;min-height:42px;font-size:15px}
+.pagebar button:disabled{opacity:.42;box-shadow:none;cursor:default}
+#folio{letter-spacing:.07em;transform:rotate(-3deg);font-weight:950;font-style:italic;white-space:nowrap;font-variant-numeric:tabular-nums}
+/* 汤面单独翻页，主持人无需先滚过整篇故事才能开房。 */
+.selection .preview{height:clamp(92px,21dvh,184px);flex:none;aspect-ratio:auto}
+.selection .preview .art{inset:auto 0;top:50%;aspect-ratio:1.55;translate:0 -50%}
+.selection .leaves h3{font-size:17px}
+.selection .leaves p{font-size:clamp(16px,1.28vw,18px);line-height:1.7}
+.selection .pagebar{grid-template-columns:auto auto auto 1fr;padding-inline:4%;gap:10px}
+.selection .pagebar button{min-width:0;padding-inline:10px;white-space:nowrap}
+.selection .actions{justify-self:end;gap:12px}
+.selection .actions button{flex:auto}
+@media(min-width:641px){
+  .selection .pagebar:has([data-act=prev]:disabled):has([data-act=nextPage]:disabled)>:not(.actions){display:none}
+  .selection .actions{grid-column-end:-1}
+}
+@media(max-width:640px){
+  .selection .pagebar{grid-template-columns:1fr auto 1fr;padding:10px 12px 14px}
+  .selection .actions{grid-column:1/-1;justify-self:stretch}
+  .selection .actions button{padding-inline:6px;font-size:13px}
+  .selection .actions svg{display:none}
+}
+@media(max-height:520px){
+  .selection .preview{height:54px}
+  .selection .leaves h3{font-size:14px}
+  .selection .leaves p{font-size:15px;line-height:1.48}
+}
+.turn-left{animation:leafForward .36s ease-out;transform-origin:left center}
+.turn-right{animation:leafBack .36s ease-out;transform-origin:right center}
+@keyframes leafForward{from{transform:perspective(700px) rotateY(21deg) translateX(10%);opacity:.2;clip-path:polygon(8% 0,70% 0,100% 100%,0 100%)}to{clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}}
+@keyframes leafBack{from{transform:perspective(700px) rotateY(-21deg) translateX(-10%);opacity:.2}}
+@keyframes inkIn{0%{transform:translateY(30px) scale(.86) rotate(-3deg);opacity:.1}70%{transform:translateY(-3px) rotate(.5deg)}}
+@keyframes inkBody{from{opacity:.2;transform:translateY(10px)}}
+@media(max-width:500px){
+  .leaves p{line-height:1.72}
+  .pagebar{padding:11px 12px 15px;gap:5px}
+  .pagebar button{min-width:76px;padding:6px 9px;gap:4px;font-size:14px}
+  #folio{font-size:13px}
+  .reader .verdict{height:clamp(70px,14dvh,135px)}
+  .dialog-head h2{font-size:19px}
+}
+@media(max-height:520px){
+  .dialog-head{padding:4px 14px}
+  .dialog-head h2{font-size:17px}
+  .dialog-head button{padding:3px}
+  .reader .verdict{height:42px}
+  .manual .book-tabs button{font-size:12px}
+  .reader .verdict b{font-size:16px;border-width:2px}
+  .paper{margin:6px 4%}
+  .leaves p{line-height:1.55}
+  .leaves h3{font-size:17px;margin-bottom:4px}
+  .pagebar,.book-tabs{padding:5px 4% 8px}
+  .pagebar button,.book-tabs button{font-size:13px;min-height:30px;padding-block:4px}
+}
+@media(prefers-reduced-motion:reduce){dialog::backdrop{transition:none}}

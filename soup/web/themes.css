@@ -1,0 +1,190 @@
+/* 装饰只挂在当前插画、气泡或分镜里，切换房间时随原节点一起退出。 */
+[data-theme=coast]{--ink-fx:#ffce34;--flourish:sweepLamp}
+[data-theme=phone]{--ink-fx:#ff826b;--flourish:ringCall}
+[data-theme=rail]{--ink-fx:#c4baff;--flourish:tickWatch}
+[data-theme=garden]{--ink-fx:#93e493;--flourish:leafTurn}
+[data-theme=stage]{--ink-fx:#ff93ae;--flourish:takeBow}
+.art{overflow:hidden;pointer-events:none;isolation:isolate}
+.art i,.art i:before,.art i:after{position:absolute;inset:0}
+.art i:before,.art i:after{content:''}
+.art i:first-child{animation-duration:5s;animation-iteration-count:infinite}
+.art i+i{animation-duration:4s;animation-iteration-count:infinite}
+.frame .art{contain:paint}
+.card:not(:hover,:focus-visible) .art i{animation-iteration-count:1}
+.card:is(:hover,:focus-visible) .art i{animation-duration:2.7s}
+@media(min-width:1200px){
+  #shelf:has(.card:nth-child(5)){grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(16px,1.45vw,24px)}
+  #shelf:has(.card:nth-child(5)) .caption{gap:5px;padding-inline:5%}
+  #shelf:has(.card:nth-child(5)) .caption strong{font-size:clamp(18px,1.45vw,23px)}
+  #shelf:has(.card:nth-child(5)) .go{width:30px}
+}
+
+/* 分镜图沿用汤库的高饱和墨色和网点。图层以原画尺寸为坐标系。 */
+[data-theme=coast]{--panel:url(/panels/coast.webp)}
+[data-theme=phone]{--panel:url(/panels/phone.webp)}
+[data-theme=rail]{--panel:url(/panels/rail.webp)}
+[data-theme=garden]{--panel:url(/panels/glass.webp)}
+[data-theme=stage]{--panel:url(/panels/stage.webp)}
+:is(.shot,.verdict) .art:not([data-theme=paper]),.art[data-theme=stage]{
+  background:var(--ink);isolation:isolate}
+:is(.shot,.verdict) .art:not([data-theme=paper]):before,.art[data-theme=stage]:before{
+  content:'';position:absolute;inset:0;background:var(--panel) center/cover;
+  filter:saturate(1.64) contrast(1.13) brightness(1.09)}
+:is(.shot,.verdict) .art:not([data-theme=paper]):after,.art[data-theme=stage]:after{
+  content:'';position:absolute;inset:0;background:radial-gradient(#04133880 18%,transparent 27%) 0 0/3px 3px;mix-blend-mode:multiply}
+.opening .shot .art:not([data-theme=paper]){inset:50% 0 auto;aspect-ratio:16/9;translate:0 -50%}
+.chapter .shot .art:not([data-theme=paper]){aspect-ratio:16/9}
+.chapter .shot .art[data-theme=coast]{left:70%;translate:-70% 0}
+#scene .shot .art[data-theme=coast]{transform-origin:74% 15%}
+.chapter .shot .art[data-theme=phone]{left:60%;translate:-60% 0}
+.chapter .shot .art[data-theme=garden]{left:32%;translate:-32% 0}
+.reader .verdict .art:not([data-theme=paper]){aspect-ratio:16/9}
+:is(.shot,.verdict) .art[data-theme=phone][data-chapter="1"] i+i{left:53%;top:32%;width:18%}
+:is(.shot,.verdict) .art[data-theme=rail] i:first-child{right:44%;bottom:20%;clip-path:polygon(8% 6%,94% 22%,96% 71%,7% 98%)}
+:is(.shot,.verdict) .art[data-theme=rail][data-chapter="2"] i+i{left:45.5%;top:74.5%;height:8%;background:#3e2043}
+:is(.shot,.verdict) .art[data-theme=coast]{--lamp:74.3% 15.5%}
+:is(.shot,.verdict) .art[data-theme=coast] i:first-child{right:25.7%;top:-1%}
+:is(.shot,.verdict) .art[data-theme=coast][data-chapter="2"] i+i{background:radial-gradient(circle at 79% 44%,#fffbd0 0 1%,#ffbb33aa 2%,transparent 6%),radial-gradient(circle at 75% 33%,#fffbd0 0 1%,#ffbb33a6 2%,transparent 6%)}
+:is(.shot,.verdict) .art[data-theme=stage] i+i{opacity:.65}
+body:has(dialog[open]) #app .art i,body:has(dialog[open]) #app .art i:before,body:has(dialog[open]) #app .art i:after{animation-play-state:paused}
+
+/* 海岛。灯室、浪头和镜面反光都跟随原图的裁切。 */
+.art[data-theme=coast] i:first-child{
+  right:30%;top:-4%;bottom:68%;transform-origin:100% 50%;animation-name:beacon;
+  background:linear-gradient(90deg,transparent,#ffdd6da6 54%,#fffbc6);
+  clip-path:polygon(0 0,100% 45%,100% 55%,0 100%)}
+.art[data-theme=coast] i+i{background:radial-gradient(ellipse at var(--lamp,70% 14%),#fffde6 0 1.4%,#ffd239ad 3%,transparent 11%);animation-name:lantern}
+.art[data-theme=coast][data-chapter="2"] i+i{animation-name:windowsLit;background:radial-gradient(circle at 77% 63%,#fffbd0 0 1%,#ffbb33aa 2%,transparent 6%),radial-gradient(circle at 87% 57%,#fffbd0 0 1%,#ffbb33a6 2%,transparent 6%)}
+.art[data-theme=coast][data-chapter="3"] i+i{animation-name:morse;animation-duration:3.2s}
+.art[data-theme=coast][data-chapter="4"] i+i{animation-name:seaFoam;background:radial-gradient(ellipse at 40% 100%,#e1ffffa6,transparent 56%);mask-image:radial-gradient(white 1.6px,transparent 2px);mask-size:7px 8px}
+@keyframes beacon{0%,100%{transform:rotate(-17deg) scaleX(.5);opacity:.35}50%{transform:rotate(2deg) scaleX(1.25)}76%{transform:rotate(16deg);opacity:.9}}
+@keyframes lantern{0%,100%{opacity:.3}50%{opacity:1}}
+@keyframes windowsLit{0%,20%,90%,100%{opacity:0}45%,74%{opacity:1;scale:1.02}}
+@keyframes morse{0%,16%,30%,46%,60%,100%{opacity:.15}8%,38%,69%,92%{opacity:1}}
+@keyframes seaFoam{0%{transform:translate(-6%,18%);opacity:0}52%{opacity:1}100%{transform:translate(8%,-15%);opacity:0}}
+
+/* 电话亭。分层雨帘、听筒振铃、街面的涟漪、窗上雨线和霓虹。 */
+.art[data-theme=phone] i:first-child{inset:-90% -20% 0;animation:rain .97s linear infinite;
+  background:linear-gradient(103deg,transparent 46%,#fff8 49%,transparent 52%) 0 0/31px 57px,linear-gradient(103deg,transparent 46%,#fff5 49%,transparent 52%) 10px 19px/53px 57px}
+.art[data-theme=phone] i+i{inset:38% auto auto 65%;width:20%;aspect-ratio:1;border-radius:50%;border:3px solid #ffe8b6;border-block-color:transparent;animation:ringing 2s infinite}
+.art[data-theme=phone][data-chapter="2"] i+i{inset:82% auto auto 21%;border-color:#ffdd9d;animation-name:puddle}
+.art[data-theme=phone][data-chapter="3"] i+i{inset:0;width:100%;aspect-ratio:auto;border:0;background:repeating-linear-gradient(90deg,transparent 0 21%,#fff7 21.2%,transparent 21.9%);animation-name:trickle}
+.art[data-theme=phone][data-chapter="4"] i+i{inset:0;width:100%;aspect-ratio:auto;border:0;background:radial-gradient(ellipse at 63% 40%,#ff873b9c,transparent 48%);animation-name:neon}
+@keyframes rain{to{transform:translate(-26px,114px)}}
+@keyframes ringing{0%,25%,90%,100%{opacity:0;scale:.28}42%{opacity:.85;scale:.75}65%,85%{opacity:0;scale:1.6}}
+@keyframes puddle{0%{opacity:0;transform:scale(.2,.06)}35%{opacity:1}100%{transform:scale(2,.4);opacity:0}}
+@keyframes trickle{0%{transform:translateY(-90%);opacity:0}45%{opacity:1}100%{transform:translateY(80%);opacity:0}}
+@keyframes neon{0%,52%,80%,100%{opacity:.1}28%,70%{opacity:1}}
+
+/* 冬夜车厢。雪只落在窗外，车灯从右向左驶过。 */
+.art[data-theme=rail] i:first-child{right:48%;bottom:44%;clip-path:polygon(14% 0,100% 0,100% 96%,10% 91%,0 0);animation:none}
+.art[data-theme=rail] i:first-child:before{inset:-160% -100% 0 0;background:radial-gradient(#fff 1px,transparent 2px) 0 0/27px 29px,radial-gradient(#fff9 1px,transparent 1.8px) 9px 14px/54px 29px;animation:nightSnow 2s linear infinite}
+.art[data-theme=rail] i+i{animation-name:passing;background:linear-gradient(103deg,transparent 32%,#ffeeaf26 33%,#ffefd887 46%,transparent 47% 50%,#ffefd84a 52% 57%,transparent 58%)}
+.art[data-theme=rail][data-chapter="2"] i+i{inset:69% auto auto 64%;width:1%;height:13%;border-radius:9px;background:#ffec99;transform-origin:bottom;animation:watchHand 6s steps(12) infinite}
+.art[data-theme=rail][data-chapter="3"] i+i{inset:30% 48% 53% 0;animation:railLights 1.3s linear infinite;background:radial-gradient(ellipse,#ffecb3 4%,transparent 58%) 0 0/58px 90%}
+.art[data-theme=rail][data-chapter="4"] i+i{transform-origin:60% 12%;background:radial-gradient(ellipse at 60% 18%,#fff3b9b3,transparent 29%);animation-name:cabinGlow}
+@keyframes nightSnow{to{transform:translate(-108px,87px)}}
+@keyframes passing{0%,30%{transform:translateX(78%)}75%,100%{transform:translateX(-78%)}}
+@keyframes watchHand{to{transform:rotate(360deg)}}
+@keyframes railLights{to{background-position:-174px 0}}
+@keyframes cabinGlow{0%,100%{transform:rotate(8deg);opacity:.34}50%{transform:rotate(-9deg)}}
+
+/* 温室。藤梢绕开中央的猫和纸飞机。 */
+.art[data-theme=garden] i:first-child{inset:-6% -6% 30% 87%;border:3px solid #173926;border-radius:50%;transform-origin:top;animation-name:vine;filter:saturate(.6)}
+.art[data-theme=garden] i:first-child:before,.art[data-theme=garden] i:first-child:after{inset:45% auto auto -33%;width:41%;height:22%;background:linear-gradient(48deg,#438a44 45%,#192f20 47%,#8bbe49 51%);border:2px solid #173926;border-radius:0 80%;rotate:19deg}
+.art[data-theme=garden] i:first-child:after{inset:65% auto auto -6%;rotate:68deg}
+.art[data-theme=garden] i+i{animation-name:pollen;background:radial-gradient(circle,#fff5b5 1px,#ffe67b88 3px,transparent 4px) 0 0/50px 47px}
+.art[data-theme=garden][data-chapter="2"] i+i{animation-name:sunbeam;background:linear-gradient(128deg,transparent 36%,#ffffb36b 36% 46%,transparent 46% 49%,#ffffb33d 49% 52%,transparent 52%)}
+.art[data-theme=garden][data-chapter="3"] i+i{inset:5% auto auto 45%;width:9%;height:9%;border:2px solid #193423;background:#c8dd55;border-radius:0 90%;animation-name:fallLeaf;animation-duration:4.5s}
+.art[data-theme=garden][data-chapter="4"] i+i{animation-name:bloom;background:radial-gradient(ellipse at 90% 85%,#ffd493cb,transparent 32%),radial-gradient(ellipse at 72% 19%,#fffeac99,transparent 55%)}
+@keyframes vine{0%,100%{transform:rotate(-4deg) scaleY(.76)}52%{transform:rotate(5deg) scaleY(1.1)}}
+@keyframes pollen{0%{opacity:0;transform:translateY(24%)}40%{opacity:.85}100%{opacity:0;transform:translate(14%,-35%)}}
+@keyframes sunbeam{0%,100%{opacity:.2;transform:translateX(20%)}46%{transform:translateX(-12%)}}
+@keyframes fallLeaf{0%{transform:translate(80%,-160%) rotate(0)}48%{transform:translate(-100%,420%) rotate(170deg)}100%{transform:translate(175%,1200%) rotate(285deg)}}
+@keyframes bloom{0%,100%{scale:.85;opacity:.2}48%{scale:1.18;opacity:1}}
+
+/* 剧院。两幅幕布、追光、双重投影和脚灯。 */
+.art[data-theme=stage] i:first-child{animation:none}
+.art[data-theme=stage] i:first-child:before,.art[data-theme=stage] i:first-child:after{
+  right:49%;background:repeating-linear-gradient(92deg,#330e26,#781c36 11%,#96324a 13%,#611732 20%);
+  border-right:5px double #ffca5e;box-shadow:4px 0 10px #090d289e;transform-origin:left top;animation:velvet 1.6s cubic-bezier(.35,.05,.14,1) both}
+.art[data-theme=stage] i:first-child:after{left:49%;right:0;transform-origin:right top;border-left:5px double #ffca5e;border-right:none;animation-name:velvetRight}
+.art[data-theme=stage] i+i{animation-name:followSpot;transform-origin:50% 0;background:linear-gradient(#ffe7a836,#fff2c585);clip-path:polygon(47% 0,53% 0,72% 100%,28% 100%)}
+.art[data-theme=stage][data-chapter="2"] i+i{animation-name:threeSpots;clip-path:polygon(19% 0,23% 0,39% 95%,48% 0,52% 0,61% 95%,77% 0,81% 0,98% 100%,2% 100%)}
+.art[data-theme=stage][data-chapter="3"] i+i{animation-name:sidelight;transform-origin:right;background:linear-gradient(90deg,#99ccfd78,#fff2cb94);clip-path:polygon(0 15%,100% 27%,100% 31%,0 100%)}
+.art[data-theme=stage][data-chapter="4"] i+i{animation-name:footlight;clip-path:none;background:radial-gradient(ellipse at 50% 100%,#fffce0 2%,#ffe77894 14%,transparent 55%) 0 0/12% 100%}
+@keyframes velvet{0%,12%{transform:none}100%{transform:scaleX(.32) skewX(-4deg)}}
+@keyframes velvetRight{0%,12%{transform:none}100%{transform:scaleX(.32) skewX(4deg)}}
+@keyframes followSpot{0%,100%{transform:rotate(-22deg)}50%{transform:rotate(22deg)}}
+@keyframes threeSpots{0%,100%{transform:scaleX(.52);opacity:.4}50%{transform:scaleX(1)}}
+@keyframes sidelight{0%,100%{opacity:.2;rotate:-16deg}50%{rotate:14deg}}
+@keyframes footlight{0%,100%{transform:translateY(10%);opacity:.5}55%{transform:translateY(0)}}
+
+/* 漫画印记。手机没有常驻大图，保留幕次标志和演出条。 */
+.emblem,.chat-head .emblem{fill:var(--ink-fx);stroke:var(--ink);stroke-width:1.9;pointer-events:none}
+#evidence .emblem,.chat-head .emblem{animation:var(--flourish) 1.1s ease both}
+.chat-head:has(.emblem){background:linear-gradient(105deg,color-mix(in srgb,var(--ink-fx) 31%,var(--paper)),var(--paper) 63%)}
+#scene[data-theme] .splash-copy{background-color:var(--ink-fx,var(--sun))}
+#scene .splash-copy span svg{fill:var(--ink-fx,var(--sun));stroke:var(--ink-fx,var(--sun))}
+.cutin .actor{background:linear-gradient(#121f3633,#121f36aa),var(--panel,none) center/cover,var(--ink)}
+.cutin .actor:before{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse,var(--ink-fx),transparent 74%);animation:var(--flourish) 1.2s .12s 2}
+.cutin .line{position:relative}
+.cutin .tempo{background:var(--ink-fx,var(--ink));border-top:1px solid var(--ink)}
+.cutin .actor svg{position:relative}
+.found{position:relative}
+.react .emblem,.found .emblem{position:absolute;top:0;right:0;opacity:0;width:36px;height:36px;stroke-width:2;filter:drop-shadow(1px 2px 0 white);animation:var(--flourish) 1.4s .12s}
+.react .emblem{right:0;top:-13px}
+.found .emblem{right:-10px;top:-17px;animation-duration:2s}
+.react.r1 .emblem{animation-direction:reverse}
+.react.r2 .emblem{animation-timing-function:steps(9)}
+.verdict:has(.art[data-theme=coast]){--seal:#20649e}
+.verdict:has(.art[data-theme=phone]){--seal:#c63021}
+.verdict:has(.art[data-theme=rail]){--seal:#673c93}
+.verdict:has(.art[data-theme=garden]){--seal:#277436}
+.verdict:has(.art[data-theme=stage]){--seal:#99183e}
+.verdict b{color:var(--seal,#c83527)}
+.finale:before,.finale:after{background:repeating-linear-gradient(125deg,var(--seal,#152844) 0 8px,var(--ink) 9px 18px)}
+.finale .art i+i{animation-duration:2.1s}
+.finale .art[data-theme=stage] i:first-child:before,.finale .art[data-theme=stage] i:first-child:after{animation-delay:.3s;animation-duration:2.4s}
+@keyframes sweepLamp{0%{transform:translateX(-55%) rotate(-35deg) scale(.7)}50%{transform:translateX(12%) scale(1.25);opacity:1}78%{transform:rotate(12deg);opacity:1}}
+@keyframes ringCall{0%,60%{transform:rotate(-17deg)}16%,46%{transform:rotate(18deg);opacity:1}32%,76%{transform:rotate(-12deg);opacity:1}}
+@keyframes tickWatch{0%{transform:rotate(-180deg) scale(.4)}50%{transform:rotate(16deg) scale(1.28);opacity:1}75%{transform:rotate(-6deg);opacity:1}}
+@keyframes leafTurn{0%{transform:translate(-55%,32%) rotate(-69deg) scale(.3)}35%{transform:translate(16%,-23%) rotate(12deg);opacity:1}68%{transform:rotate(-14deg);opacity:1}}
+@keyframes takeBow{0%{transform:perspective(180px) rotateX(90deg)}38%,74%{transform:perspective(180px) rotateX(-30deg) rotateZ(-12deg);opacity:1}}
+
+/* 局外。开场翻卷、通行证盖印、抽签、归档和邀请均不等待演出结束。 */
+.loading:before{content:'';position:absolute;align-self:center;margin-bottom:90px;width:45px;height:33px;border:var(--edge);border-radius:6px;background:repeating-linear-gradient(90deg,var(--sun) 0 20px,var(--ink) 20px 24px);box-shadow:3px 4px;animation:deal 1.15s infinite}
+.brand .crest{animation:inspect .84s .08s backwards}
+.hero .ribbon,.join .kicker{animation:inkSeal .65s .24s backwards}
+.hero h1 span,.join h1 span{display:inline-block;transform-origin:bottom;animation:questionMark 4.8s .48s infinite}
+.hero-art:after,.join-art:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(112deg,transparent 45%,#fff7 46%,#fff5 52%,transparent 53%);animation:flashLine 1.22s .46s both}
+.hero .actions button,.join label,.invite .actions button{animation:deal .52s .23s backwards}
+.hero .actions button+button,.join label+label,.invite .actions button+button{animation-delay:.34s}
+.card:nth-child(5){animation-delay:.3s}
+.card:is(:hover,:focus-visible) .no{animation:inkSeal .48s}
+.card:is(:hover,:focus-visible) .duration{animation:inspect .46s}
+.preview .art{animation:uncover .86s cubic-bezier(.22,.75,.25,1)}
+.preview.drawn .art{animation:shuffle 1.15s cubic-bezier(.2,.75,.23,1) backwards}
+.preview.drawn>svg{position:absolute;inset:20% 40%;height:60%;width:20%;fill:var(--sun);filter:drop-shadow(3px 4px 0 var(--ink));opacity:0;animation:diceCast 1.1s ease-out}
+.unpack>svg{display:block;width:56px;height:56px;margin:0 auto 15px;fill:var(--sun);animation:deal .58s both}
+.filed.card{animation:inkSeal .8s backwards}
+.invite img{animation:inkSeal .6s ease-out}
+.invite .code{animation:deal .55s .3s backwards}
+.join-art .brand{animation:inkSeal .68s .13s backwards}
+.join-art,.hero-art{overflow:hidden}
+.join .yellow{animation:deal .57s .42s backwards}
+[data-act=random]:is(:focus-visible,:hover) svg{animation:tickWatch .7s}
+[data-act=import]:is(:focus-visible,:hover) svg{animation:takeBow .6s}
+.table .case{animation:uncover .5s ease-out}
+.table .chat{animation:rollIn .48s .12s backwards}
+@keyframes inspect{0%{transform:rotate(-28deg) scale(.6)}60%{transform:rotate(13deg) scale(1.07)}}
+@keyframes questionMark{0%,12%,100%{rotate:0deg}4%{rotate:-15deg;scale:1.15}8%{rotate:11deg}}
+@keyframes deal{0%{opacity:0;transform:translateY(12px) rotate(-6deg)}63%{transform:translateY(-3px) rotate(2deg)}}
+@keyframes inkSeal{0%{opacity:0;scale:1.4;rotate:-11deg}52%{opacity:1;scale:.93;rotate:3deg}75%{scale:1.03}}
+@keyframes uncover{from{clip-path:polygon(0 0,0 0,0 100%,0 100%)}to{clip-path:polygon(0 0,124% 0,100% 100%,0 100%)}}
+@keyframes shuffle{0%,49%{transform:perspective(720px) rotateY(-90deg)}82%{transform:perspective(720px) rotateY(8deg) scale(1.06)}}
+@keyframes diceCast{0%{opacity:0;transform:translateX(-150%) rotate(-225deg)}23%,60%{opacity:1;transform:rotate(12deg)}41%{transform:rotate(-14deg) translateY(-14%)}100%{opacity:0;transform:translateX(140%) rotate(144deg)}}
+
+@media(prefers-reduced-motion:reduce){
+  .art i,.drawn>svg,.react .emblem,.found .emblem,.hero-art:after,.join-art:after{display:none}
+}

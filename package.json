@@ -2,7 +2,7 @@
   "name": "game-table",
   "version": "1.0.0",
   "private": true,
-  "description": "龟探社 · 真人主持的海龟汤推理游戏",
+  "description": "疑案放映社 · 真人主持的问答推理游戏",
   "main": "soup/desktop.js",
   "bin": "soup/desktop.js",
   "scripts": {
@@ -14,6 +14,8 @@
   "pkg": {
     "assets": [
       "soup/web/**/*",
+      "!soup/web/{banner,covers,portraits}.webp",
+      "!soup/web/panels/garden*.webp",
       "soup/packs/*.json",
       "apps/desktop/win/**/*",
       "apps/desktop/pages/icon.ico",

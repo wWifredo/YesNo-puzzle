@@ -2,13 +2,43 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const qr = require('qrcode-generator');
-const { check } = require('./game');
+const { check } = require('./validation');
 
+const scripts = ['app','ui','connection','host','player','room','notes','motion','reader','themes','audio','effects'];
+const themes = ['coast','phone','rail','garden','stage'];
 const files = {
-  '/index.html':'text/html; charset=utf-8', '/app.js':'text/javascript; charset=utf-8',
-  '/style.css':'text/css; charset=utf-8', '/banner.webp':'image/webp',
-  '/covers.webp':'image/webp', '/portraits.webp':'image/webp'
+  ...Object.fromEntries(['lobby',...themes,'selection','reading','pursuit','credits','critical','finale']
+    .map(name => ['/music/'+name+'.mp3','audio/mpeg'])),
+  ...Object.fromEntries(themes.map(name => name==='garden'?'glass':name).flatMap(name => [name,name+'-scenes'].map(file => ['/panels/'+file+'.webp','image/webp']))),
+  '/audio.css':'text/css; charset=utf-8',
+  ...Object.fromEntries(scripts.map(name => ['/'+name+'.js','text/javascript; charset=utf-8'])),
+  '/index.html':'text/html; charset=utf-8',
+  '/performance.css':'text/css; charset=utf-8',
+  '/themes.css':'text/css; charset=utf-8',
+  '/cuts.css':'text/css; charset=utf-8',
+  '/paper.css':'text/css; charset=utf-8',
+  '/style.css':'text/css; charset=utf-8', '/hero.webp':'image/webp',
+  '/library.webp':'image/webp'
 };
+
+// 手机媒体播放器会先试读文件头，再按字节范围请求音频。
+async function sendTrack(file, range, res) {
+  const size = (await fs.promises.stat(file)).size;
+  const part = range?.match(/^bytes=(\d*)-(\d*)$/);
+  const start = part?.[1] ? Number(part[1]) : Math.max(0,size-Number(part?.[2] || size));
+  const end = part?.[1] && part[2] ? Math.min(size-1, Number(part[2])) : size-1;
+  res.setHeader('Accept-Ranges','bytes');
+  if (start>end) {
+    res.writeHead(416,{'Content-Range':'bytes */'+size});
+    return res.end();
+  }
+  if (part) res.setHeader('Content-Range',`bytes ${start}-${end}/${size}`);
+  res.writeHead(part?206:200,{'Content-Type':'audio/mpeg','Content-Length':end-start+1,'Cache-Control':'private, max-age=86400'});
+  const stream = fs.createReadStream(file,{start,end});
+  res.on('close',()=>stream.destroy());
+  stream.on('error',()=>res.destroy());
+  stream.pipe(res);
+}
 
 async function read(req, max) {
   check(req.headers['content-type'] === 'application/json', '请求格式错误',415);
@@ -51,6 +81,7 @@ async function serve(game, port) {
       if (req.method === 'GET') {
         const file = ['/', '/game', '/game/'].includes(route) ? '/index.html' : route;
         check(Object.hasOwn(files, file), '页面不存在',404);
+        if (files[file]==='audio/mpeg') return await sendTrack(path.join(__dirname,'web',file),req.headers.range,res);
         const content = fs.readFileSync(path.join(__dirname, 'web', file));
         res.writeHead(200, {'content-type':files[file], 'cache-control': file.endsWith('.webp') ? 'private, max-age=86400' : 'no-store'});
         return res.end(content);

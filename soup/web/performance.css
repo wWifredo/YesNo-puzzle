@@ -1,0 +1,125 @@
+/* 上方的漫画分镜独立播放，下方的问答记录实时可用。 */
+#reel{position:relative;flex:none;height:clamp(74px,11dvh,108px);overflow:clip;background:var(--paper);border-bottom:var(--edge);animation:rollIn .28s ease-out}
+#frame,.cutin{height:100%}
+#reel button{position:absolute;right:12px;top:50%;translate:0 -50%;font-size:13px;gap:5px;padding:7px 9px;min-height:36px;box-shadow:2px 3px var(--ink);background:var(--paper)}
+#reelCount{background:var(--ink);color:var(--paper);border-radius:20px;min-width:22px;padding:1px 5px;font-variant-numeric:tabular-nums}
+.cutin{--accent:var(--sun);display:flex;align-items:center;gap:clamp(14px,2vw,32px);padding-right:156px;background:radial-gradient(#2c1c161c 1.1px,transparent 1.4px) 0 0/6px 6px,var(--accent);position:relative;isolation:isolate;animation:stripIn .38s cubic-bezier(.21,.82,.24,1)}
+.cutin:before{content:'';position:absolute;inset:0;z-index:-1;background:repeating-conic-gradient(from 8deg at 8% 48%,#ffffffe6 2deg 3deg,transparent 3deg 9deg);mask-image:linear-gradient(90deg,#000,transparent 64%);animation:rush 1.18s ease-out}
+.cutin:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(108deg,transparent 39%,#ffffffb0 44%,transparent 48%);animation:flashLine .85s .24s both}
+.cutin .actor{height:100%;min-width:72px;width:16%;flex:none;display:grid;place-items:center;position:relative;background:var(--ink);transform:skewX(-12deg);margin-left:-9px;border-right:5px solid var(--paper);box-shadow:3px 0 var(--ink)}
+.actor svg{width:69%;height:69%;max-width:76px;overflow:visible;transform:skewX(12deg);color:var(--paper);
+  filter:drop-shadow(2px 3px var(--ink));animation:enterFace .56s cubic-bezier(.2,.65,.32,1.32)}
+.actor .answer-mark{color:var(--accent);stroke-width:3.6;animation:none}
+.actor i{position:absolute;right:-14px;top:3%;font:1000 italic clamp(24px,4dvh,40px)/1 system-ui;color:var(--paper);-webkit-text-stroke:1.7px var(--ink);text-shadow:2px 3px var(--ink);animation:stamp .5s .23s both}
+.cutin .line{min-width:0;display:grid;gap:4px}
+.cutin .line b{font-size:13px;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;animation:arrive .38s .13s backwards}
+.cutin strong{min-width:0;font-size:clamp(15px,1.45vw,21px);line-height:1.3;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;animation:speak .45s .22s backwards}
+.cutin.reply0{--accent:var(--mint)}
+.cutin.reply1{--accent:#ff8272;animation:slamReply .42s ease-out}
+.cutin.reply1:before,.cutin.reply1:after{z-index:-1;background:linear-gradient(22deg,transparent 42%,#fff8 43% 48%,transparent 49%);
+  mask:none;animation:stripIn .22s .24s backwards}
+.cutin.reply1:after{scale:-1 1;animation-delay:.47s}
+.cutin.reply2{--accent:var(--sun);animation:slideAside .48s ease-out}
+.cutin.reply2:before{background:radial-gradient(#fff8 0 20%,transparent 22%) 0 0/28px 28px;
+  mask-image:linear-gradient(70deg,transparent 20%,black 75%);animation:dotTrail 2.45s linear}
+.cutin.reply2:after{background:none}
+@keyframes slamReply{from{scale:1.18;opacity:0}48%{scale:.97;opacity:1}76%{scale:1.02}}
+@keyframes slideAside{from{translate:-14% -50%;opacity:0}65%{translate:1% 5%}}
+@keyframes dotTrail{to{background-position:84px -56px}}
+.cutin.guest{--accent:#a4e9f4}
+.cutin.evidence{--accent:#ffe6a0}
+.cutin[class*="reply"] strong{font-size:clamp(22px,4dvh,39px);font-style:italic;font-weight:1000;letter-spacing:.08em;text-shadow:2px 2px white;animation:approve .6s .23s backwards}
+.cutin.reply1 strong{animation-name:reject}
+.cutin.reply2 strong{animation-name:aside}
+.reply0 .actor .answer-mark{animation:nod .47s .74s}
+.reply1 .actor .answer-mark{animation:shake .43s .65s}
+.reply2 .actor .answer-mark{animation:shrug .7s 1.06s}
+.cutin[class*="reply"] .actor{background:radial-gradient(ellipse,color-mix(in srgb,var(--accent) 24%,var(--ink)),var(--ink) 74%)}
+.cutin[class*="reply"] .actor:before{background:repeating-conic-gradient(var(--accent) 0 2deg,transparent 3deg 24deg);
+  mask-image:radial-gradient(ellipse,transparent 18%,black 36%,transparent 70%);animation:halo .66s .46s both}
+.cutin[class*="reply"] .actor:after{content:"";position:absolute;pointer-events:none}
+.actor .answer-mark{filter:drop-shadow(0 2px 1px var(--ink)) drop-shadow(0 0 6px currentColor)}
+.reply0 .actor:after{width:52%;aspect-ratio:1;top:0;right:4%;background:white;
+  clip-path:polygon(50% 0,56% 41%,100% 50%,56% 58%,50% 100%,44% 58%,0 50%,44% 41%);
+  animation:glint .74s .56s both}
+.reply1 .actor:after{inset:0;background:linear-gradient(45deg,transparent 46%,#fff 50%,transparent 54%),
+  linear-gradient(-45deg,transparent 46%,#fff 50%,transparent 54%);animation:halo .46s .59s both}
+.reply2 .actor:after{width:70%;height:36%;background:radial-gradient(#fff 8%,#ffc52f 11%,transparent 28%) 0 0/33.33% 100%;
+  animation:floatDots .82s .89s both}
+.asking .actor i{animation:puzzle .85s .34s 2}
+.guest .actor i{animation:glow .96s .25s 2}
+.evidence .line{animation:unfold .63s .1s backwards}
+.tempo{position:absolute;bottom:0;width:100%;height:4px;background:var(--ink);transform-origin:left;animation:elapsed 2.45s linear forwards}
+.evidence .tempo{animation-duration:3.1s}
+#scene{background:radial-gradient(#b9ccdc28 1px,transparent 1.5px) 0 0/7px 7px,#08142ce0}
+.cameo{position:absolute;right:3%;bottom:14%;width:23%;aspect-ratio:1;border:4px solid var(--ink);background:var(--sun);box-shadow:3px 4px var(--ink);display:grid;place-items:center;transform:rotate(8deg);animation:impact .66s .55s backwards;z-index:1}
+.cameo .crest{width:85%;animation:bob 1.8s .86s ease-in-out infinite}
+.cameo b{position:absolute;top:-27%;right:2%;color:white;font:italic 1000 clamp(22px,5vw,50px)/1 system-ui;-webkit-text-stroke:2px var(--ink);text-shadow:3px 3px var(--ink);animation:stamp .54s .94s both}
+.splash-copy{padding-right:29%}
+.opening .splash{width:min(90vw,116dvh,700px)}
+.opening .splash-copy strong{font-size:clamp(22px,min(7.7vw,9dvh),54px)}
+/* 自定义题的标题和首幕名各可达 32 个字。 */
+@media(orientation:landscape) and (max-height:600px){
+  .opening[data-theme=paper] .shot{width:100%;max-height:32dvh}
+  .opening[data-theme=paper] .shot .art{inset:50% 0 auto;aspect-ratio:1.55;translate:0 -50%}
+  .opening[data-theme=paper] strong{font-size:clamp(17px,5.5dvh,32px)}
+  .opening[data-theme=paper] small{font-size:14px;letter-spacing:0;line-height:1.3}
+}
+.chapter .cameo{right:auto;left:-3%;bottom:-18%;width:19%}
+.chapter .splash-copy{padding-right:8%}
+.ink-rays{position:absolute;inset:-20%;background:repeating-conic-gradient(from 3deg,white 2deg,transparent 3deg 12deg);mask-image:radial-gradient(transparent 26%,#000 80%);animation:focus 1.36s .36s both}
+#scene[data-act="2"] .splash{animation-name:slideCut}
+#scene[data-act="2"] .cameo{background:var(--mint)}
+#scene[data-act="2"] .shot .art{animation:searchPan 3s both}
+#scene[data-act="3"] .splash{animation-name:zoomCut}
+#scene[data-act="3"] .shot .art{animation:scan 2.6s both}
+#scene[data-act="3"] .cameo{background:#ff8a75}
+#scene[data-act="4"] .splash{animation-name:lastCut}
+#scene[data-act="4"] .shot .art{animation:push 2.7s ease-out}
+#scene[data-act="4"] .cameo{background:#adc8ff}
+.case-art .art{animation:push 1.5s cubic-bezier(.21,.8,.25,1)}
+.case-art .ribbon{animation:stamp .52s .22s backwards}
+#evidence button,.roster span,.choice[aria-pressed=true]{animation:arrive .38s ease-out}
+#toast:not(:empty){animation:inkBody .24s ease-out}
+#saved:not(:empty){animation:arrive .24s ease-out}
+#log .mine .bubble,#log .incoming .bubble{animation:inking .62s ease-out;transform-origin:15% 80%}
+#log .mine .who,#log .incoming .who{animation:arrive .38s backwards}
+.reply button{animation:arrive .4s ease-out backwards}
+.reply button:nth-child(2){animation-delay:.06s}
+.reply button:nth-child(3){animation-delay:.12s}
+#log .react .ans{animation-duration:.9s}
+#log .react .medal{animation-duration:1.12s}
+#log .found{animation-duration:.86s}
+.verdict.finale .art{animation:push 2.2s ease-out}
+.verdict.finale b{animation-delay:.66s;animation-duration:.7s}
+.reader:has(.finale) .paper:not(.turn-left,.turn-right){animation:arrive .5s .45s backwards}
+@keyframes inking{0%{transform:scale(.83,.36) rotate(-3deg)}60%{transform:scale(1.02,1.05)}}
+@keyframes rollIn{from{clip-path:inset(0 0 99% 0)}}
+@keyframes elapsed{to{transform:scaleX(0)}}
+@keyframes impact{0%{opacity:0;transform:scale(2.8) rotate(-24deg)}60%{transform:scale(.9) rotate(3deg)}}
+@keyframes enterFace{0%{opacity:0;transform:translate(-45%,18%) rotate(-25deg) scale(.52)}}
+@keyframes stripIn{from{clip-path:polygon(0 0,0 0,0 100%,0 100%)}to{clip-path:polygon(0 0,115% 0,100% 100%,0 100%)}}
+@keyframes flashLine{from{transform:translateX(-75%)}to{transform:translateX(95%)}}
+@keyframes rush{from{transform:scale(1.75);opacity:.1}50%{opacity:.8}}
+@keyframes slideCut{0%,100%{transform:translateY(65%) rotate(5deg);opacity:0}18%,83%{transform:rotate(-2deg);opacity:1}}
+@keyframes searchPan{from{transform:scale(1.6) translateX(15%)}to{transform:scale(1.13) translateX(-5%)}}
+@keyframes zoomCut{0%,100%{transform:scale(.46) rotate(-9deg);opacity:0}17%,84%{transform:rotate(2deg);opacity:1}}
+@keyframes scan{0%,28%{transform:scale(1.45) translateY(-4%)}65%,100%{transform:scale(1.1)}}
+@keyframes lastCut{0%,100%{transform:scale(1.55);opacity:0}16%,78%{transform:scale(1.04) rotate(-2deg);opacity:1}}
+@media(max-width:700px){
+  .cutin{padding-right:100px;gap:16px}
+  #reel{height:68px}
+  #reel button{right:7px;font-size:11px;gap:4px;padding:4px 6px;min-height:36px}
+  #reel button svg{display:none}
+  .cutin .actor{min-width:60px}
+  .actor i{font-size:23px}
+  .cutin .line b{font-size:11px}
+  .cutin strong{font-size:13px}
+  .cutin[class*="reply"] strong{font-size:21px}
+}
+@media(max-height:600px){
+  #reel{height:52px}
+  .cutin .line{gap:1px}
+  .cutin strong{-webkit-line-clamp:1}
+}
+@media(prefers-reduced-motion:reduce){#reel{display:none}}
