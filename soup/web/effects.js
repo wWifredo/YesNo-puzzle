@@ -3,11 +3,8 @@ const rate = 24000, tau = 2*Math.PI;
 // 主音、泛音（频率倍数和相对振幅）、衰减时间系数。
 const voices = {
   lobby:[69,[[2,.22],[3,.11]],1],
-  coast:[64,[[1.006,.46],[2,.27],[3,.13]],1.36],   // 雾中回波
-  phone:[74,[[1.334,.64],[2,.18],[3,.09]],.84],    // 双频电话铃
-  rail:[66,[[2.72,.54],[5.1,.17],[1.5,.22]],.75],  // 车轮与钢轨
-  garden:[77,[[2.01,.26],[3.96,.25],[2.005,.19]],1.42], // 玻璃杯沿
-  stage:[72,[[2,.55],[3,.34],[4,.19],[5,.09]],.87] // 舞台拨弦
+  metal:[66,[[2.72,.54],[5.1,.17],[1.5,.22]],.75],  // 金属敲击
+  pluck:[72,[[2,.55],[3,.34],[4,.19],[5,.09]],.87] // 拨弦
 };
 
 // 以半音记谱。短促按钮音与需要玩家注意的消息分开控制力度。
@@ -67,20 +64,12 @@ export function effectBuffer(ctx, kind, theme, instant=false) {
       const last=i===notes.length-1;
       if (drawn) sweep(i*dt,.044,.21,4400,920);
       tone(i*dt,m,important ? .26 : last ? .19 : .114,important ? .15 : sheet ? .082 : last ? .112 : .081,
-        drawn?'rail':important?'stage':'lobby',important ? .11 : .035);
+        drawn?'metal':important?'pluck':'lobby',important ? .11 : .035);
     });
   } else {
     const [root]=voices[theme];
     const hit=(at,m,d,v,bend=0)=>{
       tone(at,root+m,d,v,theme,bend);
-      if (theme==='coast') tone(at+.126,root+m,d*.92,v*.23,'coast');
-      if (theme==='phone') tone(at+.036,root+m+7,d*.40,v*.26,'phone');
-      if (theme==='rail') {
-        tone(at+.061,root+m-12,.094,v*.46,'rail',.21);
-        sweep(at+.054,.04,v*.61,6200,1100);
-      }
-      if (theme==='garden') tone(at+.047,root+m+12,d*1.05,v*.19,'garden');
-      if (theme==='stage') tone(at+.011,root+m-12,d*1.27,v*.61,'stage',.022);
     };
     switch(kind) {
       case 'send':
@@ -102,7 +91,7 @@ export function effectBuffer(ctx, kind, theme, instant=false) {
           const a=t+(instant?0:.24);
           sweep(a,.159,.26,5700,480);
           hit(a+.018,m,.29,.25,.38);
-          tone(a+.036,44,.175,.2,'stage',.81);
+          tone(a+.036,44,.175,.2,'pluck',.81);
         }
         break;
       case 'aside': {
@@ -114,7 +103,7 @@ export function effectBuffer(ctx, kind, theme, instant=false) {
       case 'clue':
         sweep(0,.181,.164,950,4700);
         sweep(.083,.169,.143,4800,800);
-        tone(.15,48,.126,.148,'stage',1.05);
+        tone(.15,48,.126,.148,'pluck',1.05);
         hit(.172,7,.366,.18);
         hit(.189,0,.218,.091);
         break;
@@ -134,10 +123,10 @@ export function effectBuffer(ctx, kind, theme, instant=false) {
         for (const t of [0,.28]) hit(t,0,.259,.195);
         break;
       case 'strike':
-        sweep(0,.23,.36,440,4700);tone(.064,50,.193,.2,'stage',1.07);
+        sweep(0,.23,.36,440,4700);tone(.064,50,.193,.2,'pluck',1.07);
         break;
       case 'finale':
-        sweep(0,.077,.54,5100,380);tone(0,36,.33,.41,'stage',1.94);
+        sweep(0,.077,.54,5100,380);tone(0,36,.33,.41,'pluck',1.94);
         [55,60,64,67,72].forEach((m,i)=>tone(.044+i*.071,m,.32,.115));
         break;
       default: throw Error('未登记的交互音效');

@@ -5,11 +5,9 @@ const qr = require('qrcode-generator');
 const { check } = require('./validation');
 
 const scripts = ['app','ui','connection','host','player','room','notes','motion','reader','themes','audio','effects'];
-const themes = ['coast','phone','rail','garden','stage'];
 const files = {
-  ...Object.fromEntries(['lobby',...themes,'selection','reading','pursuit','credits','critical','finale']
+  ...Object.fromEntries(['lobby','selection','reading','pursuit','credits','critical','finale']
     .map(name => ['/music/'+name+'.mp3','audio/mpeg'])),
-  ...Object.fromEntries(themes.map(name => name==='garden'?'glass':name).flatMap(name => [name,name+'-scenes'].map(file => ['/panels/'+file+'.webp','image/webp']))),
   '/audio.css':'text/css; charset=utf-8',
   ...Object.fromEntries(scripts.map(name => ['/'+name+'.js','text/javascript; charset=utf-8'])),
   '/index.html':'text/html; charset=utf-8',
@@ -17,8 +15,7 @@ const files = {
   '/themes.css':'text/css; charset=utf-8',
   '/cuts.css':'text/css; charset=utf-8',
   '/paper.css':'text/css; charset=utf-8',
-  '/style.css':'text/css; charset=utf-8', '/hero.webp':'image/webp',
-  '/library.webp':'image/webp'
+  '/style.css':'text/css; charset=utf-8', '/hero.webp':'image/webp'
 };
 
 // 手机媒体播放器会先试读文件头，再按字节范围请求音频。
@@ -65,7 +62,7 @@ function listen(server, port) {
   });
 }
 
-async function serve(game, port) {
+async function serve(game, port, native = false) {
   let windowEnd = 0, failures = 0;
   const handler = desktop => async (req, res) => {
     res.setHeader('Cache-Control','no-store');
@@ -79,6 +76,7 @@ async function serve(game, port) {
     try {
       const route = req.url.split('?')[0];
       if (req.method === 'GET') {
+        check(!desktop || !native, '页面不存在',404);
         const file = ['/', '/game', '/game/'].includes(route) ? '/index.html' : route;
         check(Object.hasOwn(files, file), '页面不存在',404);
         if (files[file]==='audio/mpeg') return await sendTrack(path.join(__dirname,'web',file),req.headers.range,res);
@@ -90,7 +88,7 @@ async function serve(game, port) {
       const action = route.slice(5);
       const token = req.headers.authorization?.replace(/^Bearer /,'');
       const host = desktop && game.isHost(token);
-      const body = await read(req, host && action === 'import' ? 1048576 : host && action === 'note' ? 80000 : 4096);
+      const body = await read(req, host && action === 'import' ? 1048576 : host && ['note','pause'].includes(action) ? 80000 : 4096);
       if (desktop && action === 'login') return json(200, {token:game.login(body.ticket)});
       check(!desktop || host, '请从客户端进入',401);
       if (action === 'state') {

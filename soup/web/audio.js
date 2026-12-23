@@ -11,6 +11,7 @@ const faders = new Map();
 let ctx, gain, backing, cue, effectGain, owner, selected = 'lobby', unlocked = false;
 const level = input => Number(input.value) / 100;
 const cues = new Map();
+let ending=false, transition;
 // 音频会在浏览器缓存一天，换谱后让旧房间地址也能拿到新版。
 const musicURL = name => '/music/'+name+'.mp3?v=2';
 
@@ -30,7 +31,8 @@ async function prepareCue(name) {
 export function stopCue() {
   if (!cue) return;
   cue.onended = null;
-  cue.stop();
+  cue.envelope.gain.setTargetAtTime(0,ctx.currentTime,.022);
+  cue.stop(ctx.currentTime+.12);
   cue = null;
   // 同一帧线索切到结案时，留出替换短乐的时间，避免底乐先抬高一下。
   backing.gain.setTargetAtTime(1,ctx.currentTime+.045,.13);
@@ -42,16 +44,52 @@ export function playCue(name) {
   if (!buffer || ctx.state!=='running' || !level(music) || document.hidden) return;
   const source = ctx.createBufferSource();
   source.buffer = buffer;
-  source.connect(gain);
+  source.envelope=ctx.createGain();
+  source.envelope.gain.value=name==='finale' ? .8 : 1;
+  source.connect(source.envelope).connect(gain);
   source.onended = ()=>{
     if (cue!==source) return;
     cue = null;
-    backing.gain.setTargetAtTime(1,ctx.currentTime,.13);
+    backing.gain.setTargetAtTime(1,ctx.currentTime,name==='finale' ? .38 : .13);
   };
   source.start();
   cue = source;
   backing.gain.cancelScheduledValues(ctx.currentTime);
   backing.gain.setTargetAtTime(.26,ctx.currentTime,.032);
+  return buffer.duration;
+}
+
+// 结案分镜、印章和短乐共用同一条时间线。翻开汤底不改曲目。
+export function beginEnding() {
+  clearTimeout(bookTimer);
+  bookMusic=null;
+  sceneMusic=track.dataset.tune || sceneMusic;
+  ending=true;
+  if (backing) {
+    backing.gain.cancelScheduledValues(ctx.currentTime);
+    backing.gain.setTargetAtTime(.28,ctx.currentTime,.22);
+  }
+}
+
+export function sealEnding() {
+  if (!ending || transition) return;
+  chime('finale');
+  const duration=playCue('finale');
+  if (!duration) return finishEnding(true);
+  transition=setTimeout(()=>finishEnding(false),Math.max(0,duration-1.3)*1000);
+}
+
+export function finishEnding(skip) {
+  if (!ending) return;
+  clearTimeout(transition);
+  transition=null;
+  ending=false;
+  sceneMusic='credits';
+  if (skip) {
+    stopCue();
+    if (backing) backing.gain.setTargetAtTime(1,ctx.currentTime,.26);
+  }
+  play();
 }
 
 function closeMixer() {
@@ -77,7 +115,7 @@ function crossfade() {
   track.id='bgm';
   const start=performance.now();
   function step(now) {
-    const fraction=Math.min(1,Math.max(0,(now-start)/1050));
+    const fraction=Math.min(1,Math.max(0,(now-start)/1300));
     mix(track,Math.sin(fraction*Math.PI/2));
     mix(spare,Math.cos(fraction*Math.PI/2));
     if (fraction<1) fading=requestAnimationFrame(step);
@@ -111,6 +149,7 @@ function play() {
   const volume = level(music);
   clearTimeout(retry);
   if (!unlocked || !volume || document.hidden) {
+    if (ending) return finishEnding(true);
     stopCue();
     cancelAnimationFrame(fading);
     fading=null;
@@ -122,7 +161,7 @@ function play() {
     prepareCue('critical');
     prepareCue('finale');
   }
-  if (fading) return;
+  if (fading || ending) return;
   const name=bookMusic || sceneMusic;
   mix(track,1);
   mix(spare,0);
@@ -135,6 +174,7 @@ function play() {
 }
 
 export function soundtrack(room) {
+  finishEnding(true);
   stopCue();
   stopSignal();
   closeMixer();
@@ -145,8 +185,9 @@ export function soundtrack(room) {
   updateScore(room,true);
 }
 
-// 只根据公开幕次、已发线索和揭晓状态选择配乐，五案判定音色仍按 selected 播放。
+// 只根据公开幕次、已发线索和揭晓状态选择配乐。
 export function updateScore(room,force=false) {
+  if (ending && room?.revealed) return;
   const tense=room?.pages?.length>=3 || room?.sent.some(c=>c.important);
   const next=room?.revealed ? 'credits' : tense ? 'pursuit' : selected;
   if (!force && next===sceneMusic) return;

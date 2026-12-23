@@ -261,11 +261,6 @@ dialog:has(>#scene.ending) .paper{animation-play-state:paused}
   #scene.chapter .splash-copy strong{font-size:min(4.6vw,7dvh)}
 }
 /* 每案一张两列三行的原画。只取当前画格，留出出血边，转屏时仍以主体为中心。 */
-#scene[data-theme=coast]{--scenes:url(/panels/coast-scenes.webp)}
-#scene[data-theme=phone]{--scenes:url(/panels/phone-scenes.webp)}
-#scene[data-theme=rail]{--scenes:url(/panels/rail-scenes.webp)}
-#scene[data-theme=garden]{--scenes:url(/panels/glass-scenes.webp)}
-#scene[data-theme=stage]{--scenes:url(/panels/stage-scenes.webp)}
 .chapter[data-act="2"]{--cell:100% 0%}
 .chapter[data-act="3"]{--cell:0% 50%}
 .chapter[data-act="4"]{--cell:100% 50%}
@@ -275,17 +270,6 @@ dialog:has(>#scene.ending) .paper{animation-play-state:paused}
 .still:before{content:"";position:absolute;left:50%;top:50%;translate:-50% -50%;
   width:max(103cqw,154.5cqh);aspect-ratio:1.5;background:var(--scenes) var(--cell,0% 0%)/200% 300% no-repeat}
 .still:after{content:"";position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen}
-[data-theme=coast] .still:after{background:linear-gradient(104deg,transparent 34%,#ffe38788 44%,#ffcc4522 48%,transparent 66%);
-  animation:lightPass 2.8s ease-out infinite}
-[data-theme=phone] .still:after{inset:-130px -40px;background:repeating-linear-gradient(102deg,transparent 0 16px,#ade7ff3b 17px,transparent 18px 44px);
-  mask-image:repeating-linear-gradient(5deg,#000 0 2%,transparent 8% 19%);animation:rain .72s linear infinite}
-[data-theme=rail] .still:after{inset:-95px -115px;background:radial-gradient(ellipse at 21% 16%,#fff9 1px,transparent 3px) 0 0/54px 87px,
-  radial-gradient(circle at 63% 65%,#fff8 1.5px,transparent 3px) 0 0/108px 87px;animation:nightSnow 1.46s linear infinite}
-[data-theme=garden] .still:after{background:radial-gradient(circle at 17% 49%,#fff9ad 1px,transparent 4px) 0 0/93px 117px,
-  linear-gradient(127deg,transparent 24%,#ffde7a50 42%,transparent 53%);animation:pollen 3.5s ease-in-out infinite}
-[data-theme=stage] .still:after{inset:-35%;background:conic-gradient(from 164deg at 50% 0,#ffeaa500,#ffe5a95e 16deg,transparent 32deg);
-  transform-origin:top;animation:followSpot 3.4s ease-in-out infinite}
-@keyframes lightPass{from{translate:-72% 0}to{translate:72% 0}}
 
 #scene.opening:not([data-theme=paper]) .splash{width:min(89vw,112dvh,970px)}
 #scene.opening:not([data-theme=paper]) .splash-copy{padding-right:7%}
