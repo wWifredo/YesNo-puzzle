@@ -13,7 +13,7 @@ export default {
       const text = String(a.text).trim().slice(0, 120);
       if (!text) return { error: 'empty' };
       const S = ctx.state.soup;
-      if (S.log.some(q => q.pc === ctx.pc && q.answer == null)) return { error: 'waiting' };
+      if (S.log.some(q => q.pc === ctx.pc && !q.departed && q.answer == null)) return { error: 'waiting' };
       const q = { qid: S.next++, pc: ctx.pc, text, answer: null };
       S.log.push(q);
       ctx.emit('soup.asked', { qid: q.qid, pc: q.pc, text });
