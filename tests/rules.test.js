@@ -47,6 +47,8 @@ test('engine / server / client 里没有剧情名词', () => {
 
 test('三人的真名不出现在任何代码里（只在密封档案）', () => {
   const sealed = ['天一', '二木', '包子'];
+  const stories = readFileSync(new URL('../soup/packs/catalog.json',import.meta.url),'utf8');
+  for (const name of [...sealed,'晓彤','SZ推理']) assert.ok(!stories.includes(name),'内置题需替换原出镜者姓名');
   const bad = [];
   for (const dir of ['engine', 'server', 'client', 'stories', 'tools', 'tests']) for (const f of files(dir, ['/source/', 'rules.test.js', 'node_modules'])) {
     const src = readFileSync(f, 'utf8');
