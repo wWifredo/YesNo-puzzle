@@ -10,6 +10,7 @@ const assert = require('node:assert/strict');
 async function run() {
   const browser = await chromium.launch({channel:'chrome'});
   const table = game(mkdtempSync(join(tmpdir(),'turtle-motion-')));
+  require('./soup-fixture.cjs').seed(table);
   const {players,desktop,port} = await serve(table,0);
   try {
     table.save(true,null,'start',{index:0,id:null});

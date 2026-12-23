@@ -2,6 +2,7 @@ import { theme, chapter } from './themes.js';
 const $ = id => document.getElementById(id);
 const app = $('app'), modal = $('dialog');
 const esc = value => String(value).replace(/[&<>"']/g, x => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
+export const paperText = value => esc(value).replace(/^【红】.*$/gm,line=>'<strong class="red-rule">'+line+'</strong>');
 const paths = {
   volume:'M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q7 7 0 14',
   check:'M4 13l5 5L21 5',aside:'M3 7h8q4 0 4 4v5h6m-4-4 4 4-4 4',
@@ -41,6 +42,15 @@ const crest = `<svg class="crest" viewBox="0 0 60 60" aria-hidden="true">
 export const volumeButton = `<button type="button" class="volume plain" aria-label="音量" aria-expanded="false" aria-controls="mixer">${icon('volume')}</button>`;
 const art = p => `<div class="art cover${p.cover}" data-theme="${theme(p)}" data-chapter="${chapter(p)}" aria-hidden="true"><i></i><i></i></div>`;
 const brand = `<div class="brand">${crest}<div>疑案放映社<small>YES / NO PUZZLE</small></div></div>`;
+
+export const online = room => room.presence.filter(s=>s==='在线').length;
+
+export function seats({players,me,presence,seatIds}, previous=[]) {
+  return players.map((name,i)=>`<span class="seat${name===me?' mine':''}${previous.includes(name)?'':' new'}">
+    <b>${esc(name)}${name===me?' · 我':''}</b><small data-status="${presence[i]}">${presence[i]}</small>
+    ${seatIds?btn('kick','移出','plain danger small',`data-seat="${seatIds[i]}" aria-label="移出 ${esc(name)}"`):''}</span>`).join('')
+    || '<small>还没有玩家入席，把邀请发给朋友吧。</small>';
+}
 
 let toastTimer;
 function toast(text) {

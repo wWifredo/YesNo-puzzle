@@ -9,6 +9,7 @@ const { serve } = require('../soup/http');
 
 async function run() {
   const table = game(mkdtempSync(join(tmpdir(),'soup-cuts-')));
+  require('./soup-fixture.cjs').seed(table);
   const { players, desktop, port, local } = await serve(table,0);
   let browser;
   try {
@@ -174,7 +175,11 @@ async function run() {
     table.save(true,null,'reveal',{id});
     await sync(p);
     await p.waitForSelector('dialog #scene.ending');
+    assert.equal(await p.evaluate(()=>window.cues.length),1,'印章前不放结案短乐');
+    assert.equal(await p.locator('.writing .lit').count(),0);
     await p.waitForFunction(()=>window.cutShort && window.cues.length===2);
+    assert.equal(await p.locator('.writing .lit').count(),0,'遮罩退净前不出字');
+    assert.equal(await p.locator('.leaves p span').first().evaluate(el=>getComputedStyle(el).opacity),'0');
     const drop=await p.evaluate(()=>[window.cues[1].buffer.duration,window.backing.value]);
     assert.ok(drop[0]>3 && drop[1]<.32,'切入结案时持续压低配乐 '+drop.join(' / '));
     assert.equal(await p.locator('#app #scene,.cutin').count(),0);

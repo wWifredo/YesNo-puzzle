@@ -1,7 +1,10 @@
 /* 游戏画面保留触控、键盘和滚轮，只收起系统滚动条。 */
 *{scrollbar-width:none;-webkit-tap-highlight-color:transparent}
 *::-webkit-scrollbar{display:none;width:0;height:0}
-input,textarea{appearance:none;-webkit-appearance:none}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+img,svg{-webkit-user-drag:none}
+input,textarea{appearance:none;-webkit-appearance:none;-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+input::selection,textarea::selection{background:#ffdc68;color:#121f36}
 input::-webkit-search-cancel-button{appearance:none}
 body:has(dialog[open]){overflow:hidden}
 dialog{margin:auto;padding:0;width:min(92%,530px);max-height:92dvh;color:inherit;overflow:hidden;opacity:0;transform:translateY(12px) rotate(1.3deg) scale(.96);transition:opacity .15s,transform .16s,display .16s allow-discrete,overlay .16s allow-discrete}
@@ -19,6 +22,11 @@ dialog[open]::backdrop{opacity:1}
 dialog:has(.reader){width:min(94%,690px);height:min(91dvh,840px)}
 .reader{width:100%;min-width:0;display:flex;flex-direction:column;background:linear-gradient(90deg,#f4deb5,transparent 2.5%),var(--paper)}
 .reader .verdict{height:clamp(80px,18dvh,175px);flex:none;aspect-ratio:auto}
+.team-score{position:absolute;left:4%;bottom:12%;display:grid;gap:2px;padding:6px 12px;background:var(--ink);color:white;font-size:clamp(12px,2.5vw,16px);font-weight:800;box-shadow:3px 3px var(--sun);transform:rotate(-2deg)}
+.team-score strong{color:var(--sun);font-size:clamp(21px,5vw,34px);line-height:1.1;font-weight:1000}
+@media(prefers-reduced-motion:no-preference){.verdict.finale .team-score{animation:inkIn .4s .25s backwards}}
+@media(max-width:500px){.reader .verdict:has(.team-score) b{right:4%;font-size:18px;letter-spacing:0;padding:2px 6px;border-width:3px}}
+@media(max-height:520px){.team-score{display:flex;align-items:center;gap:8px;bottom:15%;padding:3px 8px;font-size:12px}.team-score strong{font-size:18px}}
 .reader .verdict .art{inset:auto;left:50%;top:50%;translate:-50% -50%;width:100%;aspect-ratio:1.55}
 .book-tabs{display:flex;gap:8px;overflow-x:auto;flex:none;padding:12px 4%;border-bottom:2px dashed #a89269;position:relative}
 .book-tabs button{flex:none;border:2px solid;min-height:34px}
@@ -28,6 +36,10 @@ dialog:has(.reader){width:min(94%,690px);height:min(91dvh,840px)}
 .leaves{width:100%;height:100%;column-count:1;column-fill:auto;column-gap:0;overflow-wrap:anywhere}
 .leaves h3{margin:0 0 .6em;font-size:clamp(18px,3vw,24px);line-height:1.35;break-after:avoid;box-decoration-break:clone;text-decoration:underline 6px #ffcb268c;text-underline-offset:-2px;text-decoration-skip-ink:none}
 .leaves p{margin:0;font-size:clamp(16px,1.45vw,19px);line-height:1.85;orphans:2;widows:2}
+.writing{cursor:pointer}
+.writing h3,.writing p span{opacity:0}
+.writing.titled h3{opacity:1;transition:opacity .32s ease-out}
+.writing p span.lit{opacity:1;transition:opacity .18s ease-out}
 .pagebar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;border-top:2px dashed #ad976c;background:#fff4d7;padding:14px 5% 18px}
 .pagebar button:first-child{justify-self:start}
 .pagebar button:not(:first-child){justify-self:end}

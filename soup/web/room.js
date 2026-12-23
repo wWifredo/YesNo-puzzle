@@ -1,6 +1,6 @@
 import { theme, chapter, emblem } from './themes.js';
-import { soundtrack, updateScore, chime, playCue } from './audio.js';
-import { $, app, esc, icon, btn, art, crest, header, dialog, toast, answers, answerMark } from './ui.js';
+import { soundtrack, updateScore, beginEnding, sealEnding } from './audio.js';
+import { $, app, esc, paperText, icon, btn, art, crest, header, dialog, toast, answers, answerMark, seats, online } from './ui.js';
 import { readBook } from './reader.js';
 import { host, room } from './connection.js';
 import { hostHints } from './host.js';
@@ -15,12 +15,18 @@ export function dossier(latest=false) {
 }
 
 export function roster() {
-  dialog('本局侦探',`<div class="copy roster">${room.players.map(name=>
-    `<span>${icon('people')}${esc(name)}</span>`).join('') || '还没有玩家加入'}</div>`);
+  dialog('本局侦探',`<section class="copy roster"><b>在线 <span data-online>${online(room)}</span> · 入席 <span data-joined>${room.players.length}</span> 人</b>
+    <div id="seats" aria-live="polite">${seats(room)}</div></section>`);
+}
+
+function resultLabel() {
+  if (!room.result) return '已揭晓';
+  return room.result.score == null ? '未解开' : Number(room.result.score.toFixed(2))+' 分';
 }
 
 export function showTruth(first=false) {
-  const banner = `<div class="strip verdict${first?' finale':''}">${art(room)}<b>真相大白</b></div>`;
+  const result = room.result ? `<div class="team-score"><strong>${resultLabel()}</strong>全队 ${room.questions.length} 问 · 基准 ${room.result.scoreBase} 问</div>` : '';
+  const banner = `<div class="strip verdict${first?' finale':''}">${art(room)}${result}<b>真相大白</b></div>`;
   readBook(room.revealed?'汤底揭晓':'汤底 · 仅主持人',[{title:room.title,text:room.truth}],{banner,finish:'回顾问答',kind:room.revealed?'verdict-book':''});
 }
 
@@ -38,7 +44,7 @@ const fitSurface = new ResizeObserver(([{target}]) => {
 export function roomPage() {
   catchUp();
   soundtrack(room);
-  const controls = host ? btn('invite', icon('people')+'邀请玩家','yellow small') + btn('close','结束房间','plain danger') :
+  const controls = host ? btn('invite', icon('people')+'邀请玩家','yellow small') + btn('pause','全员回等候室','light small') + btn('close','解散房间','plain danger') :
     `<span class="player-name">${esc(room.me)}</span>`+btn('leave','离开','plain');
   app.innerHTML = header(host, controls) + `<main class="wrap table" data-theme="${theme(room)}">
     <section class="case panel">
@@ -46,7 +52,7 @@ export function roomPage() {
       <div class="case-copy">
         <div class="case-title"><h2>${esc(room.title)}</h2>
           ${btn('dossier',icon('book')+'看卷宗','small yellow')}</div>
-        <p class="surface">${esc(room.surface)}</p>
+        <p class="surface">${paperText(room.surface)}</p>
         <div id="act"><span id="evidence"></span>
           ${host?btn('manual','主持手册','small light'):''}<span id="truth"></span></div>
       </div>
@@ -75,7 +81,8 @@ export function roomPage() {
 export function update(old) {
   const qs = room.questions, pending = qs.filter(q => !q.answer);
   const ended = room.revealed;
-  if (old) updateScore(room);
+  const revealing = ended && old && !old.revealed;
+  if (old && !revealing) updateScore(room);
   if (room.pages && (!old || old.pages.length !== room.pages.length)) {
     const c = room.pages.at(-1);
     document.querySelector('.case-art .art').dataset.chapter = chapter(room);
@@ -89,8 +96,8 @@ export function update(old) {
   if (old && old.players.length!==room.players.length && canAnimate()) {
     $('count').parentElement.animate([{transform:'rotate(-8deg) scale(1.2)',background:'#ffcb26'}, {transform:'none'}],{duration:680});
   }
-  $('count').textContent = room.players.length+' 人';
-  $('stats').textContent = ended ? '已揭晓' : qs.length+' 问 · '+pending.length+' 待答';
+  $('count').textContent = online(room)+' 人在线';
+  $('stats').textContent = (room.phase ? room.phase+'轮 · ' : '')+qs.length+' 问 · '+(ended ? resultLabel() : pending.length+' 待答');
   if (!old || ended !== old.revealed) {
     $('truth').innerHTML = host ? btn('truth','看汤底','small light secret') : '';
     if (host) $('bottom').innerHTML = ended ? btn('next','选下一碗汤'+icon('arrow'),'yellow') :
@@ -100,10 +107,10 @@ export function update(old) {
   if (!host && !ended) updateQuestion(pending);
   const newHints = updateLog(old);
   playUpdates(room,old,host);
-  if (ended && old && !old.revealed) {
+  if (revealing) {
     showTruth(true);
-    if (!scene(room,'ending')) chime('finale');
-    playCue('finale');
+    beginEnding();
+    if (!scene(room,'ending')) sealEnding();
   }
   if (!old || old.pages?.length !== room.pages?.length || old.cleared?.length !== room.cleared?.length ||
       old.sent.length !== room.sent.length || old.questions.length !== qs.length ||
@@ -133,7 +140,7 @@ function updateLog(old) {
     for (const q of qs) {
       const sent = room.sent.filter(c=>c.qid===q.qid);
       let el = $('q'+q.qid);
-      const key = [q.answer,sent.length,ended].join('-');
+      const key = [q.answer,sent.length,ended,q.departed].join('-');
       if (el?.dataset.key === key) continue;
       if (!el) {
         el = document.createElement('article');
@@ -148,7 +155,7 @@ function updateLog(old) {
       const reaction = fresh && q.answer && !old.questions[q.qid-1]?.answer;
       const type = answers.indexOf(q.answer);
       const attr = `data-q="${q.qid}"`;
-      el.innerHTML = `<div class="who">#${q.qid}　${esc(q.pc)}${q.pc===room.me?' · 我':''}
+      el.innerHTML = `<div class="who">#${q.qid}　${esc(q.pc)}${q.order?' · 第 '+q.order+' 答':''}${q.departed?' · 已离席':q.pc===room.me?' · 我':''}
         ${btn('mark',icon('star'),'plain mark',attr+' aria-label="摘录到笔记本"')}</div>
         <div class="bubble">${esc(q.text)}</div>
         ${q.answer ? `<div class="response r${type}${reaction?' react':''}">${host&&!ended?btn('forQ','关联线索','plain small',attr):''}

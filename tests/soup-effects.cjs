@@ -9,6 +9,7 @@ const {serve}=require('../soup/http');
 
 async function run() {
   const table=game(mkdtempSync(join(tmpdir(),'soup-sound-')));
+  require('./soup-fixture.cjs').seed(table);
   const {players,desktop,port,local}=await serve(table,0);
   let browser;
   try {
@@ -67,10 +68,10 @@ async function run() {
     await p.tap('#join button');
     await heard(p,'error');
     assert.ok(await p.textContent('#toast'));
-    table.save(true,null,'import',{pack:require('../soup/加餐示例.json')});
+    table.save(true,null,'import',{pack:require('./soup-fixture.cjs').fixture(5)});
     await sync(host);
     let id=null;
-    for (const [index,v] of ['coast','phone','rail','garden','stage'].entries()) {
+    for (const [index,v] of ['lobby','lobby'].entries()) {
       if (id) table.save(true,null,'reveal',{id});
       table.save(true,null,'start',{index,id});
       const room=table.view(true).room;
@@ -156,7 +157,7 @@ async function run() {
     await clear(p);
     table.save(true,null,'answer',{id,qid:4,answer:'无关'});
     await sync(p);
-    await heard(p,'aside','stage',true);
+    await heard(p,'aside','lobby',true);
     await tap(p,'mark');
     await heard(p,'mark');
     await tap(p,'notes');
@@ -184,7 +185,7 @@ async function run() {
     await p.evaluate(async()=>{const {chime}=await import('/audio.js');chime('yes');chime('error','ui');});
     assert.equal(await p.evaluate(()=>played.length),0);
     assert.deepEqual(errors,[]);
-    console.log('五案双端发送和接收、15 次判定、两类线索和换幕逐样本核对通过。支持减少动态效果和独立静音，验证无重复播放、表单校验及小屏选项。');
+    console.log('双端发送和接收、6 次判定、两类线索和换幕逐样本核对通过。支持减少动态效果和独立静音，验证无重复播放、表单校验及小屏选项。');
   } finally {
     await browser?.close();
     players.close();

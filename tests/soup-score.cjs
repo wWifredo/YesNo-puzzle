@@ -9,6 +9,7 @@ const { serve } = require('../soup/http');
 
 async function run() {
   const table = game(mkdtempSync(join(tmpdir(),'soup-score-')));
+  require('./soup-fixture.cjs').seed(table);
   const {players,desktop,port,local}=await serve(table,0);
   let browser;
   try {
@@ -78,7 +79,7 @@ async function run() {
     await tap(host,'detail');
     await tap(host,'start');
     await host.waitForSelector('.invite');
-    await stable(host,'coast');
+    await stable(host,'lobby');
     await tap(host,'dismiss');
     const {id,code}=table.view(true).room;
     await player.goto('http://127.0.0.1:'+port);
@@ -90,14 +91,14 @@ async function run() {
     await player.tap('#join button');
     await player.waitForSelector('.opening');
     await player.keyboard.press('Escape');
-    await stable(player,'coast');
+    await stable(player,'lobby');
     await tap(host,'truth');
     await stable(host,'reading');
-    await stable(player,'coast');
+    await stable(player,'lobby');
     await tap(host,'dismiss');
-    await stable(host,'coast');
+    await stable(host,'lobby');
     await tap(player,'dossier');
-    await pair(player,'coast','reading');
+    await pair(player,'lobby','reading');
     await volume(player,0);
     assert.ok(await player.evaluate(()=>[...document.querySelectorAll('audio')].every(a=>a.paused)));
     await volume(player,34);
@@ -119,19 +120,27 @@ async function run() {
     await stable(player,'reading');
     table.save(true,null,'reveal',{id});
     await both();
+    for(const page of [host,player]){
+      await page.waitForSelector('#scene.ending');
+      assert.notEqual(await page.locator('#bgm').getAttribute('data-tune'),'credits','印章前不换回顾曲');
+    }
     await stable(host,'credits');
     await loop(player,'credits');
-    await player.keyboard.press('Escape');
+    await player.waitForSelector('#scene',{state:'detached'});
     await tap(player,'dismiss');
     await stable(player,'credits');
-    await host.keyboard.press('Escape');
+    const playhead=await player.locator('#bgm').evaluate(a=>a.currentTime);
+    await tap(player,'truth');
+    await player.waitForTimeout(450);
+    assert.ok(await player.locator('#bgm').evaluate((a,old)=>a.dataset.tune==='credits' && a.currentTime>old,playhead));
+    await tap(player,'dismiss');
     await tap(host,'dismiss');
     await tap(host,'next');
     await stable(host,'lobby');
     await tap(host,'detail');
     await tap(host,'start');
     await sync(player);
-    await stable(player,'coast');
+    await stable(player,'lobby');
     assert.equal(await player.inputValue('#music'),'34');
     assert.deepEqual(errors,[]);
     console.log('首屏、慢加载保留原曲、双轨渐变、四首循环、快速关页、静音、主持私读、阅读中换幕和揭晓、刷新恢复与下一局均通过。');

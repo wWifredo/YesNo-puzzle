@@ -1,5 +1,5 @@
 import { theme, chapter as actNumber, emblem } from './themes.js';
-import { chime, playCue, stopCue, stopSignal } from './audio.js';
+import { chime, playCue, stopCue, stopSignal, sealEnding, finishEnding } from './audio.js';
 import { $, app, modal, art, esc, icon, crest, toast, answers, answerMark } from './ui.js';
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -67,17 +67,20 @@ export function scene(room, kind) {
   (ending ? modal : app).append(el);
   if (kind==='opening') {
     document.querySelector('.table').classList.add('introduced');
-    chime(theme(room)==='phone'?'ring':'open');
+    chime('open');
   }
   el.addEventListener('animationstart',e=>{
     if (e.animationName==='strikeType' && el.isConnected && kind!=='critical') chime('strike');
-    if (e.animationName==='sealCase' && el.isConnected) chime('finale');
+    if (e.animationName==='sealCase' && el.isConnected) sealEnding();
   });
-  el.addEventListener('animationend',e=>{ if (e.target===el && el.isConnected) skipScene(); });
+  el.addEventListener('animationend',e=>{ if (e.target===el && el.isConnected) {
+    if (ending) { sealEnding(); el.remove(); }
+    else skipScene();
+  } });
   return true;
 }
 function skipScene() {
-  if ($('scene')) { stopCue(); stopSignal(); }
+  if ($('scene')) { finishEnding(true); stopCue(); stopSignal(); }
   $('scene')?.remove();
   if (!playing && queue.length) nextFrame();
 }
@@ -135,6 +138,7 @@ export function animateQuestion(form) {
 let timer, playing;
 const queue = [];
 export function catchUp() {
+  finishEnding(true);
   stopCue();
   stopSignal();
   $('scene')?.remove();
@@ -208,7 +212,10 @@ export function playUpdates(room, old, host) {
   for (const name of room.players) if (!old.players.includes(name)) {
     queue.push({kind:'guest',sound:'guest',label:'侦探入场',text:name,mark:icon('people')+'<i>★</i>'});
   }
-  for (const q of room.questions) {
+  // 交替问答可能在同一次同步里按题号倒序答复。
+  const batch = room.questions.filter(q=>!old.questions[q.qid-1] || (q.answer && !old.questions[q.qid-1].answer));
+  if (batch.some(q=>q.order)) batch.sort((a,b)=>(a.order||Infinity)-(b.order||Infinity));
+  for (const q of batch) {
     const prior = old.questions[q.qid-1];
     const label = '#'+q.qid+' · '+q.pc;
     if (!prior) queue.push({kind:'asking',sound:q.pc===room.me?null:'question',label,text:q.text,mark:icon('chat')+'<i>?</i>'});

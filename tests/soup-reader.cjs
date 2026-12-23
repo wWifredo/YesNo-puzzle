@@ -8,7 +8,9 @@ const { game } = require('../soup/game');
 const { serve } = require('../soup/http');
 
 async function run() {
-  const table = game(mkdtempSync(join(tmpdir(),'soup-book-')));
+  const catalog = require('../soup/packs/catalog.json');
+  const table = game(mkdtempSync(join(tmpdir(),'soup-book-')),Date.now,catalog);
+  require('./soup-fixture.cjs').seed(table);
   const {players,desktop,port} = await serve(table,0);
   let browser;
   try {
@@ -19,10 +21,10 @@ async function run() {
     p.setDefaultTimeout(6500);
     const sync = () => p.evaluate(async()=> (await import('/connection.js')).sync(true));
     const truth = Array.from({length:115},(_,i)=>'第'+i+'段，纸条上写着一扇窗。每一行都要完整保留，直到最后一页。').join('\n\n')+'【完】';
-    const puzzle = {...structuredClone(table.view(true).library[0]),title:'翻页测试'.repeat(8),truth};
+    const puzzle = {...structuredClone(table.view(true).library[catalog.length]),title:'翻页测试'.repeat(8),truth};
     puzzle.chapters[0].title = '首幕标题'.repeat(8);
     table.save(true,null,'import',{pack:puzzle});
-    table.save(true,null,'start',{id:null,index:4});
+    table.save(true,null,'start',{id:null,index:table.view(true).library.length-1});
     const {id,code} = table.view(true).room;
     const host = (cmd,data)=>table.save(true,null,cmd,{id,...data});
     await p.goto('http://127.0.0.1:'+port+'/game/');
@@ -108,6 +110,75 @@ async function run() {
     await p.keyboard.press('ArrowRight');
     await p.click('.pagebar .end');
     await p.waitForSelector('dialog[open]',{state:'detached'});
+    await p.emulateMedia({reducedMotion:'no-preference'});
+    await p.setViewportSize({width:390,height:844});
+    await p.click('[data-act=truth]');
+    await p.waitForSelector('.writing .lit');
+    const partial=()=>p.locator('.leaves p').evaluate(el=>{
+      const paper=el.closest('.paper'),left=paper.scrollLeft;
+      const chars=[...el.children].filter(c=>c.offsetWidth && c.offsetLeft>=left-.5 && c.offsetLeft<left+paper.clientWidth-.5);
+      const alphas=chars.map(c=>Number(getComputedStyle(c).opacity));
+      return [alphas.length,alphas.filter(n=>n>0).length,alphas.filter(n=>n===1).length];
+    });
+    await p.waitForTimeout(320);
+    const [total,lit,solid]=await partial();
+    assert.ok(solid>0 && lit>solid && lit<total,'逐字亮起 '+[total,lit,solid]);
+    assert.equal(await p.textContent('.leaves p'),truth);
+    // 浏览器在 touchend 后派发 click。直接检查跳过处理器返回的同一帧。
+    await p.locator('.paper').evaluate(el=>el.addEventListener('click',()=>{
+      window.skippedAtClick=!el.classList.contains('writing');
+    },{once:true}));
+    await p.tap('.paper');
+    await p.waitForFunction(()=>window.skippedAtClick!==undefined,null,{timeout:600});
+    assert.equal(await p.evaluate(()=>window.skippedAtClick),true,'点击事件内完成跳过');
+    assert.equal((await partial())[2],total,'点击跳过立即显示本页');
+    await p.locator('.paper').evaluate(el=>{
+      el.ontouchstart({touches:[{clientX:260}]});
+      el.ontouchend({changedTouches:[{clientX:30}]});
+    });
+    await p.waitForFunction(()=>document.querySelector('#folio').textContent.startsWith('2 /') &&
+      [...document.querySelectorAll('.writing .lit')].some(el=>el.offsetLeft>=el.closest('.paper').scrollLeft));
+    await p.waitForTimeout(100);
+    const [second,n]=await partial();
+    assert.ok(n>0 && n<second,'滑动换页后继续逐字显示');
+    await p.keyboard.press('Space');
+    assert.equal((await partial())[2],second);
+    await p.keyboard.press('ArrowRight');
+    await p.waitForSelector('.writing');
+    await p.setViewportSize({width:844,height:390});
+    await p.waitForSelector('.writing',{state:'detached'});
+    assert.equal(await p.textContent('.leaves p'),truth,'转屏后保留完整内容');
+    await p.keyboard.press('ArrowLeft');
+    assert.equal(await p.locator('.writing').count(),0,'回看不重播');
+    for(let n=0;n<3;n++)await p.keyboard.press('ArrowRight');
+    await p.emulateMedia({reducedMotion:'reduce'});
+    await p.waitForSelector('.writing',{state:'detached'});
+    await p.setViewportSize({width:375,height:812});
+    for(const [index,story] of catalog.entries()) {
+      table.save(true,null,'start',{id:table.view(true).room.id,index});
+      await sync();
+      const room=table.view(true).room;
+      assert.equal(await p.textContent('.surface'),story.surface);
+      assert.equal(await p.locator('.surface .red-rule').count(),index===0?5:0);
+      await p.click('[data-act=dossier]');
+      assert.equal(await p.textContent('.leaves p'),story.surface);
+      assert.equal(await p.locator('.leaves .red-rule').count(),index===0?5:0);
+      await p.keyboard.press('Escape');
+      for(let qid=1;qid<=31;qid++) {
+        table.save(false,peers[0].token,'ask',{id:room.id,text:'再问一次？'});
+        table.save(true,null,'answer',{id:room.id,qid,answer:'否'});
+      }
+      await sync();
+      assert.ok(await p.isEnabled('#question'));
+      assert.match(await p.textContent('#stats'),/^31 问/);
+      assert.doesNotMatch(await p.textContent('#stats'),/正轮|反轮|剩/);
+      table.save(true,null,'reveal',{id:room.id,solved:index!==1,ending:story.endings?'normal':undefined});
+      await sync();
+      assert.equal(await p.textContent('.team-score strong'),['79.33 分','未解开','58.67 分','84.5 分'][index]);
+      assert.ok(await p.locator('.team-score').evaluate(el=>el.getBoundingClientRect().right<el.nextElementSibling.getBoundingClientRect().left));
+      if(process.env.SOUP_SHOTS)await p.screenshot({path:join(process.env.SOUP_SHOTS,'player-score-'+index+'.png')});
+      assert.equal(await p.textContent('.leaves p'),story.truth+(story.endings?'\n\n'+story.endings.normal:''));
+    }
     assert.deepEqual(errors,[]);
     console.log('多人分镜、跳过积压、草稿、减弱动态、横竖屏长文和键盘翻页通过');
   } finally {

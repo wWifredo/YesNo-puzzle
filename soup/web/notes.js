@@ -3,7 +3,7 @@ import { host, room, api } from './connection.js';
 import { collect } from './motion.js';
 import { chime } from './audio.js';
 
-const noteKey = () => 'note:'+room.id+':'+room.me;
+const noteKey = () => 'note:'+(room.bookId || room.id)+':'+room.me;
 let noteTimer;
 let tab;
 
