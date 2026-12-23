@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   exe:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -24,13 +24,15 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm test
+      - run: npm run test:native
       - run: npm run exe
       - name: 发布
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="exe-$(TZ=Asia/Shanghai date +%Y%m%d-%H%M)-${GITHUB_SHA::7}"
           gh release create "$tag" dist/GameTable.exe \
             --target "$GITHUB_SHA" --latest \
-            --title "剧本杀工坊 $(TZ=Asia/Shanghai date +%Y-%m-%d) · ${GITHUB_SHA::7}" \
+            --title "疑案放映社 $(TZ=Asia/Shanghai date +%Y-%m-%d) · ${GITHUB_SHA::7}" \
             --notes "Windows 版：下载 GameTable.exe 双击运行。对应提交：${GITHUB_SHA::7} $(git log -1 --format=%s)"

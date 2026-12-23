@@ -6,19 +6,18 @@
   "main": "soup/desktop.js",
   "bin": "soup/desktop.js",
   "scripts": {
-    "start": "node soup/desktop.js",
+    "test:native": "node apps/desktop/build/host.cjs --test && node tests/soup-native.cjs",
+    "native": "node apps/desktop/build/host.cjs",
+    "start": "npm run native && node soup/desktop.js",
     "legacy": "node server.js",
     "test": "node --test \"tests/**/*.test.js\"",
-    "exe": "npx -y @yao-pkg/pkg@6.25.0 . --targets node22-win-x64 --no-bytecode --public-packages \"*\" --public --compress GZip --output dist/GameTable.exe && python apps/desktop/build/gui_exe.py dist/GameTable.exe"
+    "exe": "npm run native && npx -y @yao-pkg/pkg@6.25.0 . --targets node22-win-x64 --no-bytecode --public-packages \"*\" --public --compress GZip --output dist/GameTable.exe && python apps/desktop/build/gui_exe.py dist/GameTable.exe"
   },
   "pkg": {
     "assets": [
       "soup/web/**/*",
-      "!soup/web/{banner,covers,portraits}.webp",
-      "!soup/web/panels/garden*.webp",
-      "soup/packs/*.json",
-      "apps/desktop/win/**/*",
-      "apps/desktop/pages/icon.ico",
+      "!soup/web/{banner,portraits}.webp",
+      "dist/native/Host.exe",
       "engine/package.json",
       "engine/modules/soup.js"
     ]

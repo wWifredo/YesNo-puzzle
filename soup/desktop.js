@@ -15,22 +15,23 @@ function fail(message) {
 
 async function run() {
   const dir = process.env.SOUP_DATA || path.join(process.env.LOCALAPPDATA || os.homedir(),'TurtleDetective');
-  const table = game(dir);
-  const { local } = await serve(table, Number(process.env.WAN_PORT || 8849));
-  const src = path.join(__dirname,'../apps/desktop/win');
-  const win = path.join(dir,'window');
+  const table = game(dir, Date.now, require('./packs/catalog.json'));
+  const { local } = await serve(table, Number(process.env.WAN_PORT || 8849), true);
+  const win = path.join(dir,'native');
   fs.mkdirSync(win,{recursive:true});
-  for (const file of fs.readdirSync(src)) {
-    fs.writeFileSync(path.join(win,file),fs.readFileSync(path.join(src,file)));
+  const exe = path.join(win,'Host.exe');
+  fs.writeFileSync(exe,fs.readFileSync(path.join(__dirname,'../dist/native/Host.exe')));
+  const music = path.join(__dirname,'web/music');
+  for (const file of fs.readdirSync(music)) {
+    if (file.endsWith('.mp3')) fs.writeFileSync(path.join(win,file),fs.readFileSync(path.join(music,file)));
   }
-  const icon = path.join(win,'icon.ico');
-  fs.writeFileSync(icon,fs.readFileSync(path.join(src,'../pages/icon.ico')));
-  // 片段只在客户端读取，首次兑换后立即失效，不会随 HTTP 地址转发。
-  const url = 'http://127.0.0.1:' + local + '/#desktop=' + table.ticket;
-  const app = spawn(path.join(win,'JbsWindow.exe'), [url, path.join(dir,'webview'),'1460,940',icon], {stdio:'ignore'});
-  app.on('error',() => fail('无法打开主持窗口，请检查 WebView2 运行环境。'));
+  // 主持票据只通过子进程的标准输入传递。
+  const app = spawn(exe, [String(local)], {stdio:['pipe','ignore','ignore']});
+  app.stdin.on('error',()=>{});
+  app.stdin.end(table.ticket+'\n');
+  app.on('error',() => fail('无法打开原生主持窗口，请检查 .NET Framework 4.8 和目录权限。'));
   app.on('exit',code => {
-    if (code) fail('主持窗口意外关闭，请检查 WebView2 运行环境。');
+    if (code) fail('主持窗口意外关闭，请检查 .NET Framework 4.8。');
     process.exit(0);
   });
 }
